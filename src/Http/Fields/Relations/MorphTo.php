@@ -509,6 +509,17 @@ class MorphTo extends Field
     }
 
     /**
+     * The value Eloquent stores in the type column for a model class: its morph-map alias
+     * when one is registered, the class name otherwise.
+     */
+    protected function storedMorphType(string $modelClass): string
+    {
+        return is_subclass_of($modelClass, Model::class)
+            ? (new $modelClass())->getMorphClass()
+            : $modelClass;
+    }
+
+    /**
      * Fill the model with the field value.
      *
      * @param Request $request
@@ -530,7 +541,7 @@ class MorphTo extends Field
 
         // First, check if it's a direct alias match
         if (isset($this->morphModels[$typeValue])) {
-            $model->{$this->morphTypeAttribute} = $this->morphModels[$typeValue];
+            $model->{$this->morphTypeAttribute} = $this->storedMorphType($this->morphModels[$typeValue]);
             $model->{$this->morphIdAttribute} = $idValue;
             return;
         }
@@ -539,7 +550,7 @@ class MorphTo extends Field
         foreach ($this->morphResources as $alias => $resourceClass) {
             if ($resourceClass::getKey() === $typeValue) {
                 // Found the matching resource, use its associated model
-                $model->{$this->morphTypeAttribute} = $this->morphModels[$alias];
+                $model->{$this->morphTypeAttribute} = $this->storedMorphType($this->morphModels[$alias]);
                 $model->{$this->morphIdAttribute} = $idValue;
                 return;
             }
@@ -549,7 +560,7 @@ class MorphTo extends Field
         $resourceClass = ResourceManager::getResourceByKey($typeValue);
         if ($resourceClass) {
             $resource = new $resourceClass();
-            $model->{$this->morphTypeAttribute} = $resource->model;
+            $model->{$this->morphTypeAttribute} = $this->storedMorphType($resource->model);
             $model->{$this->morphIdAttribute} = $idValue;
             return;
         }

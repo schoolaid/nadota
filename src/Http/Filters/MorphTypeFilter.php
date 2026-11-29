@@ -2,10 +2,13 @@
 
 namespace SchoolAid\Nadota\Http\Filters;
 
+use Illuminate\Database\Eloquent\Model;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 /**
- * Filter for MorphTo type field that converts alias to full model class
+ * Filter for MorphTo type field: converts the alias the user picks into the value Eloquent
+ * stores in the type column, the model's getMorphClass() (its morph-map alias, or the class
+ * name when no morph map is registered).
  */
 class MorphTypeFilter extends SelectFilter
 {
@@ -28,51 +31,44 @@ class MorphTypeFilter extends SelectFilter
      */
     public function apply(NadotaRequest $request, $query, $value)
     {
-        // Convert alias to model class
-        $modelClass = $this->getModelClassFromAlias($value);
-
-        if (!$modelClass) {
-            // If we can't resolve, don't filter
-            return $query;
-        }
-
-        // Apply the filter with the full model class
-        if (is_array($modelClass)) {
-            return $query->whereIn($this->field, $modelClass);
-        }
-
-        return $query->where($this->field, $modelClass);
-    }
-
-    /**
-     * Convert alias (or array of aliases) to model class(es)
-     */
-    protected function getModelClassFromAlias($value): mixed
-    {
         if (is_array($value)) {
-            return array_map(fn($alias) => $this->resolveModelClass($alias), $value);
+            $types = array_values(array_filter(array_map(
+                fn ($alias) => is_scalar($alias) ? $this->resolveModelClass((string) $alias) : null,
+                $value
+            )));
+
+            return $types === [] ? $query : $query->whereIn($this->field, $types);
         }
 
-        return $this->resolveModelClass($value);
+        $type = is_scalar($value) ? $this->resolveModelClass((string) $value) : null;
+
+        // If we can't resolve, don't filter
+        return $type ? $query->where($this->field, $type) : $query;
     }
 
     /**
-     * Resolve a single alias to its model class
+     * Resolve a single alias to the morph class stored in the type column
      */
     protected function resolveModelClass(string $alias): ?string
     {
-        if (!isset($this->morphTypes[$alias])) {
+        return static::morphClassFor($this->morphTypes[$alias] ?? null);
+    }
+
+    /**
+     * The stored morph type of a morph-type config (a model class, or ['model' => class]).
+     */
+    public static function morphClassFor(mixed $config): ?string
+    {
+        $modelClass = is_array($config) ? ($config['model'] ?? null) : $config;
+
+        if (!is_string($modelClass) || $modelClass === '') {
             return null;
         }
 
-        $config = $this->morphTypes[$alias];
-
-        // If config is an array, extract the model key
-        if (is_array($config)) {
-            return $config['model'] ?? null;
+        if (is_subclass_of($modelClass, Model::class)) {
+            return (new $modelClass())->getMorphClass();
         }
 
-        // Otherwise, it's the model class directly
-        return $config;
+        return $modelClass;
     }
 }

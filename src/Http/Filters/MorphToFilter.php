@@ -16,7 +16,6 @@ class MorphToFilter
     protected string $morphTypeField;
     protected string $morphIdField;
     protected array $morphTypes = [];
-    protected ?string $resourceKey = null;
     protected bool $searchable = true;
     protected bool $multiple = false;
 
@@ -24,14 +23,12 @@ class MorphToFilter
         string $name,
         string $morphTypeField,
         string $morphIdField,
-        array $morphTypes = [],
-        ?string $resourceKey = null
+        array $morphTypes = []
     ) {
         $this->name = $name;
         $this->morphTypeField = $morphTypeField;
         $this->morphIdField = $morphIdField;
         $this->morphTypes = $morphTypes;
-        $this->resourceKey = $resourceKey;
     }
 
     /**
@@ -40,15 +37,6 @@ class MorphToFilter
     public function morphTypes(array $morphTypes): static
     {
         $this->morphTypes = $morphTypes;
-        return $this;
-    }
-
-    /**
-     * Set resource key
-     */
-    public function resourceKey(string $resourceKey): static
-    {
-        $this->resourceKey = $resourceKey;
         return $this;
     }
 
@@ -87,7 +75,7 @@ class MorphToFilter
         if (str_contains($this->name, '.')) {
             // Extract the base key without the prefix
             $parts = explode('.', $this->name);
-            $lastPart = array_pop($parts);
+            array_pop($parts);
             $typeLabel = implode('.', $parts) . '.' . $this->morphTypeField;
         }
 
@@ -153,19 +141,15 @@ class MorphToFilter
             return;
         }
 
-        // Get the model class for the selected type
-        $modelClass = null;
-        if (isset($this->morphTypes[$typeValue])) {
-            $config = $this->morphTypes[$typeValue];
-            $modelClass = is_array($config) ? $config['model'] : $config;
-        }
+        // The stored morph type for the selected alias (morph-map aware)
+        $morphClass = is_scalar($typeValue) ? MorphTypeFilter::morphClassFor($this->morphTypes[$typeValue] ?? null) : null;
 
-        if (!$modelClass) {
+        if (!$morphClass) {
             return;
         }
 
         // Apply both filters
-        $query->where($this->morphTypeField, $modelClass);
+        $query->where($this->morphTypeField, $morphClass);
         
         if ($this->multiple && is_array($idValue)) {
             $query->whereIn($this->morphIdField, $idValue);

@@ -47,7 +47,6 @@ public function filters(NadotaRequest $request): array
             'post'  => ['model' => \App\Models\Post::class,  'label' => 'Post',  'resource' => PostResource::class],
             'video' => ['model' => \App\Models\Video::class, 'label' => 'Video', 'resource' => VideoResource::class],
         ],
-        resourceKey: 'comments',
     );
 
     return $morph->generateFilters();
@@ -60,7 +59,7 @@ public function filters(NadotaRequest $request): array
 
 ### 1. Type filter (`MorphTypeFilter`)
 
-A `SelectFilter` whose options are the morph type aliases. When applied, it converts the chosen alias into the fully-qualified model class before filtering the morph type column.
+A `SelectFilter` whose options are the morph type aliases. When applied, it converts the chosen alias into the morph class Eloquent stores (`getMorphClass()`: the morph-map alias when the app registers one, else the fully-qualified class name) before filtering the morph type column.
 
 ```json
 {
@@ -82,7 +81,7 @@ Option format: `formatMorphTypes()` emits `[label => alias]`, so after serializa
 When applied, `MorphTypeFilter::apply()` resolves the alias through the `morphTypes` map and runs:
 
 ```sql
-WHERE commentable_type = 'App\Models\Post'
+WHERE commentable_type = 'App\Models\Post'   -- or 'post' with Relation::morphMap(['post' => Post::class])
 ```
 
 If the alias can't be resolved, the query is left unchanged.
@@ -173,11 +172,11 @@ When the name looks like a translation key (contains a `.`), `generateFilters()`
      AND commentable_id = 1
    ```
 
-The type alias is resolved to the model class by `MorphTypeFilter`; the entity id is matched directly by the `DynamicSelectFilter`.
+The type alias is resolved to the stored morph class by `MorphTypeFilter`; the entity id is matched directly by the `DynamicSelectFilter`.
 
 ## Applying both at once (helper)
 
-`MorphToFilter::apply()` can apply both halves together if you receive type and id as a single array. It resolves the alias to the model class, then applies `where(morphTypeField, modelClass)` plus `where`/`whereIn` on the id field:
+`MorphToFilter::apply()` can apply both halves together if you receive type and id as a single array. It resolves the alias to the stored morph class, then applies `where(morphTypeField, morphClass)` plus `where`/`whereIn` on the id field:
 
 ```php
 $morph->apply($request, $query, [
@@ -186,7 +185,7 @@ $morph->apply($request, $query, [
 ]);
 ```
 
-It no-ops unless both the type and id values are present and the alias resolves to a model class.
+It no-ops unless both the type and id values are present and the alias resolves to a model.
 
 ## See also
 

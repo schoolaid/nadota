@@ -303,7 +303,7 @@ class MorphOne extends Field
                 $morphKeys = $this->resolveMorphKeysFromModel($resource->model);
                 $morphType = $morphKeys['type'] ?? null;
                 $morphId = $morphKeys['id'] ?? null;
-                $morphClass = get_class($model);
+                $morphClass = $model->getMorphClass();
 
                 $props['urls'] = [
                     'create' => "/{$apiPrefix}/{$relatedResourceKey}/resource/create",

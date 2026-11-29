@@ -85,4 +85,4 @@ it('matches the stored morph alias when the application uses a morph map', funct
     $mapped->notes()->create(['body' => 'mapped note']); // stored with notable_type = "student"
 
     expect(morphTypeFilterBodies(morphTypeFilterUnderTest(), 'student'))->toContain('mapped note');
-})->skip('ISSUE FLT-014: the alias is converted to the FQCN, but with a morph map the column stores the alias');
+});

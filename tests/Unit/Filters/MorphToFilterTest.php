@@ -219,11 +219,11 @@ it('replaces the morph types set through the constructor with morphTypes()', fun
     ]);
 });
 
-it('does not use the resource key it is given when building the entity endpoint', function () {
-    // The endpoint comes from the request's resource; resourceKey is stored but never read (FLT-023).
-    [, $entity] = notableMorphToFilter()->resourceKey('note')->generateFilters();
+it('builds the entity endpoint from the request resource only (FLT-023: no resourceKey)', function () {
+    [, $entity] = notableMorphToFilter()->generateFilters();
 
-    expect($entity->toArray(createNadotaRequest()))->not->toHaveKey('endpoint');
+    expect(method_exists(notableMorphToFilter(), 'resourceKey'))->toBeFalse()
+        ->and($entity->toArray(createNadotaRequest()))->not->toHaveKey('endpoint');
 });
 
 // --- apply() helper -----------------------------------------------------------------------
