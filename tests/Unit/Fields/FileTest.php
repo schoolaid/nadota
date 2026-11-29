@@ -42,56 +42,56 @@ it('can set accepted file types', function () {
     $field = File::make('Document', 'document')
         ->accept(['pdf', 'doc', 'docx']);
     
-    expect($field->acceptedTypes)->toBe(['pdf', 'doc', 'docx']);
+    expect(protectedProperty($field, 'acceptedTypes'))->toBe(['pdf', 'doc', 'docx']);
 });
 
 it('can set max size in bytes', function () {
     $field = File::make('Document', 'document')
         ->maxSize(5242880); // 5MB
     
-    expect($field->maxSize)->toBe(5242880);
+    expect(protectedProperty($field, 'maxSize'))->toBe(5242880);
 });
 
 it('can set max size in megabytes', function () {
     $field = File::make('Document', 'document')
         ->maxSizeMB(10);
     
-    expect($field->maxSize)->toBe(10485760); // 10MB in bytes
+    expect(protectedProperty($field, 'maxSize'))->toBe(10485760); // 10MB in bytes
 });
 
 it('can set storage disk', function () {
     $field = File::make('Document', 'document')
         ->disk('public');
     
-    expect($field->disk)->toBe('public');
+    expect(protectedProperty($field, 'disk'))->toBe('public');
 });
 
 it('can set storage path', function () {
     $field = File::make('Document', 'document')
         ->path('documents');
     
-    expect($field->path)->toBe('documents');
+    expect(protectedProperty($field, 'path'))->toBe('documents');
 });
 
 it('can be made downloadable', function () {
     $field = File::make('Document', 'document')
         ->downloadable();
     
-    expect($field->downloadable)->toBeTrue();
+    expect(protectedProperty($field, 'downloadable'))->toBeTrue();
 });
 
 it('can be made not downloadable', function () {
     $field = File::make('Document', 'document')
         ->downloadable(false);
     
-    expect($field->downloadable)->toBeFalse();
+    expect(protectedProperty($field, 'downloadable'))->toBeFalse();
 });
 
 it('can set custom download route', function () {
     $field = File::make('Document', 'document')
         ->downloadRoute('custom.download');
     
-    expect($field->downloadRoute)->toBe('custom.download');
+    expect(protectedProperty($field, 'downloadRoute'))->toBe('custom.download');
 });
 
 it('adds file validation rule by default', function () {
@@ -227,13 +227,13 @@ it('has default max size from config', function () {
     $field = File::make('Document', 'document');
     
     // Should have default max size of 10MB
-    expect($field->maxSize)->toBe(10485760);
+    expect(protectedProperty($field, 'maxSize'))->toBe(10485760);
 });
 
 it('is downloadable by default', function () {
     $field = File::make('Document', 'document');
     
-    expect($field->downloadable)->toBeTrue();
+    expect(protectedProperty($field, 'downloadable'))->toBeTrue();
 });
 
 it('handles all validation rules together', function () {

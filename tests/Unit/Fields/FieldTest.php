@@ -276,7 +276,7 @@ it('has no save hooks and no options by default', function () {
 it('exposes protected state through __get and rejects unknown properties', function () {
     $field = Input::make('Name', 'name')->width('1/2');
 
-    expect($field->width)->toBe('1/2')
+    expect(protectedProperty($field, 'width'))->toBe('1/2')
         ->and($field->fieldData->label)->toBe('Name')
         ->and(fn () => $field->doesNotExist)->toThrow(InvalidArgumentException::class, 'Property doesNotExist does not exist');
 });

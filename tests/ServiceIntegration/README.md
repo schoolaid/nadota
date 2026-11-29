@@ -1,23 +1,23 @@
 # Service Integration Tests
 
-This directory contains tests that require:
-- Laravel service container bindings
-- Database connections
-- Factory methods
-- Service provider registration
+Tests that drive one service (store, update, show, options, attachments, action
+events…) end to end against a real database, without going through HTTP. They
+run under Testbench with the rest of the suite (`composer test`), on the same
+SQLite `:memory:` connection set up by `tests/TestCase.php`:
 
-These tests are separated from unit tests because they require a full Laravel application context to run properly.
+```bash
+./vendor/bin/pest tests/ServiceIntegration
+```
 
-## Running These Tests
+## How they differ from the other suites
 
-These tests should be run in a full Laravel application context where:
-1. The package is properly installed
-2. Database migrations are run
-3. Service providers are registered
-4. Factories are available
+- `tests/Unit/` — one class in isolation; a database only when the class itself
+  queries.
+- `tests/ServiceIntegration/` — a service resolved from the container, the
+  fixture domain's tables (`Tests\Fixtures\FixtureSchema::create()`) or the legacy
+  `test_models` schema, and real models/factories.
+- `tests/Feature/Http/` — real HTTP requests through the routes
+  (`Tests\Concerns\InteractsWithNadotaApi`).
 
-## Why Separated?
-
-- Unit tests should run in isolation without external dependencies
-- Service integration tests need the full Laravel framework
-- This separation allows the package to have passing unit tests while acknowledging integration requirements
+See [`docs/testing/README.md`](../../docs/testing/README.md) for the conventions
+every test follows.

@@ -8,47 +8,49 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Tests\Models\TestModel;
 use SchoolAid\Nadota\Tests\Models\Profile;
 
-// Create a test class that uses ResourceExportable
-class TestExportableResource
+/** A minimal host of ResourceExportable: three inputs, the last hidden from the index. */
+function exportableTraitHost(): object
 {
-    use ResourceExportable;
-    use ManagesFieldVisibility;
+    return new class {
+        use ResourceExportable;
+        use ManagesFieldVisibility;
 
-    public function fields(NadotaRequest $request): array
-    {
-        return [
-            Input::make('Name', 'name'),
-            Input::make('Email', 'email'),
-            Input::make('Secret', 'secret')->hideFromIndex(),
-        ];
-    }
+        public function fields(NadotaRequest $request): array
+        {
+            return [
+                Input::make('Name', 'name'),
+                Input::make('Email', 'email'),
+                Input::make('Secret', 'secret')->hideFromIndex(),
+            ];
+        }
 
-    public function authorizedTo($request, $action): bool
-    {
-        return true;
-    }
+        public function authorizedTo($request, $action): bool
+        {
+            return true;
+        }
 
-    // Provided by SchoolAid\Nadota\Resource in real resources; used to build the export URL.
-    public static function getKey(): string
-    {
-        return 'test-exportable-resource';
-    }
+        // Provided by SchoolAid\Nadota\Resource in real resources; used to build the export URL.
+        public static function getKey(): string
+        {
+            return 'test-exportable-resource';
+        }
+    };
 }
 
 it('has export enabled by default', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
 
     expect($resource->isExportEnabled())->toBeTrue();
 });
 
 it('returns default allowed export formats', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
 
     expect($resource->getAllowedExportFormats())->toBe(['excel', 'csv']);
 });
 
 it('returns formats with extensions', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
 
     $formats = $resource->getAllowedExportFormatsWithExtensions();
 
@@ -59,13 +61,13 @@ it('returns formats with extensions', function () {
 });
 
 it('returns default sync export limit', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
 
     expect($resource->getSyncExportLimit())->toBe(1000);
 });
 
 it('gets exportable fields based on index visibility', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
     $request = createNadotaRequest();
 
     $fields = $resource->getExportableFields($request);
@@ -80,7 +82,7 @@ it('gets exportable fields based on index visibility', function () {
 });
 
 it('generates export headers from fields', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
     $request = createNadotaRequest();
 
     $headers = $resource->getExportHeaders($request);
@@ -90,7 +92,7 @@ it('generates export headers from fields', function () {
 });
 
 it('returns export config for frontend', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
     $request = createNadotaRequest();
 
     $config = $resource->getExportConfig($request);
@@ -116,7 +118,7 @@ it('returns export config for frontend', function () {
 });
 
 it('returns default export columns as null by default', function () {
-    $resource = new TestExportableResource();
+    $resource = exportableTraitHost();
 
     expect($resource->getDefaultExportColumns())->toBeNull();
 });
@@ -129,7 +131,7 @@ it('isHasOne returns true on HasOne field', function () {
     expect($field->isHasOne())->toBeTrue();
 });
 
-it('excludes hasOne fields not marked exportable', function () {
+it('leaves out a hasOne field hidden from the index, its default', function () {
     $resource = new class {
         use ResourceExportable;
         use ManagesFieldVisibility;
@@ -151,6 +153,26 @@ it('excludes hasOne fields not marked exportable', function () {
 
     expect($keys)->toContain('name')
         ->and($keys)->not->toContain('profile');
+});
+
+it('exports a hasOne field shown on the index even without exportable()', function () {
+    // isFieldExportable() allows HasOne like BelongsTo/MorphTo (a single value): only its
+    // default index visibility keeps it out of the export (TRT-022).
+    $resource = new class {
+        use ResourceExportable;
+        use ManagesFieldVisibility;
+
+        public function fields(NadotaRequest $request): array
+        {
+            return [HasOne::make('Profile', 'profile')->showOnIndex()];
+        }
+
+        public function authorizedTo($request, $action): bool { return true; }
+    };
+
+    $keys = $resource->getExportableFields(createNadotaRequest())->map(fn ($f) => $f->key())->all();
+
+    expect($keys)->toBe(['profile']);
 });
 
 it('includes hasOne field when marked exportable', function () {

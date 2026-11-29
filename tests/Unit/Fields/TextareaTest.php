@@ -22,13 +22,13 @@ it('has correct type and component', function () {
 it('can set rows', function () {
     $field = Textarea::make('Description', 'description')->rows(5);
     
-    expect($field->rows)->toBe(5);
+    expect(protectedProperty($field, 'rows'))->toBe(5);
 });
 
 it('can set cols', function () {
     $field = Textarea::make('Description', 'description')->cols(50);
     
-    expect($field->cols)->toBe(50);
+    expect(protectedProperty($field, 'cols'))->toBe(50);
 });
 
 it('can set both rows and cols', function () {
@@ -36,8 +36,8 @@ it('can set both rows and cols', function () {
         ->rows(8)
         ->cols(60);
     
-    expect($field->rows)->toBe(8)
-        ->and($field->cols)->toBe(60);
+    expect(protectedProperty($field, 'rows'))->toBe(8)
+        ->and(protectedProperty($field, 'cols'))->toBe(60);
 });
 
 it('resolves value from model', function () {

@@ -24,19 +24,19 @@ it('can set options', function () {
     $field = Radio::make('Status', 'status')
         ->options(['active' => 'Active', 'inactive' => 'Inactive']);
     
-    expect($field->options)->toBe(['active' => 'Active', 'inactive' => 'Inactive']);
+    expect(protectedProperty($field, 'options'))->toBe(['active' => 'Active', 'inactive' => 'Inactive']);
 });
 
 it('can be made inline', function () {
     $field = Radio::make('Status', 'status')->inline();
     
-    expect($field->inline)->toBeTrue();
+    expect(protectedProperty($field, 'inline'))->toBeTrue();
 });
 
 it('can be made not inline', function () {
     $field = Radio::make('Status', 'status')->inline(false);
     
-    expect($field->inline)->toBeFalse();
+    expect(protectedProperty($field, 'inline'))->toBeFalse();
 });
 
 it('formats options correctly', function () {

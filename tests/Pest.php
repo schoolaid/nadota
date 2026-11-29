@@ -39,7 +39,7 @@ expect()->extend('toHaveFieldAttribute', function (string $attribute) {
 });
 
 expect()->extend('toBeFieldType', function (string $type) {
-    return $this->and($this->value->getType()->value)->toBe($type);
+    return $this->and($this->value->getType())->toBe($type);
 });
 
 /*
@@ -77,4 +77,13 @@ function createNadotaRequest(array $data = []): \SchoolAid\Nadota\Http\Requests\
 function mcpTool(\SchoolAid\Nadota\Tests\Mcp\Fixtures\McpUser $user, string $tool, array $arguments = []): \Laravel\Mcp\Server\Testing\TestResponse
 {
     return \SchoolAid\Nadota\Tests\Mcp\Fixtures\McpTestServer::actingAs($user)->tool($tool, $arguments);
+}
+
+/**
+ * Read a protected property of an object under test (fields keep their configuration in
+ * protected properties and only expose `fieldData` through __get()).
+ */
+function protectedProperty(object $object, string $name): mixed
+{
+    return (new ReflectionProperty($object, $name))->getValue($object);
 }

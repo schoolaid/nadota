@@ -28,45 +28,45 @@ it('has correct type and component', function () {
 it('has default image accepted types', function () {
     $field = Image::make('Avatar', 'avatar');
     
-    expect($field->acceptedTypes)->toBe(['jpg', 'jpeg', 'png', 'gif', 'webp']);
+    expect(protectedProperty($field, 'acceptedTypes'))->toBe(['jpg', 'jpeg', 'png', 'gif', 'webp']);
 });
 
 it('can set maximum dimensions', function () {
     $field = Image::make('Avatar', 'avatar')
         ->maxImageDimensions(800, 600);
     
-    expect($field->maxImageWidth)->toBe(800)
-        ->and($field->maxImageHeight)->toBe(600);
+    expect(protectedProperty($field, 'maxImageWidth'))->toBe(800)
+        ->and(protectedProperty($field, 'maxImageHeight'))->toBe(600);
 });
 
 it('can set maximum width only', function () {
     $field = Image::make('Avatar', 'avatar')
         ->maxImageWidth(1200);
     
-    expect($field->maxImageWidth)->toBe(1200)
-        ->and($field->maxImageHeight)->toBeNull();
+    expect(protectedProperty($field, 'maxImageWidth'))->toBe(1200)
+        ->and(protectedProperty($field, 'maxImageHeight'))->toBeNull();
 });
 
 it('can set maximum height only', function () {
     $field = Image::make('Avatar', 'avatar')
         ->maxImageHeight(800);
     
-    expect($field->maxImageHeight)->toBe(800)
-        ->and($field->maxImageWidth)->toBeNull();
+    expect(protectedProperty($field, 'maxImageHeight'))->toBe(800)
+        ->and(protectedProperty($field, 'maxImageWidth'))->toBeNull();
 });
 
 it('can show preview', function () {
     $field = Image::make('Avatar', 'avatar')
         ->preview();
     
-    expect($field->showPreview)->toBeTrue();
+    expect(protectedProperty($field, 'showPreview'))->toBeTrue();
 });
 
 it('can hide preview', function () {
     $field = Image::make('Avatar', 'avatar')
         ->preview(false);
     
-    expect($field->showPreview)->toBeFalse();
+    expect(protectedProperty($field, 'showPreview'))->toBeFalse();
 });
 
 it('can define thumbnail sizes', function () {
@@ -76,15 +76,15 @@ it('can define thumbnail sizes', function () {
             'medium' => ['width' => 300, 'height' => 300],
         ]);
     
-    expect($field->thumbnailSizes)->toHaveKey('thumb')
-        ->and($field->thumbnailSizes)->toHaveKey('medium');
+    expect(protectedProperty($field, 'thumbnailSizes'))->toHaveKey('thumb')
+        ->and(protectedProperty($field, 'thumbnailSizes'))->toHaveKey('medium');
 });
 
 it('can set alt text', function () {
     $field = Image::make('Avatar', 'avatar')
         ->alt('User profile picture');
     
-    expect($field->alt)->toBe('User profile picture');
+    expect(protectedProperty($field, 'alt'))->toBe('User profile picture');
 });
 
 it('adds image validation rule by default', function () {
@@ -184,7 +184,7 @@ it('can override accepted image types', function () {
     $field = Image::make('Avatar', 'avatar')
         ->accept(['jpg', 'png']);
     
-    expect($field->acceptedTypes)->toBe(['jpg', 'png']);
+    expect(protectedProperty($field, 'acceptedTypes'))->toBe(['jpg', 'png']);
 });
 
 it('serializes to array correctly', function () {
@@ -227,25 +227,25 @@ it('has smaller default max size than file field', function () {
     $field = Image::make('Avatar', 'avatar');
     
     // Should have default max size of 5MB (smaller than File's 10MB)
-    expect($field->maxSize)->toBe(5242880);
+    expect(protectedProperty($field, 'maxSize'))->toBe(5242880);
 });
 
 it('shows preview by default', function () {
     $field = Image::make('Avatar', 'avatar');
     
-    expect($field->showPreview)->toBeTrue();
+    expect(protectedProperty($field, 'showPreview'))->toBeTrue();
 });
 
 it('has no alt text by default', function () {
     $field = Image::make('Avatar', 'avatar');
     
-    expect($field->alt)->toBeNull();
+    expect(protectedProperty($field, 'alt'))->toBeNull();
 });
 
 it('has no thumbnail sizes by default', function () {
     $field = Image::make('Avatar', 'avatar');
     
-    expect($field->thumbnailSizes)->toBeEmpty();
+    expect(protectedProperty($field, 'thumbnailSizes'))->toBeEmpty();
 });
 
 it('handles all validation rules together', function () {
@@ -324,8 +324,8 @@ it('rejects a non image upload and an oversized one', function () {
 });
 
 it('offers web safe and wide image presets', function () {
-    expect(Image::make('A', 'a')->webSafe()->acceptedTypes)->toBe(['jpg', 'jpeg', 'png', 'webp'])
-        ->and(Image::make('A', 'a')->acceptImages()->acceptedTypes)->toBe(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'])
+    expect(protectedProperty(Image::make('A', 'a')->webSafe(), 'acceptedTypes'))->toBe(['jpg', 'jpeg', 'png', 'webp'])
+        ->and(protectedProperty(Image::make('A', 'a')->acceptImages(), 'acceptedTypes'))->toBe(['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'])
         ->and(Image::make('A', 'a')->acceptImages()->getRules())->not->toContain('image');
 });
 
