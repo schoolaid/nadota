@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use SchoolAid\Nadota\Contracts\ActionInterface;
-use SchoolAid\Nadota\Http\Helpers\Helpers;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 abstract class Action implements ActionInterface
@@ -68,11 +67,21 @@ abstract class Action implements ActionInterface
     protected ?\Closure $authCallback = null;
 
     /**
-     * Get the unique key/identifier for this action.
+     * The records the action is about to run on, when the request names them
+     * (see selectedModels()).
+     *
+     * @var Collection<int, Model>|null
+     */
+    protected ?Collection $selectedModels = null;
+
+    /**
+     * Get the unique key/identifier for this action: the kebab-cased class basename
+     * (SendReminder → "send-reminder"). Override it to pick another key, or when two
+     * actions of the same resource share a basename.
      */
     public static function getKey(): string
     {
-        return Helpers::toUri(static::class);
+        return Str::kebab(class_basename(static::class));
     }
 
     /**
@@ -94,10 +103,49 @@ abstract class Action implements ActionInterface
 
     /**
      * Get the fields available for this action.
+     *
+     * When the request names the records the action will run on (`resources[]` on the
+     * actions, fields and execute endpoints), they are available here through
+     * selectedModels() / selectedModel(), e.g. to show a record's current state as the
+     * field's default. Without records both return empty / null.
      */
     public function fields(NadotaRequest $request): array
     {
         return [];
+    }
+
+    /**
+     * Set the records the action is about to run on. Called by the package before fields()
+     * is serialized or validated.
+     *
+     * @param Collection<int, Model>|null $models
+     */
+    public function withSelectedModels(?Collection $models): static
+    {
+        $this->selectedModels = $models;
+
+        return $this;
+    }
+
+    /**
+     * The records the action is about to run on (empty when the request named none).
+     *
+     * @return Collection<int, Model>
+     */
+    public function selectedModels(): Collection
+    {
+        return $this->selectedModels ?? collect();
+    }
+
+    /**
+     * The record the action is about to run on when exactly one was named, otherwise null
+     * (no record, or a bulk selection where each record may be in a different state).
+     */
+    public function selectedModel(): ?Model
+    {
+        $models = $this->selectedModels();
+
+        return $models->count() === 1 ? $models->first() : null;
     }
 
     /**
@@ -161,7 +209,8 @@ abstract class Action implements ActionInterface
     }
 
     /**
-     * Set the action to show on both index and detail.
+     * Show the action on both the index (bulk toolbar) and the detail view, the default.
+     * Unlike Nova's method of the same name it does not add an inline row action.
      */
     public function showOnTableRow(): static
     {
@@ -372,10 +421,10 @@ abstract class Action implements ActionInterface
     }
 
     /**
-     * Create a new action instance.
+     * Create a new action instance; the arguments go to the constructor.
      */
-    public static function make(): static
+    public static function make(...$arguments): static
     {
-        return new static();
+        return new static(...$arguments);
     }
 }

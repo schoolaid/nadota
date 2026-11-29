@@ -53,6 +53,11 @@ interface ActionInterface
     public function isDestructive(): bool;
 
     /**
+     * Determine if the action can run without any selected model.
+     */
+    public function isStandalone(): bool;
+
+    /**
      * Get the confirmation text for the action.
      */
     public function confirmText(): ?string;

@@ -51,7 +51,7 @@ public function actions(NadotaRequest $request): array
 
 ### Action key and name
 
-- **Key** — `getKey()` returns a URI-safe slug derived from the fully-qualified class name (e.g. `App\Nadota\Actions\ActivateUsers` → `app-nadota-actions-activate-users`). This is the `{actionKey}` used in URLs.
+- **Key** — `getKey()` returns the kebab-cased class basename (`App\Nadota\Actions\ActivateUsers` → `activate-users`, `SendReminder` → `send-reminder`). This is the `{actionKey}` used in URLs and in the `action:<key>` event name. Two actions of the same resource with the same basename (different namespaces) share a key and the first registered wins: override `public static function getKey(): string` on one of them. Before 1.8 the key was pluralised (`send-reminders`).
 - **Name** — `name()` returns the `$name` property, or a humanized class basename when unset (`ActivateUsers` → `Activate Users`).
 
 ### Visibility
@@ -62,7 +62,7 @@ By default an action shows on both index and detail. Control this fluently:
 |--------|--------|
 | `onlyOnIndex()` | Show on index only |
 | `onlyOnDetail()` | Show on detail only |
-| `showOnTableRow()` | Show on both (default) |
+| `showOnTableRow()` | Show on both (default). Unlike Nova's method of the same name it adds no inline row action |
 
 The actions listing endpoint filters by the `context` query parameter (`index` or `detail`) using `showOnIndex()` / `showOnDetail()`.
 
@@ -101,7 +101,7 @@ DeleteForever::make()->canRun(function (NadotaRequest $request, Model $model) {
 });
 ```
 
-During execution the service calls `authorizedToRun($request, $model)` per model and only passes authorized models to `handle()`. If no model is authorized and the action is not standalone, a `danger` response is returned (`You are not authorized to run this action on the selected resources.`).
+The selected records are loaded through the resource's `getQuery()` (ids it hides behave as unknown ids). During execution the service calls `authorizedToRun($request, $model)` per model and only passes authorized models to `handle()`. If no model is authorized and the action is not standalone, a `danger` response is returned: `You are not authorized to run this action on the selected resources.`, or `The selected resources were not found.` when no id matched a record.
 
 ## Action fields
 
@@ -131,7 +131,34 @@ public function handle(Collection $models, NadotaRequest $request): mixed
 }
 ```
 
-Fields are serialized via each field's `toArray()` both in the actions listing (`fields` key) and through the dedicated [fields endpoint](#endpoints). Validation is driven by the field's own `rules()`.
+Fields are serialized via each field's `toArray()` both in the actions listing (`fields` key) and through the dedicated [fields endpoint](#endpoints).
+
+Before `handle()` runs, the request is validated against the fields' rules (`rules()`, `required()`, custom `validationMessages()`), as the store/update services do. A failure answers `422 { "message": "...", "errors": { "subject": ["..."] } }` and nothing runs or is logged.
+
+### Fields that depend on the record
+
+When the frontend names the records the action will run on (`resources[]` on the [actions and fields endpoints](#endpoints), the same ids it posts to execute), `fields()` can read them:
+
+| Method | Returns |
+|--------|---------|
+| `$this->selectedModels()` | `Collection` of the named records (empty when the request named none) |
+| `$this->selectedModel()` | the record when exactly one was named, otherwise `null` |
+
+Use it to open the form with the record's current state, so confirming without looking does not overwrite it:
+
+```php
+public function fields(NadotaRequest $request): array
+{
+    $tenant = $this->selectedModel();
+
+    return [
+        Toggle::make('MCP access', 'mcp_enabled')->default((bool) $tenant?->mcp_enabled),
+        Toggle::make('MCP write access', 'mcp_write_enabled')->default((bool) $tenant?->mcp_write_enabled),
+    ];
+}
+```
+
+`fields()` keeps its signature, so actions that ignore the records keep working, and `selectedModel()` is `null` when the actions are listed without records (index toolbar, bulk selection). The same records are available while the execute request is validated and in `handle()`'s `$models`.
 
 ## Destructive actions
 
@@ -214,14 +241,15 @@ return Action::message('Done')->withData(['processed' => 42]);
 `ActionExecutionService` orchestrates execution:
 
 1. Resolve the action by key via `findAction()` (matches `getKey()` against the resource's registered actions).
-2. Load the models for the submitted IDs (`whereIn('id', ...)`), including trashed rows when the resource uses soft deletes.
-3. Filter to authorized models via `authorizedToRun()`.
-4. If nothing is authorized and the action is not standalone → `danger` response.
-5. Call `handle($authorizedModels, $request)`.
-6. Log an [action event](action-events.md) per affected model (`action:<key>`). A standalone action run with no models selected logs a single event against the resource's model class with a null `model_id`. If `handle()` throws, the events are logged with status `failed` and the exception message, and the exception is rethrown.
-7. Normalize the return value to an `ActionResponse`.
+2. Load the models for the submitted IDs through the resource's `getQuery()` (`whereKey(...)`), including trashed rows when the resource uses soft deletes, and hand them to the action (`selectedModels()`).
+3. Validate the request against the rules of the action's fields (422 on failure, nothing runs).
+4. Filter to authorized models via `authorizedToRun()`.
+5. If nothing is authorized and the action is not standalone → `danger` response.
+6. Call `handle($authorizedModels, $request)`.
+7. Unless `nadota.action_events.enabled` is `false`, log an [action event](action-events.md) per affected model (`action:<key>`). A standalone action run with no models selected logs a single event against the resource's model class with a null `model_id`. If `handle()` throws, the events are logged with status `failed` and the exception message, and the exception is rethrown.
+8. Normalize the return value to an `ActionResponse`.
 
-A batched variant, `executeBatched()`, chunks the IDs (default 100) for large datasets and logs per batch. When a batch throws, the batches before it stay logged as `finished`, the failing one is logged as `failed`, and the rest are not run. It is available on the service but is not wired to the default execute endpoint.
+A batched variant, `executeBatched()`, chunks the IDs (default 100) for large datasets and logs per batch; it validates the fields once before the first batch. When a batch throws, the batches before it stay logged as `finished`, the failing one is logged as `failed`, and the rest are not run. It is available on the service but is not wired to the default execute endpoint.
 
 ## Endpoints
 
@@ -231,15 +259,16 @@ All routes are under the API prefix (`nadota-api` by default) and the `{resource
 
 ```http
 GET /nadota-api/{resourceKey}/resource/actions?context=index
+GET /nadota-api/{resourceKey}/resource/actions?context=detail&resources[]=42
 ```
 
-`context` is `index` (default) or `detail`. Requires the `viewAny` ability.
+`context` is `index` (default) or `detail`. Requires the `viewAny` ability. `resources[]` (optional) names the records the actions will run on; see [Fields that depend on the record](#fields-that-depend-on-the-record) and [Endpoints with records](#endpoints-with-records).
 
 ```json
 {
   "actions": [
     {
-      "key": "app-nadota-actions-activate-users",
+      "key": "activate-users",
       "name": "Activate",
       "fields": [],
       "showOnIndex": true,
@@ -258,6 +287,7 @@ GET /nadota-api/{resourceKey}/resource/actions?context=index
 
 ```http
 GET /nadota-api/{resourceKey}/resource/actions/{actionKey}/fields
+GET /nadota-api/{resourceKey}/resource/actions/{actionKey}/fields?resources[]=42
 ```
 
 ```json
@@ -269,6 +299,61 @@ GET /nadota-api/{resourceKey}/resource/actions/{actionKey}/fields
 ```
 
 Returns `404 { "message": "Action not found." }` for an unknown key.
+
+### Endpoints with records
+
+Both `GET …/actions` and `GET …/actions/{actionKey}/fields` accept `resources[]`, the ids the action will run on (the detail view sends its record; a bulk selection may send several). The package loads them through the resource's `getQuery()` (soft-deleted rows included when the resource uses soft deletes, as execute does), requires `view` on each, and hands them to every listed action before `fields()` is called. Without `resources[]` the responses are unchanged.
+
+```http
+GET /nadota-api/tenant/resource/actions?context=detail&resources[]=42
+```
+
+```json
+{
+  "actions": [
+    {
+      "key": "set-mcp-access",
+      "name": "MCP access",
+      "fields": [
+        {
+          "key": "mcp_enabled",
+          "label": "MCP access",
+          "attribute": "mcp_enabled",
+          "type": "boolean",
+          "component": "FieldToggle",
+          "default": true,
+          "required": false,
+          "rules": [],
+          "...": "the rest of the field's toArray()"
+        },
+        {
+          "key": "mcp_write_enabled",
+          "attribute": "mcp_write_enabled",
+          "type": "boolean",
+          "default": false,
+          "...": "…"
+        }
+      ],
+      "showOnIndex": false,
+      "showOnDetail": true,
+      "destructive": false,
+      "standalone": false,
+      "confirmText": null,
+      "confirmButtonText": "Run Action",
+      "cancelButtonText": "Cancel"
+    }
+  ]
+}
+```
+
+The fields carry the record's state in `default` (the field's `value` key is not added: action fields are a form, not a view of the record). Errors:
+
+| Case | Status | Body |
+|------|--------|------|
+| `resources` is not a list of ids (`resources=1`, nested arrays) | 422 | `{ "message": "...", "errors": { "resources": [...] } }` |
+| an id matches no record, or `getQuery()` hides it | 404 | `{ "message": "Resource not found." }` |
+| the policy denies `view` on a named record | 403 | the framework's 403 body |
+| the policy denies `viewAny` | 403 | as before |
 
 ### Execute an action
 
@@ -283,10 +368,15 @@ Content-Type: application/json
 }
 ```
 
-- `resources` — array of record IDs. Required unless the action is standalone; otherwise responds `422 { "message": "No resources selected." }`.
-- Any action field values are sent alongside `resources`.
+- `resources` — array of record IDs. Required unless the action is standalone; otherwise responds `422 { "message": "No resources selected." }`. A value that is not a list of ids answers 422 with `errors.resources`.
+- Any action field values are sent alongside `resources`; they are validated against the fields' rules (422 with `errors`).
 
-Success returns the `ActionResponse` body (HTTP 200). Unexpected exceptions are caught and returned as `500 { "type": "danger", "message": "<exception message>" }`; when the exception came from `handle()`, a `failed` action event has already been logged. An unknown key returns `404 { "message": "Action not found." }`.
+Success returns the `ActionResponse` body (HTTP 200). Exceptions thrown by `handle()`:
+
+- a `ValidationException` answers 422 with its `errors`; an HTTP exception (`abort(403)`), `AuthorizationException`, `AuthenticationException` or `ModelNotFoundException` keeps its own status;
+- anything else is reported to the exception handler (logged) and answered `500 { "type": "danger", "message": "The action could not be completed." }`. The exception message is sent instead only when `app.debug` is `true`. A `failed` action event with the message has already been logged either way.
+
+An unknown key returns `404 { "message": "Action not found." }`.
 
 ## Related
 

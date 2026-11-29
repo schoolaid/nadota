@@ -6,7 +6,7 @@ Export is enabled by default on every resource via the `ResourceExportable` trai
 
 ## Quick start
 
-Export is on by default — no setup required. The endpoint reuses the same query pipeline as the index, so any `search`, `filter`, or `sort` query parameters apply to the export:
+Export is on by default — no setup required. The endpoint reuses the same query pipeline as the index, so the search (under the resource's search key, `globalSearch` by default), `filters` and `sortField`/`sortDirection` query parameters apply to the export:
 
 ```http
 GET /nadota-api/users/resource/export?format=csv
@@ -120,7 +120,7 @@ GET /nadota-api/{resourceKey}/resource/export?format=csv&columns[]=name&columns[
 | `columns` | array | all exportable | Subset of field keys to include |
 | `filename` | string | `<key>_<timestamp>` | Without extension |
 
-Plus any index query parameters (`search`, filters, sorting) — they flow through the `BuildQuery → ApplySearch → ApplyFilters → ApplySorting` pipeline (no pagination), so the export matches what the user is viewing.
+Plus any index query parameters (the search key — `globalSearch` by default —, filters, sorting) — they flow through the `BuildQuery → ApplySearch → ApplyFilters → ApplySorting` pipeline (no pagination), so the export matches what the user is viewing.
 
 Error responses:
 

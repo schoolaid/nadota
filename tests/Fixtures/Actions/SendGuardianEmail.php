@@ -7,7 +7,7 @@ use RuntimeException;
 use SchoolAid\Nadota\Http\Actions\Action;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
-/** Key: "send-guardian-emails". Always fails, like an action whose mail server is down. */
+/** Key: "send-guardian-email". Always fails, like an action whose mail server is down. */
 class SendGuardianEmail extends Action
 {
     public const FAILURE = 'SMTP connection refused by mail.internal:2525';

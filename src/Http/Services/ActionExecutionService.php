@@ -4,13 +4,18 @@ namespace SchoolAid\Nadota\Http\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Contracts\ActionInterface;
 use SchoolAid\Nadota\Http\Actions\Action;
 use SchoolAid\Nadota\Http\Actions\ActionResponse;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
 
 class ActionExecutionService
 {
+    use ProcessesFields;
+
     protected ActionEventService $actionEventService;
 
     public function __construct(ActionEventService $actionEventService)
@@ -48,11 +53,19 @@ class ActionExecutionService
         // Get the models
         $models = $this->getModels($request, $modelIds, $resource->usesSoftDeletes());
 
+        $this->selectModels($action, $models);
+
+        // The action's fields declare rules(): enforce them before anything runs
+        $this->validateFields($request, $action);
+
         // Authorize the action for each model
         $authorizedModels = $this->filterAuthorizedModels($request, $action, $models);
 
         if ($authorizedModels->isEmpty() && !$action->isStandalone()) {
-            return ActionResponse::danger('You are not authorized to run this action on the selected resources.');
+            // Ids that match no record (deleted, or hidden by getQuery()) are not an authorization problem
+            return $models->isEmpty()
+                ? ActionResponse::danger('The selected resources were not found.')
+                : ActionResponse::danger('You are not authorized to run this action on the selected resources.');
         }
 
         // Execute the action and log it, as failed when handle() throws
@@ -65,6 +78,62 @@ class ActionExecutionService
 
         // If the action returns nothing, return a default success message
         return ActionResponse::message('Action executed successfully.');
+    }
+
+    /**
+     * Load the records a request names for an action's fields (the `resources[]` the actions
+     * and fields endpoints accept), through getQuery() like execute does, and require `view`
+     * on each: the fields may show the record's current state. An id that does not resolve
+     * (unknown, or hidden by getQuery()) is a 404.
+     *
+     * @return Collection<int, Model>
+     */
+    public function resolveSelectedModels(NadotaRequest $request, array $modelIds): Collection
+    {
+        $modelIds = array_values(array_unique(array_map('strval', $modelIds)));
+        $models = $this->getModels($request, $modelIds, $request->getResource()->usesSoftDeletes());
+
+        if ($models->count() !== count($modelIds)) {
+            abort(404, 'Resource not found.');
+        }
+
+        $models->each(fn (Model $model) => $request->authorized('view', $model));
+
+        return $models;
+    }
+
+    /**
+     * Hand the records to the action so fields() can read them (selectedModels()).
+     */
+    public function selectModels(ActionInterface $action, Collection $models): void
+    {
+        if ($action instanceof Action) {
+            $action->withSelectedModels($models);
+        }
+    }
+
+    /**
+     * Validate the request against the rules of the action's fields (422 with `errors`).
+     *
+     * @throws ValidationException
+     */
+    public function validateFields(NadotaRequest $request, ActionInterface $action): void
+    {
+        $fields = collect($action->fields($request))
+            ->filter(fn ($field) => is_object($field) && method_exists($field, 'getRules') && method_exists($field, 'getAttribute'))
+            ->values();
+
+        if ($fields->isEmpty()) {
+            return;
+        }
+
+        $rules = array_filter($this->buildValidationRules($fields));
+
+        if (empty($rules)) {
+            return;
+        }
+
+        Validator::make($request->all(), $rules, $this->buildValidationMessages($fields))->validate();
     }
 
     /**
@@ -136,6 +205,11 @@ class ActionExecutionService
         string $status = 'finished',
         ?string $exception = null
     ): void {
+        // Same switch the CRUD services honour (TracksActionEvents::shouldTrackActions())
+        if (!config('nadota.action_events.enabled', true)) {
+            return;
+        }
+
         $targets = $models->isEmpty() ? [null] : $models;
 
         foreach ($targets as $model) {
@@ -154,7 +228,9 @@ class ActionExecutionService
     }
 
     /**
-     * Execute an action in batches for large datasets.
+     * Execute an action in batches for large datasets. Not wired to a route: an entry point
+     * for app controllers or jobs. The fields are validated once, before the first batch;
+     * selectedModels() stays empty (the records are loaded batch by batch).
      */
     public function executeBatched(
         NadotaRequest $request,
@@ -163,6 +239,8 @@ class ActionExecutionService
         int $batchSize = 100
     ): ActionResponse {
         $resource = $request->getResource();
+
+        $this->validateFields($request, $action);
 
         $chunks = array_chunk($modelIds, $batchSize);
         $processedCount = 0;

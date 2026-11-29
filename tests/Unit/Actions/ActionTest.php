@@ -124,8 +124,39 @@ it('delegates the static response helpers to ActionResponse', function () {
 
 it('keeps the class basename singular in the action key', function () {
     expect(SendReminder::getKey())->toBe('send-reminder');
-})->skip('ISSUE AUD-023: Helpers::toUri() pluralises the basename, so SendReminder becomes "send-reminders"');
+});
 
 it('gives distinct keys to distinct action classes', function () {
     expect(SendReminder::getKey())->not->toBe(SendReminders::getKey());
-})->skip('ISSUE AUD-023: SendReminder and SendReminders both resolve to "send-reminders"; findAction() returns the first match');
+});
+
+it('declares on ActionInterface every method the controller and service call', function () {
+    expect(method_exists(\SchoolAid\Nadota\Contracts\ActionInterface::class, 'isStandalone'))->toBeTrue();
+});
+
+it('forwards the make() arguments to the constructor', function () {
+    $action = new class ('Weekly digest') extends \SchoolAid\Nadota\Http\Actions\Action {
+        public function __construct(public string $subject = '')
+        {
+        }
+
+        public function handle(\Illuminate\Support\Collection $models, NadotaRequest $request): mixed
+        {
+            return null;
+        }
+    };
+
+    expect($action::make('Monthly digest')->subject)->toBe('Monthly digest');
+});
+
+it('exposes the selected records, and a single record only when exactly one is selected', function () {
+    $action = ActivateStudents::make();
+    $ana = new \SchoolAid\Nadota\Tests\Fixtures\Models\Student(['name' => 'Ana']);
+    $ben = new \SchoolAid\Nadota\Tests\Fixtures\Models\Student(['name' => 'Ben']);
+
+    expect($action->selectedModels()->all())->toBe([])
+        ->and($action->selectedModel())->toBeNull()
+        ->and($action->withSelectedModels(collect([$ana]))->selectedModel())->toBe($ana)
+        ->and($action->withSelectedModels(collect([$ana, $ben]))->selectedModel())->toBeNull()
+        ->and($action->selectedModels()->all())->toBe([$ana, $ben]);
+});

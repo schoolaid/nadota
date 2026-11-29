@@ -48,7 +48,7 @@ The `config` endpoint's `sections` key contains `detail`, `create` and `update` 
 | `perPage` | int | resource default | Items per page. |
 | `sortField` | string | — | Field key to sort by (must be a sortable field). |
 | `sortDirection` | string | `desc` | `asc` or `desc`. |
-| `<searchKey>` | string | — | Global search term. The query key is the resource's search key (default `search`); read it from `info.search.key`. |
+| `<searchKey>` | string | — | Global search term. The query key is the resource's search key (default `globalSearch`, `ResourceSearchable::$searchKey`); read it from `info.search.key`. |
 | `filters` | object | — | Filter values sent as `filters[key]=value`. See [filtering.md](./filtering.md). |
 | `mobile` | bool | auto | Force the mobile-shaped meta (also auto-detected via User-Agent). |
 | `include_links` | bool | false | Include pagination `links` even on mobile. |
@@ -114,8 +114,8 @@ The response `meta` includes `relation_type`, `has_pivot`, available `filters` a
 
 | Method | Path | Route name | Purpose |
 |--------|------|-----------|---------|
-| GET | `/{resourceKey}/resource/actions` | `resource.actions` | List actions. Query `context` = `index` (default) or `detail`. |
-| GET | `/{resourceKey}/resource/actions/{actionKey}/fields` | `resource.actions.fields` | Fields of a specific action. `404` if the action is not found. |
+| GET | `/{resourceKey}/resource/actions` | `resource.actions` | List actions. Query `context` = `index` (default) or `detail`; optional `resources[]` = the records the actions will run on. |
+| GET | `/{resourceKey}/resource/actions/{actionKey}/fields` | `resource.actions.fields` | Fields of a specific action, optionally for `resources[]`. `404` if the action is not found. |
 | POST | `/{resourceKey}/resource/actions/{actionKey}` | `resource.actions.execute` | Execute an action. |
 
 ### Execute request body
@@ -128,11 +128,11 @@ The response `meta` includes `relation_type`, `has_pivot`, available `filters` a
 }
 ```
 
-`resources` is the list of selected record IDs plus any action field values. If `resources` is empty and the action is not standalone, the response is `422` (`No resources selected.`). The execute response shape (message/danger/redirect/download/openInNewTab) is documented in [responses.md](./responses.md#action-execution) and the [actions guide](../guides/actions.md).
+`resources` is the list of selected record IDs plus any action field values. If `resources` is empty and the action is not standalone, the response is `422` (`No resources selected.`); a `resources` value that is not a list of ids, or field values that fail the action fields' rules, answer `422` with `errors`. With `resources[]` the two GET routes load those records (through `getQuery()`, requiring `view`; `404` for an id that does not resolve) and hand them to the action's `fields()`: see [Fields that depend on the record](../guides/actions.md#fields-that-depend-on-the-record). The execute response shape (message/danger/redirect/download/openInNewTab) is documented in [responses.md](./responses.md#action-execution) and the [actions guide](../guides/actions.md).
 
 ## Action events
 
-Per-record audit history (when action tracking is enabled). Numeric `{id}` / `{eventId}`.
+Per-record audit history (when action tracking is enabled). `{eventId}` is constrained to digits; `{id}` is left unconstrained in the route.
 
 Both routes require `view` on the record, resolved through the resource's `getQuery()`: `403` when the user cannot view it, `404` when it does not exist or the resource query does not expose it.
 
@@ -224,7 +224,7 @@ For select / relation fields. The `{fieldName}` is the field name.
 | `orderDirection` | string | `asc` | `asc` or `desc`. |
 | `filters` | object | — | Additional filters (used for dependent/morph options). |
 | `scope` | object | — | Values for the field's declared `scopedBy()` scopes, keyed by observed field name (`scope[owner]=5`). See [Lookup Fields and Scoped Options](../fields/lookup.md). |
-| `page` / `perPage` | int | 1 / 15 | For the paginated endpoint. |
+| `page` / `per_page` | int | 1 / 15 | For the paginated endpoint (`perPage` is not read). |
 
 Authorization for field/resource options checks `viewAny`, falling back to `viewOptions`.
 
@@ -250,4 +250,4 @@ Export shares the index query pipeline (search, filters, sorting) without pagina
 
 ## Notes on path ordering
 
-Specific routes (attachments, relations, action-events, permissions) are declared before the generic `/{id}` routes and constrain `{id}` to digits, so they take precedence. `{resourceKey}` and `{fieldName}`/`{field}` are string segments.
+Specific routes (attachments, relations, action-events, permissions) are declared before the generic `/{id}` routes; their literal segment (`attach`, `relation`, `action-events`, …) is what keeps them apart, and `{id}` is left unconstrained so string/UUID keys work. `{resourceKey}` and `{fieldName}`/`{field}` are string segments.

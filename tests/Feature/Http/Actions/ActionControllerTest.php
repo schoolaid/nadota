@@ -1,6 +1,8 @@
 <?php
 
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Gate;
+use SchoolAid\Nadota\Http\Controllers\ActionController;
 use SchoolAid\Nadota\Models\ActionEvent;
 use SchoolAid\Nadota\Tests\Concerns\InteractsWithNadotaApi;
 use SchoolAid\Nadota\Tests\Fixtures\Actions\SendGuardianEmail;
@@ -60,8 +62,8 @@ describe('index', function () {
 
         expect(actionControllerKeys($response))->toBe($keys);
     })->with([
-        'index' => ['index', ['activate-students', 'send-guardian-emails', 'reply-with-response-types']],
-        'detail' => ['detail', ['activate-students', 'archive-students', 'send-guardian-emails', 'reply-with-response-types']],
+        'index' => ['index', ['activate-students', 'send-guardian-email', 'reply-with-response-type']],
+        'detail' => ['detail', ['activate-students', 'archive-students', 'send-guardian-email', 'reply-with-response-type', 'set-student-active']],
     ]);
 
     it('answers 404 for an unknown resource', function () {
@@ -157,7 +159,7 @@ describe('execute', function () {
     });
 
     it('returns every ActionResponse type as JSON', function (string $reply, array $json) {
-        $this->postJson($this->apiUrl('student-actions', 'actions/reply-with-response-types'), ['reply' => $reply])
+        $this->postJson($this->apiUrl('student-actions', 'actions/reply-with-response-type'), ['reply' => $reply])
             ->assertOk()
             ->assertExactJson($json);
     })->with([
@@ -172,7 +174,7 @@ describe('execute', function () {
     it('passes the selected records to a standalone action when there are some', function () {
         $ana = Student::create(['name' => 'Ana']);
 
-        $this->postJson($this->apiUrl('student-actions', 'actions/reply-with-response-types'), ['resources' => [$ana->id]])
+        $this->postJson($this->apiUrl('student-actions', 'actions/reply-with-response-type'), ['resources' => [$ana->id]])
             ->assertOk()
             ->assertJsonPath('message', 'Selected 1');
     });
@@ -201,7 +203,7 @@ describe('execute', function () {
     })->with([
         'missing' => [[]],
         'too short' => [['reason' => 'no']],
-    ])->skip('ISSUE OPS-004: action field rules (required, min:5) are never validated; the action runs with no reason');
+    ]);
 
     it('only hands the records allowed by canRun() to the action', function () {
         $ana = Student::create(['name' => 'Ana', 'accept_terms' => true]);
@@ -227,10 +229,10 @@ describe('execute', function () {
             ->and(ActionEvent::query()->count())->toBe(0);
     });
 
-    it('answers the same danger response for ids that match no record', function () {
+    it('answers a not-found danger response for ids that match no record', function () {
         $this->postJson($this->apiUrl('student', 'actions/activate-students'), ['resources' => [999]])
             ->assertOk()
-            ->assertJsonPath('type', 'danger');
+            ->assertExactJson(['type' => 'danger', 'message' => 'The selected resources were not found.']);
     });
 
     it('includes soft-deleted records, as documented', function () {
@@ -257,12 +259,12 @@ describe('execute', function () {
     it('answers 500 with a danger body and logs a failed event when handle() throws', function () {
         $ana = Student::create(['name' => 'Ana']);
 
-        $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-emails'), ['resources' => [$ana->id]])
+        $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-email'), ['resources' => [$ana->id]])
             ->assertStatus(500)
             ->assertJsonPath('type', 'danger');
 
         expect(ActionEvent::query()->sole()->only('name', 'model_id', 'status', 'exception'))->toBe([
-            'name' => 'action:send-guardian-emails',
+            'name' => 'action:send-guardian-email',
             'model_id' => $ana->id,
             'status' => 'failed',
             'exception' => SendGuardianEmail::FAILURE,
@@ -272,23 +274,110 @@ describe('execute', function () {
     it('does not echo the internal exception message to the client', function () {
         $ana = Student::create(['name' => 'Ana']);
 
-        $response = $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-emails'), ['resources' => [$ana->id]])
+        config(['app.debug' => false]);
+
+        $response = $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-email'), ['resources' => [$ana->id]])
             ->assertStatus(500);
 
         expect($response->getContent())->not->toContain('mail.internal');
-    })->skip('ISSUE OPS-015: ActionController returns $e->getMessage() to the client (hosts, SQL, paths), as documented');
+    });
+
+    it('shows the exception message only when app.debug is on, and reports the exception', function (bool $debug, string $message) {
+        Exceptions::fake();
+        config(['app.debug' => $debug]);
+        $ana = Student::create(['name' => 'Ana']);
+
+        $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-email'), ['resources' => [$ana->id]])
+            ->assertStatus(500)
+            ->assertExactJson(['type' => 'danger', 'message' => $message]);
+
+        Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === SendGuardianEmail::FAILURE);
+    })->with([
+        'debug off' => [false, ActionController::FAILURE_MESSAGE],
+        'debug on' => [true, SendGuardianEmail::FAILURE],
+    ]);
 
     it('answers 422, not 500, when resources is not a list', function () {
         Student::create(['name' => 'Ana']);
 
         $this->postJson($this->apiUrl('student', 'actions/activate-students'), ['resources' => '1'])
             ->assertStatus(422);
-    })->skip('ISSUE OPS-016: a scalar resources value reaches execute(array $modelIds) and throws a TypeError (500)');
+    });
 
     it('answers 404 for an unknown action', function () {
         $this->postJson($this->apiUrl('student', 'actions/nope'), ['resources' => [1]])
             ->assertNotFound()
             ->assertExactJson(['message' => 'Action not found.']);
+    });
+});
+
+describe('actions with the record (resources[] on index and fields)', function () {
+    it('lets the action fields default to the state of the record they will run on', function (bool $active) {
+        $ana = Student::create(['name' => 'Ana', 'is_active' => $active]);
+
+        $index = $this->getJson($this->apiUrl('student-actions', "actions?context=detail&resources[]={$ana->id}"))->assertOk();
+        $fields = $this->getJson($this->apiUrl('student-actions', "actions/set-student-active/fields?resources[]={$ana->id}"))->assertOk();
+
+        $action = collect($index->json('actions'))->firstWhere('key', 'set-student-active');
+
+        expect($action['fields'][0])->toMatchArray(['attribute' => 'is_active', 'default' => $active])
+            ->and($fields->json('fields.0.default'))->toBe($active)
+            ->and($fields->json('fields.0'))->not->toHaveKey('value');
+    })->with(['on' => true, 'off' => false]);
+
+    it('keeps serializing the fields without records, as before', function () {
+        $this->getJson($this->apiUrl('student-actions', 'actions/set-student-active/fields'))
+            ->assertOk()
+            ->assertJsonPath('fields.0.default', false);
+    });
+
+    it('gives a bulk selection no single record to default from', function () {
+        $ana = Student::create(['name' => 'Ana', 'is_active' => true]);
+        $ben = Student::create(['name' => 'Ben', 'is_active' => true]);
+
+        $this->getJson($this->apiUrl('student-actions', "actions/set-student-active/fields?resources[]={$ana->id}&resources[]={$ben->id}"))
+            ->assertOk()
+            ->assertJsonPath('fields.0.default', false);
+    });
+
+    it('answers 404 when a named record does not exist or the resource getQuery() hides it', function (string $resource, string $path) {
+        $archived = Student::create(['name' => 'Archived', 'status' => 'archived']);
+        $path = str_replace('{id}', (string) $archived->id, $path);
+
+        $this->getJson($this->apiUrl($resource, $path))->assertNotFound();
+    })->with([
+        'unknown id, index' => ['student-actions', 'actions?resources[]=999'],
+        'unknown id, fields' => ['student-actions', 'actions/set-student-active/fields?resources[]=999'],
+        'hidden by getQuery()' => ['scoped-student', 'actions?resources[]={id}'],
+    ]);
+
+    it('answers 422 when resources is not a list of ids', function (string $query) {
+        $this->getJson($this->apiUrl('student-actions', "actions/set-student-active/fields?{$query}"))->assertStatus(422);
+    })->with(['scalar' => ['resources=1'], 'nested' => ['resources[0][]=1']]);
+
+    it('requires view on the named records', function () {
+        $this->useRealAuthorization();
+        Gate::policy(Student::class, OptionsAwareStudentPolicy::class);
+        config(['nadota-tests.ops_denied' => ['view']]);
+        $ana = Student::create(['name' => 'Ana', 'is_active' => true]);
+
+        $this->getJson($this->apiUrl('student-actions', "actions?context=detail&resources[]={$ana->id}"))->assertForbidden();
+        $this->getJson($this->apiUrl('student-actions', "actions/set-student-active/fields?resources[]={$ana->id}"))->assertForbidden();
+        $this->getJson($this->apiUrl('student-actions', 'actions?context=detail'))->assertOk();
+    });
+
+    it('validates and runs with the same records the fields were built for', function () {
+        $ana = Student::create(['name' => 'Ana', 'is_active' => true]);
+
+        $this->postJson($this->apiUrl('student-actions', 'actions/set-student-active'), ['resources' => [$ana->id]])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('is_active');
+
+        $this->postJson($this->apiUrl('student-actions', 'actions/set-student-active'), ['resources' => [$ana->id], 'is_active' => false])
+            ->assertOk()
+            ->assertExactJson(['type' => 'message', 'message' => 'Updated 1 students']);
+
+        expect($ana->fresh()->is_active)->toBeFalse();
     });
 });
 

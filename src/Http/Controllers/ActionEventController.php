@@ -129,6 +129,11 @@ class ActionEventController extends Controller
      */
     protected function getActionLabel(string $name): string
     {
+        // Custom actions are logged as "action:<key>": label them by the key ("Activate Students")
+        if (str_starts_with($name, 'action:')) {
+            return \Illuminate\Support\Str::headline(substr($name, strlen('action:')));
+        }
+
         return match ($name) {
             'create' => 'Created',
             'update' => 'Updated',
