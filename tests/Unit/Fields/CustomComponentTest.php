@@ -15,6 +15,15 @@ it('uses the component path as its component and a derived dummy attribute', fun
         ->and($field->key())->toBe('custom_component_progress_chart');
 });
 
+it('derives its key from the name, so two with the same name need withKey() to stay apart', function () {
+    $first = CustomComponent::make('Summary', '@/A.vue');
+    $second = CustomComponent::make('Summary', '@/B.vue')->withKey('summary_b');
+
+    expect($first->key())->toBe('custom_component_summary')
+        ->and($second->key())->toBe('summary_b')
+        ->and($second->toArray(createNadotaRequest())['key'])->toBe('summary_b');
+});
+
 it('is shown only on the detail view by default', function () {
     $field = CustomComponent::make('Chart', 'Chart');
     $request = createNadotaRequest();
