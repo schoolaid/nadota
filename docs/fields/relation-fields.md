@@ -75,7 +75,7 @@ HasOneThrough::make(string $name, string $relation, ?string $resource = null)
 |--------|--------------|-------------|
 | `relation(string $relation)` | all | Set/override the Eloquent relation method name. |
 | `resource(string $class)` | all (single-target) | Set the related resource class. |
-| `relatedModel(string $modelClass)` | `BelongsTo` | Set the related model and auto-add an `exists:{table},id` validation rule. |
+| `relatedModel(string $modelClass)` | `BelongsTo` | Set the related model and add an `exists:{table},{key}` validation rule (the related model's key name), after the field's own rules (so `required` reports first); skipped when the field declares its own `exists` rule. |
 | `model(string $modelClass)` | all (via `RelationshipTrait`) | Set the related model class used for options. |
 | `displayAttribute(string $attr)` | all | Column on the related model to use as the label. |
 | `relationAttribute(string $attr)` | `BelongsTo` | Alias of `displayAttribute()`. |

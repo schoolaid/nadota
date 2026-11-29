@@ -27,14 +27,15 @@ class Status extends Field
     /**
      * Define the status map.
      *
-     * Keys can be strings, ints, or BackedEnum cases.
+     * Keys are the stored values (strings or ints; PHP arrays cannot hold enum cases as keys, so use
+     * `StatusEnum::PAID->value` or addStatus(StatusEnum::PAID, ...)).
      * Values can be shorthand strings or full config arrays.
      *
      * @param array $statuses e.g. [
-     *     StatusEnum::PAID    => ['label' => 'Paid',    'color' => 'green'],
-     *     StatusEnum::PENDING => ['label' => 'Pending', 'color' => 'yellow'],
-     *     'failed'            => ['label' => 'Failed',  'color' => 'red'],
-     *     'draft'             => 'Draft',
+     *     StatusEnum::PAID->value    => ['label' => 'Paid',    'color' => 'green'],
+     *     StatusEnum::PENDING->value => ['label' => 'Pending', 'color' => 'yellow'],
+     *     'failed'                   => ['label' => 'Failed',  'color' => 'red'],
+     *     'draft'                    => 'Draft',
      * ]
      */
     public function map(array $statuses): static
@@ -110,15 +111,12 @@ class Status extends Field
 
     /**
      * Normalize statuses to a consistent format.
-     * Enum keys are converted to their backing value.
      */
     protected function formatStatuses(): array
     {
         $formatted = [];
 
-        foreach ($this->statuses as $key => $config) {
-            $value = $key instanceof BackedEnum ? $key->value : $key;
-
+        foreach ($this->statuses as $value => $config) {
             if (is_string($config)) {
                 $formatted[] = ['value' => $value, 'label' => $config, 'color' => 'gray'];
             } else {

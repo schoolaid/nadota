@@ -298,7 +298,7 @@ class BelongsTo extends Field
 
     /**
      * Set the related model class.
-     * Automatically adds exists validation rule.
+     * Adds an exists validation rule (see getRules()).
      *
      * @param string $modelClass
      * @return static
@@ -309,11 +309,49 @@ class BelongsTo extends Field
         $this->relatedModel = $modelClass;
         $this->isRelationship = true;
 
-        // Auto-add exists validation rule
-        $table = (new $modelClass)->getTable();
-        $this->rules("exists:{$table},id");
-
         return $this;
+    }
+
+    /**
+     * The field's rules, then `exists:{table},{key}` for the relatedModel(). Built here rather than
+     * pushed when relatedModel() is called, so a later required()/nullable() goes before it: an
+     * empty required value reports only that it is required. Not added when the field declares an
+     * `exists` rule of its own.
+     */
+    public function getRules(): array
+    {
+        $rules = parent::getRules();
+
+        if ($this->relatedModelClass === null || !class_exists($this->relatedModelClass)) {
+            return $rules;
+        }
+
+        foreach ($rules as $rule) {
+            if ((is_string($rule) && str_starts_with($rule, 'exists:')) || $rule instanceof \Illuminate\Validation\Rules\Exists) {
+                return $rules;
+            }
+        }
+
+        $related = new $this->relatedModelClass();
+        $existsRule = "exists:{$related->getTable()},{$related->getKeyName()}";
+
+        return [...$rules, $existsRule];
+    }
+
+    /**
+     * Context rules go after the base ones: the exists rule is moved back to the end, after a
+     * `required` that only applies on store or update.
+     */
+    public function getRulesFor(bool $isUpdate): array
+    {
+        $rules = parent::getRulesFor($isUpdate);
+        $exists = array_values(array_filter($rules, fn ($rule) => is_string($rule) && str_starts_with($rule, 'exists:')));
+
+        if (count($exists) !== 1) {
+            return $rules;
+        }
+
+        return [...array_values(array_filter($rules, fn ($rule) => $rule !== $exists[0])), $exists[0]];
     }
 
     /**

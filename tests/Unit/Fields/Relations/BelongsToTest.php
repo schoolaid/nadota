@@ -424,3 +424,27 @@ it('exports the display attribute over the resource label', function () {
 
     expect($value)->toBe('Lima');
 });
+
+it('reports only that an empty required value is required, and rejects an id that does not exist', function () {
+    $field = BelongsTo::make('Test Model', 'testModel')->relatedModel(TestModel::class)->required();
+    $rules = ['test_model_id' => $field->getRulesFor(false)];
+
+    $empty = \Illuminate\Support\Facades\Validator::make(['test_model_id' => null], $rules);
+    $missing = \Illuminate\Support\Facades\Validator::make(['test_model_id' => 999], $rules);
+
+    expect($field->getRules())->toBe(['required', 'exists:test_models,id'])
+        ->and($empty->errors()->get('test_model_id'))->toHaveCount(1)
+        ->and($missing->fails())->toBeTrue()
+        ->and(\Illuminate\Support\Facades\Validator::make(['test_model_id' => TestModel::create(['name' => 'Ana'])->id], $rules)->passes())->toBeTrue();
+});
+
+it('puts the exists rule after a context required and uses the related key name', function () {
+    $related = new class extends TestModel {
+        protected $table = 'test_models';
+        protected $primaryKey = 'uuid';
+    };
+    $field = BelongsTo::make('Test Model', 'testModel')->relatedModel($related::class)->creationRules(['required']);
+
+    expect($field->getRulesFor(false))->toBe(['required', 'exists:test_models,uuid'])
+        ->and(BelongsTo::make('T', 'testModel')->relatedModel(TestModel::class)->rules(['exists:other,id'])->getRules())->toBe(['exists:other,id']);
+});
