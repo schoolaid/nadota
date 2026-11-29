@@ -7,11 +7,13 @@ use Illuminate\Support\Facades\DB;
 use SchoolAid\Nadota\Contracts\ResourceRestoreInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
+use SchoolAid\Nadota\Http\Services\Traits\SerializesSavedRecord;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 class ResourceRestoreService implements ResourceRestoreInterface
 {
     use HandlesServiceExceptions;
+    use SerializesSavedRecord;
     use TracksActionEvents;
 
     public function handle(NadotaRequest $request, $id): JsonResponse
@@ -72,7 +74,7 @@ class ResourceRestoreService implements ResourceRestoreInterface
 
         return response()->json([
             'message' => 'Resource restored successfully',
-            'data' => $model,
+            'data' => $this->savedRecordData($request, $resource, $model),
         ], 200);
     }
 }

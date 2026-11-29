@@ -16,6 +16,7 @@ use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
 use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
+use SchoolAid\Nadota\Http\Services\Traits\SerializesSavedRecord;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 /**
@@ -28,6 +29,7 @@ abstract class AbstractResourcePersistService
 {
     use HandlesServiceExceptions;
     use ProcessesFields;
+    use SerializesSavedRecord;
     use TracksActionEvents;
 
     /**
@@ -106,7 +108,7 @@ abstract class AbstractResourcePersistService
 
         $this->commitPendingFiles($fields, $model);
 
-        return $this->successResponse($model);
+        return $this->successResponse($model, $request, $resource);
     }
 
     /**
@@ -409,13 +411,15 @@ abstract class AbstractResourcePersistService
      * Build the success response.
      *
      * @param Model $model
+     * @param NadotaRequest $request
+     * @param ResourceInterface $resource
      * @return JsonResponse
      */
-    protected function successResponse(Model $model): JsonResponse
+    protected function successResponse(Model $model, NadotaRequest $request, ResourceInterface $resource): JsonResponse
     {
         return response()->json([
             'message' => $this->getSuccessMessage(),
-            'data' => $model,
+            'data' => $this->savedRecordData($request, $resource, $model),
         ], $this->getSuccessStatusCode());
     }
 

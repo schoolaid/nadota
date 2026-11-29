@@ -197,9 +197,27 @@ describe('store', function () {
         expect(ActionEvent::count())->toBe(0);
     });
 
-    it('answers with the saved fields serialized like show, not the raw model', function () {
-        $this->postJson($this->apiUrl('student'), ['name' => 'Ana', 'password' => 'secret'])
+    it('answers with the saved record limited to the key, timestamps and field columns (HTTP-013)', function () {
+        $data = $this->postJson($this->apiUrl('student'), ['name' => 'Ana', 'password' => 'secret'])
             ->assertCreated()
-            ->assertJsonStructure(['data' => ['id', 'key', 'attributes']]);
-    })->skip('ISSUE HTTP-013: store/update/restore return the raw Eloquent model (every non-$hidden column) instead of the Nadota envelope');
+            ->json('data');
+
+        // Same flat keys as before (data.id, data.name), database defaults included,
+        // columns no field exposes (avatar, document, photos, signature) left out.
+        expect($data)->toHaveKeys(['id', 'name', 'email', 'is_active', 'grade_id', 'created_at', 'updated_at', 'deleted_at'])
+            ->and($data['is_active'])->toBeFalse()
+            ->and($data)->not->toHaveKeys(['password', 'avatar', 'document', 'photos', 'signature']);
+    });
+
+    it('answers update and restore with the same record shape', function () {
+        $id = Student::create(['name' => 'Ana', 'avatar' => 'a.png'])->id;
+
+        $updated = $this->putJson($this->apiUrl('student', $id), ['name' => 'Bea'])->assertOk()->json('data');
+        $this->deleteJson($this->apiUrl('student', $id))->assertOk();
+        $restored = $this->postJson($this->apiUrl('student', $id . '/restore'))->assertOk()->json('data');
+
+        expect($updated)->toMatchArray(['id' => $id, 'name' => 'Bea'])->not->toHaveKey('avatar')
+            ->and(array_keys($restored))->toBe(array_keys($updated))
+            ->and($restored['deleted_at'])->toBeNull();
+    });
 });
