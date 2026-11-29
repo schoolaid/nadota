@@ -581,21 +581,25 @@ class MorphTo extends Field
             return;
         }
 
+        // The request uses the keys the field advertises ({relation}_type / _id); the model is
+        // written through the relation's real columns, which may be named otherwise (REL-016)
+        [$typeColumn, $idColumn] = $this->morphColumnsOf($model);
+
         // Get the type value from the request (this should be the resource key, e.g., 'students')
         $typeValue = $request->input($this->morphTypeAttribute);
         $idValue = $request->input($this->morphIdAttribute);
 
         if (!$typeValue || !$idValue) {
             // Clear the morph relationship if values are not provided
-            $model->{$this->morphTypeAttribute} = null;
-            $model->{$this->morphIdAttribute} = null;
+            $model->{$typeColumn} = null;
+            $model->{$idColumn} = null;
             return;
         }
 
         // First, check if it's a direct alias match
         if (isset($this->morphModels[$typeValue])) {
-            $model->{$this->morphTypeAttribute} = $this->storedMorphType($this->morphModels[$typeValue]);
-            $model->{$this->morphIdAttribute} = $idValue;
+            $model->{$typeColumn} = $this->storedMorphType($this->morphModels[$typeValue]);
+            $model->{$idColumn} = $idValue;
             return;
         }
 
@@ -603,8 +607,8 @@ class MorphTo extends Field
         foreach ($this->morphResources as $alias => $resourceClass) {
             if ($resourceClass::getKey() === $typeValue) {
                 // Found the matching resource, use its associated model
-                $model->{$this->morphTypeAttribute} = $this->storedMorphType($this->morphModels[$alias]);
-                $model->{$this->morphIdAttribute} = $idValue;
+                $model->{$typeColumn} = $this->storedMorphType($this->morphModels[$alias]);
+                $model->{$idColumn} = $idValue;
                 return;
             }
         }
@@ -614,15 +618,15 @@ class MorphTo extends Field
         $resourceClass = ResourceManager::getResources()[$typeValue]['class'] ?? null;
         if ($resourceClass) {
             $resource = new $resourceClass();
-            $model->{$this->morphTypeAttribute} = $this->storedMorphType($resource->model);
-            $model->{$this->morphIdAttribute} = $idValue;
+            $model->{$typeColumn} = $this->storedMorphType($resource->model);
+            $model->{$idColumn} = $idValue;
             return;
         }
 
         // If nothing matches, log error but don't break
         \Log::warning("MorphTo field could not resolve type: {$typeValue}");
-        $model->{$this->morphTypeAttribute} = null;
-        $model->{$this->morphIdAttribute} = null;
+        $model->{$typeColumn} = null;
+        $model->{$idColumn} = null;
     }
 
     /**

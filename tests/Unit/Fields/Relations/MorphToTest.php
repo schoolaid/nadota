@@ -329,6 +329,21 @@ it('sorts and exports through the relation\'s real morph columns (REL-016)', fun
     expect($field->resolveForExport(createNadotaRequest(), $owned, null))->not->toBeNull();
 });
 
+it('stores through the relation\'s real morph columns, reading the request keys it advertises (REL-016)', function () {
+    $note = new OwnedNote(['body' => 'x']);
+    $field = MorphTo::make('Owner', 'owner', ['student' => StudentResource::class]);
+
+    $field->fill(createNadotaRequest(['owner_type' => 'student', 'owner_id' => 7]), $note);
+
+    expect($note->getAttributes())->toMatchArray(['notable_type' => Student::class, 'notable_id' => 7])
+        ->and($note->getAttributes())->not->toHaveKeys(['owner_type', 'owner_id']);
+
+    $field->fill(createNadotaRequest(['owner_type' => '', 'owner_id' => '']), $note);
+
+    expect($note->notable_type)->toBeNull()
+        ->and($note->notable_id)->toBeNull();
+});
+
 it('exposes a morph type filter and a morph entity filter when filterable', function () {
     $filters = morphToNotable()->filterable()->filters();
 
