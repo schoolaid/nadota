@@ -179,3 +179,25 @@ it('stores the morph-map alias so the parent relation still finds the note', fun
         Relation::morphMap([], false);
     }
 });
+
+it('reads back a note stored under a morph-map alias that differs from the field alias (QA B6)', function () {
+    Relation::morphMap(['pupil' => Student::class, 'grade' => Grade::class]);
+
+    try {
+        $student = Student::create(['name' => 'Ana']);
+
+        $this->postJson($this->apiUrl('note'), ['body' => 'mapped', 'notable_type' => 'student', 'notable_id' => $student->id])
+            ->assertCreated();
+
+        $note = Note::first();
+        $field = collect($this->getJson($this->apiUrl('note', (string) $note->id))->assertOk()->json('data.attributes'))
+            ->firstWhere('key', 'notable_id');
+
+        expect($note->notable_type)->toBe('pupil')
+            ->and($field['value']['type'])->toBe('student')
+            ->and($field['value']['resource'])->toBe('student')
+            ->and($field['value']['label'])->toBe('Ana');
+    } finally {
+        Relation::morphMap([], false);
+    }
+});

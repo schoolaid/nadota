@@ -434,6 +434,10 @@ class MorphTo extends Field
             return $morphType;
         }
 
+        // A morph-map alias (Relation::morphMap()) stands for its class: the column may hold
+        // 'pupil' while the field calls the same model 'student'
+        $morphType = \Illuminate\Database\Eloquent\Relations\Relation::getMorphedModel($morphType) ?? $morphType;
+
         // Search for the model class in the array
         $alias = array_search($morphType, $this->morphModels);
 
