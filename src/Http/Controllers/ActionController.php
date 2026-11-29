@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Controllers;
 
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\App;
@@ -87,8 +88,9 @@ class ActionController extends Controller
             ], 404);
         }
 
-        // Get selected model IDs
-        $modelIds = $request->input('resources', []);
+        // Get selected model IDs (a list: a scalar would be a TypeError further down)
+        Validator::make($request->all(), ['resources' => ['nullable', 'array']])->validate();
+        $modelIds = $request->input('resources') ?? [];
 
         // Validate that models are provided unless the action is standalone
         if (empty($modelIds) && !$action->isStandalone()) {

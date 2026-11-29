@@ -473,8 +473,7 @@ describe('errors', function () {
         $this->postJson($this->apiUrl('student', "{$this->ana->id}/attach/{$field}"), ['items' => [1]])
             ->assertStatus(422)
             ->assertJsonPath('success', false);
-    })->with(['grade', 'profile', 'name'])
-        ->skip('ISSUE OPS-002: BelongsTo, HasOne and scalar fields have no isAttachable(), so the controller throws (500)');
+    })->with(['grade', 'profile', 'name']);
 });
 
 describe('authorization', function () {
