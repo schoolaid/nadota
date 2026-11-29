@@ -80,7 +80,7 @@ The typical frontend flow:
 | Group | Description | Reference |
 |-------|-------------|-----------|
 | Navigation / Menu | Build the admin navigation tree. | [routes.md#navigation--menu](./routes.md#navigation--menu) |
-| Resource config | Info, fields, filters, sections, lens, compact data, export config. | [routes.md#resource-config](./routes.md#resource-config) |
+| Resource config | Info, fields, filters, sections, compact data, export config. | [routes.md#resource-config](./routes.md#resource-config) |
 | CRUD | Index, create form, store, show, edit form, update, destroy. | [routes.md#crud](./routes.md#crud) |
 | Soft deletes | Restore and force-delete trashed records. | [routes.md#soft-deletes](./routes.md#soft-deletes) |
 | Relations | Paginated multi-record relation listings. | [routes.md#relations](./routes.md#relations) |

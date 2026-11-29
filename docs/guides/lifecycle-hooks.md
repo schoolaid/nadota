@@ -17,7 +17,7 @@ Every hook is a method on your Resource class. The base `Resource` ships empty (
 | **Detach** | `beforeDetach` | — | `afterDetach` | — |
 | **Sync** | `beforeSync` | — | `afterSync` | — |
 
-All five record operations wrap their hooks in `DB::beginTransaction()` / `DB::commit()`, rolling back on any exception; the attachment operations use `DB::transaction()` the same way.
+All five record operations wrap their hooks in `DB::beginTransaction()` / `DB::commit()`, rolling back on any exception or error (`\Throwable`); the attachment operations use `DB::transaction()` the same way. After the rollback, an HTTP exception (`abort(403, ...)`), a `ValidationException` (422), an `AuthorizationException` or a `ModelNotFoundException` keeps its own status; anything else is a `500 {"message": "Failed to ..."}`, with the exception message as `error` only when `app.debug` is on.
 
 ## Store hooks
 
@@ -25,7 +25,7 @@ Handled by `ResourceStoreService` (extends `AbstractResourcePersistService`).
 
 ### `beforeStore`
 
-Called after validation and field filling, **before** `$model->save()`. The model has no ID yet.
+Called after validation and **before** the fields are filled (see [Execution order](#execution-order)), then the fields fill and `$model->save()` runs. The model has no ID yet. A value set here on an attribute that is also a field is overwritten when the request carries that field.
 
 ```php
 public function beforeStore(Model $model, NadotaRequest $request): void
@@ -53,7 +53,7 @@ Handled by `ResourceUpdateService`.
 
 ### `beforeUpdate`
 
-Called after validation/fill, before `$model->save()`:
+Called after validation and before the fields are filled and `$model->save()` runs:
 
 ```php
 public function beforeUpdate(Model $model, NadotaRequest $request): void
@@ -116,7 +116,7 @@ public function afterDelete(Model $model, NadotaRequest $request): void
 
 ### `onDeleteFailed`
 
-Called **after rollback** when any step throws. Use it for logging and external cleanup:
+Called **after rollback** when any step throws an `\Exception` (an `\Error` is rolled back and answered as a 500 without this hook). An HTTP or validation exception is rethrown after it. Use it for logging and external cleanup:
 
 ```php
 public function onDeleteFailed(Model $model, NadotaRequest $request, \Exception $exception): void

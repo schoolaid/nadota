@@ -63,7 +63,7 @@ public function getQuery(NadotaRequest $request, Model $modelInstance = null): B
 }
 ```
 
-Override `getQuery()` to change the base model instance, or use `queryIndex()` (below) to scope index/update queries without touching the model factory.
+Override `getQuery()` to change the base model instance or to scope every route (tenant, ownership): index, `/data`, show, edit, update, delete, restore, force delete, permissions, relations, attachments, action events. Use `queryIndex()` (below) to scope only the listing.
 
 ## `fields()`
 
@@ -173,7 +173,7 @@ class PostResource extends Resource
 }
 ```
 
-Both values are exposed to the frontend via `/info` and `/config` (`perPage`, `allowedPerPage`). They can also be set at runtime with `setPerPage()` / `setAllowedPerPage()`.
+Both values are exposed to the frontend via `/info` and `/config` (`perPage`, `allowedPerPage`). A `perPage` request value outside `allowedPerPage` (or not a positive integer) falls back to `$perPage`, which is always served even when it is not in the list. They can also be set at runtime with `setPerPage()` / `setAllowedPerPage()`.
 
 ## Ordering
 
@@ -183,7 +183,7 @@ Set a default sort with `$defaultSort`:
 protected array $defaultSort = ['field' => 'created_at', 'direction' => 'desc'];
 ```
 
-Per-request sorting is driven by sortable fields (see [fields](../fields/README.md)); `$defaultSort` applies when the request does not specify one. To scope or join the index query before sorting and filtering run, override `queryIndex()`:
+Per-request sorting is driven by sortable fields (see [fields](../fields/README.md)); `$defaultSort` applies when the request does not specify one (or names a field that is not sortable). The default sort may name any field of the resource, including one hidden from the index; a direction other than `asc`/`desc` is read as `desc`. To scope or join the index query before sorting and filtering run, override `queryIndex()`:
 
 ```php
 public function queryIndex(NadotaRequest $request, $query)
@@ -192,7 +192,7 @@ public function queryIndex(NadotaRequest $request, $query)
 }
 ```
 
-`queryIndex()` is applied to the index query **and** the update lookup, so records outside the scope are also hidden from updates.
+`queryIndex()` scopes the listing only (the index, `/data` and export). Record routes (show, edit, update, delete...) load through `getQuery()`; put a scope that must also protect those routes in `getQuery()`. Earlier versions applied `queryIndex()` to the update lookup too, while show/edit/delete did not (HTTP-011).
 
 ## Labels, title, and presentation
 
@@ -256,7 +256,7 @@ $resource->canSee(fn (NadotaRequest $request) => $request->user()->isAdmin());
 | `filters($request)` | `[]` | Filter instances. |
 | `actions($request)` | `[]` | Action instances. |
 | `tools($request)` | `[]` | Resource tools. |
-| `queryIndex($request, $query)` | passthrough | Scope index/update queries. |
+| `queryIndex($request, $query)` | passthrough | Scope the listing (index, `/data`, export). |
 | `getQuery($request, $model = null)` | new query | Base query builder. |
 | `title()` | pluralized class name | Resource title. |
 | `description()` | `null` | Subtitle. |

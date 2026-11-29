@@ -37,8 +37,6 @@ The order is significant: the query must exist before search/filter/sort can app
 
 > `ApplyFieldsPipe` exists in `src/Http/Services/Pipes/` but is **not** part of this pipeline — `BuildQueryPipe` already performs optimized column selection. Treat `ApplyFieldsPipe` as a standalone/legacy pipe (it simply does `select(explode(',', $request->input('fields')))`).
 
-> `src/Http/Services/Pipes/BuildQueryPipe 2.php` is an accidental, byte-identical duplicate of `BuildQueryPipe.php`. Ignore it; the real pipe is `BuildQueryPipe.php`.
-
 ## IndexRequestDTO
 
 `src/Http/DataTransferObjects/IndexRequestDTO.php` is the shared mutable context that travels through the pipeline:
@@ -131,17 +129,18 @@ $normalizedFilters = $this->normalizeRangeFilters($requestFilters, $filters);
 
 `src/Http/Services/Pipes/ApplySortingPipe.php` — applies ordering.
 
-- Reads `sortField` and `sortDirection` (default `desc`) from the request.
+- Reads `sortField` and `sortDirection` from the request; the direction goes through `Helpers::sortDirection()` (`asc`/`desc` in any case, anything else is `desc`).
 - If no `sortField`, or the field is not found / not `isSortable()`, falls back to `applyDefaultSort()`.
 - For a valid field: relationship fields delegate to `$field->applySorting($query, $direction, $modelInstance)`; plain fields call `orderBy($field->getAttribute(), $direction)`.
-- `applyDefaultSort()` uses `resource->getDefaultSort()` (`['field' => ..., 'direction' => ...]`) if set and the field exists; otherwise, if the model uses timestamps, orders by the created-at column descending.
+- `applyDefaultSort()` uses `resource->getDefaultSort()` (`['field' => ..., 'direction' => ...]`) if set and the field exists among the index fields or, failing that, among all the resource's fields (a default sort on a field hidden from the index); otherwise, if the model uses timestamps, orders by the created-at column descending.
 
 ### 5. PaginateAndTransformPipe
 
 `src/Http/Services/Pipes/PaginateAndTransformPipe.php` — executes the query and transforms rows. This is the terminal pipe: it replaces the DTO with the paginator.
 
 ```php
-$perPage = $data->request->input('perPage', $data->resource->getPerPage());
+// a value outside allowedPerPage (or not a positive integer) is the resource perPage
+$perPage = $data->resource->resolvePerPage($data->request->input('perPage'));
 $collection = $data->query->paginate($perPage);
 $fields = $data->getFields();
 
@@ -151,7 +150,7 @@ $collection->transform(fn ($item) =>
 return $next($collection);
 ```
 
-After this pipe, `$next` is the pipeline's final closure, which wraps the paginator in `IndexResource`. Each row is transformed by the resource's `transformForIndex()` using the index fields.
+After this pipe, `$next` is the pipeline's final closure, which wraps the paginator in `IndexResource` (its `paginationInformation()` returns `[]`, so Laravel adds no pagination block of its own on top of `meta`/`links`). Each row is transformed by the resource's `transformForIndex()` using the index fields.
 
 ## Handlers
 

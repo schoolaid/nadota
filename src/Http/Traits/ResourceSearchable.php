@@ -25,8 +25,8 @@ namespace SchoolAid\Nadota\Http\Traits;
  * }
  * ```
  *
- * If no searchable attributes are configured, the system falls back to:
- * ['name', 'title', 'label', 'display_name', 'full_name', 'description']
+ * With no searchable attributes or relations the index search is off: the term is
+ * ignored. (The ['name', 'title', 'label', ...] list belongs to displayLabel(), not search.)
  */
 trait ResourceSearchable
 {
