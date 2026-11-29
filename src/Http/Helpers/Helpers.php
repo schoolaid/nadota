@@ -16,6 +16,17 @@ class Helpers
         return Str::slug($text);
     }
 
+    /**
+     * A sort direction Builder::orderBy() accepts: "asc" or "desc" (any case),
+     * $default for anything else (missing, empty, not a string, unknown).
+     */
+    public static function sortDirection(mixed $direction, string $default = 'desc'): string
+    {
+        $direction = is_string($direction) ? strtolower(trim($direction)) : null;
+
+        return in_array($direction, ['asc', 'desc'], true) ? $direction : $default;
+    }
+
     public static function make(...$arguments): static
     {
         return new static(...$arguments);

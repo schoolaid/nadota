@@ -64,6 +64,8 @@ class StudentResource extends Resource
     protected array $searchableAttributes = ['name', 'email'];
     protected array $searchableRelations = ['grade.name'];
     protected array $defaultSort = ['field' => 'name', 'direction' => 'asc'];
+    // Small sizes so pagination tests can page through a handful of rows (HTTP-002).
+    protected array $allowedPerPage = [1, 2, 10, 20, 50, 100];
 
     public const STATUSES = ['draft' => 'Draft', 'enrolled' => 'Enrolled', 'graduated' => 'Graduated'];
 
