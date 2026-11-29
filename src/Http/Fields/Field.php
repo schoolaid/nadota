@@ -796,8 +796,13 @@ abstract class Field implements FieldInterface
     }
 
     /**
-     * Fill the model attribute with the field's value
-     * Computed fields are skipped as they don't store data
+     * Fill the model attribute with the field's value.
+     *
+     * The persist services call this for every writable field. A value present in the request goes
+     * through resolveForStore() (new model) or resolveForUpdate() (existing model), which convert
+     * it to what the column stores. An attribute left out of the request is not touched, except on
+     * store, where a field with a default stores its default (unless the new model already holds a
+     * value). Computed, readonly and disabled fields are never filled.
      *
      * @param Request $request
      * @param Model $model
@@ -805,21 +810,35 @@ abstract class Field implements FieldInterface
      */
     public function fill(Request $request, Model $model): void
     {
-        // Don't fill computed fields - they are read-only
-        if ($this->isComputed()) {
+        if ($this->isComputed() || $this->isReadonly() || $this->isDisabled()) {
             return;
         }
 
-        // Don't fill readonly or disabled fields
-        if ($this->isReadonly() || $this->isDisabled()) {
+        $attribute = $this->getAttribute();
+        $resource = $request instanceof NadotaRequest ? $request->findResource() : null;
+        $resolveMethod = $model->exists ? 'resolveForUpdate' : 'resolveForStore';
+
+        if ($request->exists($attribute)) {
+            $value = $this->valueForFill($request);
+        } elseif (!$model->exists && $this->hasDefault() && $model->{$attribute} === null) {
+            // A value a beforeStore() hook or the model's $attributes already set wins
+            $value = $this->resolveDefault($request, $model, $resource);
+        } else {
             return;
         }
 
-        $requestAttribute = $this->getAttribute();
+        $model->{$attribute} = $this->{$resolveMethod}($request, $model, $resource, $value);
+    }
 
-        if ($request->has($requestAttribute)) {
-            $model->{$this->getAttribute()} = $request->get($requestAttribute);
-        }
+    /**
+     * The request value fill() stores (before resolveForStore()/resolveForUpdate()).
+     *
+     * @param Request $request
+     * @return mixed
+     */
+    protected function valueForFill(Request $request): mixed
+    {
+        return $request->input($this->getAttribute());
     }
 
     /**

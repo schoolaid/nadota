@@ -517,9 +517,19 @@ class MorphTo extends Field
      */
     public function fill(Request $request, Model $model): void
     {
+        if ($this->isReadonly() || $this->isDisabled()) {
+            return;
+        }
+
+        // A request that mentions neither column (a partial update) keeps the association; only
+        // an explicit empty type or id clears it.
+        if (!$request->exists($this->morphTypeAttribute) && !$request->exists($this->morphIdAttribute)) {
+            return;
+        }
+
         // Get the type value from the request (this should be the resource key, e.g., 'students')
-        $typeValue = $request->get($this->morphTypeAttribute);
-        $idValue = $request->get($this->morphIdAttribute);
+        $typeValue = $request->input($this->morphTypeAttribute);
+        $idValue = $request->input($this->morphIdAttribute);
 
         if (!$typeValue || !$idValue) {
             // Clear the morph relationship if values are not provided

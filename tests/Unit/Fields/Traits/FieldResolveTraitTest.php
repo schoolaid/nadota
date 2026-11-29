@@ -96,8 +96,7 @@ describe('resolveForStore() / resolveForUpdate()', function () {
         $field = Number::make('Age', 'age')->default(18);
 
         expect($field->{$method}(createNadotaRequest(), new Student(), null, $submitted))->toBe($submitted);
-    })->with(['resolveForStore', 'resolveForUpdate'])->with([0, false])
-        ->skip('ISSUE HTTP-009: loose `$value == null` swaps 0/false for the default');
+    })->with(['resolveForStore', 'resolveForUpdate'])->with([0, false]);
 
     it('keeps a submitted "0" string (it is not loosely equal to null)', function (string $method) {
         expect(Number::make('Age', 'age')->default(18)->{$method}(createNadotaRequest(), new Student(), null, '0'))->toBe('0');
@@ -123,15 +122,24 @@ describe('through the persist pipeline', function () {
         expect(Student::first()->status)->toBe('draft');
     });
 
-    it('applies no default when the attribute is omitted on store', function () use ($request) {
-        // Current behaviour, see HTTP-009: the default is a form pre-fill plus a
-        // "null means default" rule, not a server-side default for missing keys.
+    it('stores the default when the attribute is omitted on store', function () use ($request) {
         (new ResourceStoreService())->handle($request(
             [Input::make('Name', 'name'), Input::make('Status', 'status')->default('draft')],
             ['name' => 'Ana'],
         ));
 
-        expect(Student::first()->status)->toBeNull();
+        expect(Student::first()->status)->toBe('draft');
+    });
+
+    it('leaves an attribute omitted on update untouched, default or not', function () use ($request) {
+        $student = Student::create(['name' => 'Ana', 'status' => 'enrolled']);
+
+        (new ResourceUpdateService())->handle($request(
+            [Input::make('Name', 'name'), Input::make('Status', 'status')->default('draft')],
+            ['name' => 'Ana'],
+        ), $student->id);
+
+        expect($student->fresh()->status)->toBe('enrolled');
     });
 
     it('stores a submitted 0 for a number field with a default', function () use ($request) {
@@ -141,7 +149,7 @@ describe('through the persist pipeline', function () {
         ));
 
         expect(Student::first()->age)->toBe(0);
-    })->skip('ISSUE HTTP-009: 0 is stored as the default (18)');
+    });
 
     it('lets a toggle with default(true) be switched off on update', function () use ($request) {
         $student = Student::create(['name' => 'Ana', 'is_active' => true]);

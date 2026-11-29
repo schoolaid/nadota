@@ -152,7 +152,18 @@ public function help(string $text): static
 public function alert(string $text, string $type = 'info'): static   // type: info|warning|error|success
 ```
 
-Readonly and disabled fields are skipped by the default `fill()`.
+Readonly and disabled fields are skipped by the default `fill()`, and the store/update services
+leave them (with computed fields) out of validation and persistence. The fields of a `Section`
+hidden for a form are treated as hidden on that form too.
+
+### Persisting
+
+The store and update services call `fill()` on every writable field. The default `fill()` passes
+a value present in the request through `resolveForStore()` (store) or `resolveForUpdate()`
+(update), which fields override to convert it (Checkbox/Toggle true and false values, Json/Select
+encoding, ArrayField cleaning, DateTime formats). An attribute the request leaves out is not
+touched, except on store, where a field with a default stores it. A `PATCH` only validates and
+writes the fields whose attributes it sends; a `PUT` validates the whole form.
 
 ### Validation
 

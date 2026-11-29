@@ -79,13 +79,13 @@ it('ignores the fields of a section hidden from creation on store', function () 
     $id = $this->postJson(showcaseUrl(), showcasePayload(['website' => 'https://ana.test']))->assertCreated()->json('data.id');
 
     expect(showcaseColumn($id, 'website'))->toBeNull();
-})->skip('ISSUE FLD-011: flattenFields() ignores Section visibility, the website of the "Admin" section is stored');
+});
 
 it('leaves the fields of a section hidden from creation out of the create endpoint', function () {
     $keys = collect($this->getJson(showcaseUrl('create'))->assertOk()->json('data.attributes'))->pluck('key');
 
     expect($keys)->not->toContain('website');
-})->skip('ISSUE FLD-011: /create lists the website field of the "Admin" section hidden from creation');
+});
 
 // ---------------------------------------------------------------------------
 // Hidden, Lookup and defaults
@@ -129,7 +129,7 @@ it('applies the default when the attribute is left out on store', function () {
     $id = $this->postJson(showcaseUrl(), showcasePayload())->assertCreated()->json('data.id');
 
     expect(showcaseColumn($id, 'age'))->toBe(18);
-})->skip('ISSUE HTTP-009: defaults are only applied to keys present in the payload; DefaultValueHandler is never used');
+});
 
 // ---------------------------------------------------------------------------
 // VariableText
@@ -181,7 +181,7 @@ it('stores the dynamic value converted by the matched field', function () {
     $id = $this->postJson(showcaseUrl(), showcasePayload(['status' => 'enrolled', 'snippet' => true]))->assertCreated()->json('data.id');
 
     expect(showcaseColumn($id, 'snippet'))->toBe('yes');
-})->skip('ISSUE FLD-007: the matched Checkbox never converts the value, "1" is stored instead of "yes"');
+});
 
 it('validates the dynamic value with the rules of the matched field', function () {
     $this->postJson(showcaseUrl(), showcasePayload(['status' => 'draft', 'snippet' => 'not a number']))
@@ -209,7 +209,7 @@ it('clears a base64 signature with the clear keyword', function () {
     $this->putJson(showcaseUrl((string) $student->id), showcasePayload(['signature' => 'clear']))->assertOk();
 
     expect(showcaseColumn($student->id, 'signature'))->toBeNull();
-})->skip('ISSUE FLD-001: Signature::fill() never runs, the literal "clear" is stored as the signature');
+});
 
 // ---------------------------------------------------------------------------
 // KeyValue with a schema and ArrayField

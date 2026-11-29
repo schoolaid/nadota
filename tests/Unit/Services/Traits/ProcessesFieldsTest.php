@@ -79,7 +79,7 @@ describe('field selection', function () {
         $resource = AdHocResource::withFields([Input::make('Name', 'name'), Input::make('Locked', 'locked')->disabled()]);
 
         expect(processesFieldsKeys(processesFieldsHost()->filterFieldsForStore($resource, createNadotaRequest())))->toBe(['name']);
-    })->skip('ISSUE HTTP-008: disabled fields are not filtered out, so they are validated and written');
+    });
 });
 
 describe('validation rules', function () {

@@ -198,3 +198,14 @@ it('rejects malformed JSON', function () {
 
     expect($validator->fails())->toBeTrue();
 });
+
+it('does not decode twice the value the persist service already normalized', function () {
+    $field = Json::make('Meta', 'metadata');
+    $normalized = $field->normalizeInput('"[1,2]"'); // JSON text holding a string
+    $model = new TestModel();
+
+    $field->fill(Request::create('/', 'POST', ['metadata' => $normalized]), $model);
+
+    expect($normalized)->toBe('[1,2]')
+        ->and($model->metadata)->toBe('[1,2]');
+});

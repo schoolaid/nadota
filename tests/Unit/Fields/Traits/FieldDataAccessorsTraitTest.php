@@ -134,7 +134,7 @@ describe('through the persist pipeline', function () {
         (new ResourceStoreService())->handle($request(['name' => 'Ana', 'website' => 'https://forged.test']));
 
         expect(Student::first()->website)->toBeNull();
-    })->skip('ISSUE HTTP-008: disabled fields are validated and persisted from the request');
+    });
 
     it('ignores a submitted disabled field on update', function () use ($request) {
         $student = Student::create(['name' => 'Ana', 'website' => 'https://kept.test']);
@@ -143,5 +143,5 @@ describe('through the persist pipeline', function () {
         (new ResourceUpdateService())->handle($req, $student->id);
 
         expect($student->fresh()->website)->toBe('https://kept.test');
-    })->skip('ISSUE HTTP-008: disabled fields are validated and persisted from the request');
+    });
 });

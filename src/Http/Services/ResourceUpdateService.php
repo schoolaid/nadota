@@ -45,9 +45,9 @@ class ResourceUpdateService extends AbstractResourcePersistService implements Re
     /**
      * {@inheritdoc}
      */
-    protected function filterFields(ResourceInterface $resource, NadotaRequest $request): Collection
+    protected function filterFields(ResourceInterface $resource, NadotaRequest $request, ?Model $model = null): Collection
     {
-        return $this->filterFieldsForUpdate($resource, $request);
+        return $this->filterFieldsForUpdate($resource, $request, $model);
     }
 
     /**

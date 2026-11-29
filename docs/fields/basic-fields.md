@@ -247,12 +247,12 @@ Checkbox::make('Active', 'is_active')->trueValue('yes')->falseValue('no');
 
 ## Toggle
 
-`Toggle` (`type: boolean`, component `FieldToggle`). Boolean switch; resolves to `true`/`false`.
+`Toggle` (`type: boolean`, component `FieldToggle`). A `Checkbox` drawn as a switch: resolves to `true`/`false`, and on save converts what the form sends (`true`, `"false"`, `"0"`, `"on"`…) to the configured true/false values.
 
 | Method | Description |
 | ------ | ----------- |
-| `trueLabel(string $label)` | Label for the on state (default `On`). |
-| `falseLabel(string $label)` | Label for the off state (default `Off`). |
+| `trueLabel(string $label)` | Label for the on state (default none: the frontend shows its own). |
+| `falseLabel(string $label)` | Label for the off state (default none). |
 | `trueValue(mixed $value)` | Stored on value (default `1`). |
 | `falseValue(mixed $value)` | Stored off value (default `0`). |
 
@@ -284,7 +284,7 @@ Radio::make('Plan', 'plan')->options(['free' => 'Free', 'pro' => 'Pro'])->inline
 | Method | Description |
 | ------ | ----------- |
 | `options(array $options)` | The option list. |
-| `multiple(bool $multiple = true)` | Allow multiple selection (JSON-decoded on resolve). |
+| `multiple(bool $multiple = true)` | Allow multiple selection: JSON-encoded on save for a column without an array/json cast, decoded on resolve. |
 | `clearable(bool $clearable = true)` | Allow clearing the selection. |
 | `placeholder(string $placeholder)` | Placeholder text. |
 | `translateLabels(bool $translate = true)` | Frontend label translation (default `true`). |

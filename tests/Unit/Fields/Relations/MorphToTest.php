@@ -266,7 +266,7 @@ it('leaves the association untouched when the request does not carry the morph c
 
     expect($note->notable_type)->toBe(Student::class)
         ->and($note->notable_id)->toBe($student->id);
-})->skip('ISSUE REL-002: MorphTo::fill() nulls both morph columns whenever the request omits them');
+});
 
 it('does not fill when readonly or disabled', function (string $state) {
     $note = new Note(['body' => 'x']);
@@ -274,8 +274,7 @@ it('does not fill when readonly or disabled', function (string $state) {
     morphToNotable()->{$state}()->fill(createNadotaRequest(['notable_type' => 'grade', 'notable_id' => 5]), $note);
 
     expect($note->notable_type)->toBeNull();
-})->with(['readonly', 'disabled'])
-    ->skip('ISSUE REL-002: MorphTo::fill() ignores readonly()/disabled() (BelongsTo honours them)');
+})->with(['readonly', 'disabled']);
 
 it('rejects an unknown morph type without throwing', function () {
     $note = new Note(['body' => 'x']);

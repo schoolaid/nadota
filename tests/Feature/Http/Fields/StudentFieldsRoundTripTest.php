@@ -270,13 +270,13 @@ it('stores "false" sent by a form to a Toggle as false', function () {
     $this->putJson($this->apiUrl('student', (string) $student->id), ['name' => 'Ana', 'is_active' => 'false'])->assertOk();
 
     expect($student->fresh()->is_active)->toBeFalse();
-})->skip('ISSUE FLD-010: Toggle stores the string "false" as is and the boolean cast reads it back as true');
+});
 
 it('drops empty items sent to an ArrayField', function () {
     $id = $this->postJson($this->apiUrl('student'), roundTripStorePayload(['skills' => ['php', '', 'sql']]))->assertCreated()->json('data.id');
 
     expect(roundTripRawColumn($id, 'skills'))->toBe('["php","sql"]');
-})->skip('ISSUE FLD-004: ArrayField::fill() never runs on store/update, the empty item is stored as null');
+});
 
 it('answers an unparseable date with a validation error', function (string $attribute) {
     $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => 'not a date']))

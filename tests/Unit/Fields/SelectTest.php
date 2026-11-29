@@ -250,7 +250,7 @@ it('encodes a multiple selection for a column without an array cast', function (
 
     // 'status' is a plain string column: assigning an array would fail on save ("Array to string conversion").
     expect($field->resolveForStore(createNadotaRequest(), new TestModel(), null, ['php', 'js']))->toBe('["php","js"]');
-})->skip('ISSUE FLD-032: Select::multiple() decodes JSON strings on resolve but never encodes on store (CheckboxList does)');
+});
 
 it('rejects a value that is not one of the options', function () {
     $field = Select::make('Status', 'status')->options(['active' => 'Active']);

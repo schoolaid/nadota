@@ -162,7 +162,7 @@ it('keeps the notable when a partial update does not send it', function () {
 
     expect($note->fresh()->only(['body', 'notable_type', 'notable_id']))
         ->toBe(['body' => 'changed', 'notable_type' => Student::class, 'notable_id' => $student->id]);
-})->skip('ISSUE REL-002: MorphTo::fill() nulls notable_type/notable_id when the request omits them (data loss on PATCH)');
+});
 
 it('stores the morph-map alias so the parent relation still finds the note', function () {
     Relation::morphMap(['student' => Student::class, 'grade' => Grade::class]);

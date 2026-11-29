@@ -192,5 +192,5 @@ it('leaves the fields of a section hidden from creation out of the flat create f
     $keys = (new StudentShowcaseResource())->fieldsForForm(createNadotaRequest())->map->key()->all();
 
     expect($keys)->not->toContain('website');
-})->skip('ISSUE FLD-011: flattenFields() ignores Section visibility, so fieldsForForm()/store()/update() still see the fields of a hidden section');
+});
 

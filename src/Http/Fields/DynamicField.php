@@ -260,6 +260,30 @@ class DynamicField extends Field
     }
 
     /**
+     * Convert the value with the matched field (a Checkbox type stores its true/false value).
+     */
+    public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
+    {
+        $field = $this->resolveFieldForModel($request, $model);
+
+        return $field !== null
+            ? $field->resolveForStore($request, $model, $resource, $value)
+            : parent::resolveForStore($request, $model, $resource, $value);
+    }
+
+    /**
+     * Convert the value with the matched field.
+     */
+    public function resolveForUpdate(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
+    {
+        $field = $this->resolveFieldForModel($request, $model);
+
+        return $field !== null
+            ? $field->resolveForUpdate($request, $model, $resource, $value)
+            : parent::resolveForUpdate($request, $model, $resource, $value);
+    }
+
+    /**
      * Commit the resolved field's pending files (see File::commitPendingFiles()).
      */
     public function commitPendingFiles(Model $model): void

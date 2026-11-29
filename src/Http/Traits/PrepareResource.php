@@ -24,6 +24,19 @@ trait PrepareResource
     }
 
     /**
+     * The resource of the request when it has one (set, or named by the route), null otherwise.
+     * Unlike getResource() it never aborts, so fields can call it from fill() outside a route.
+     */
+    public function findResource(): ?Resource
+    {
+        if (!$this->resource && $this->route('resourceKey') !== null) {
+            $this->prepareResource();
+        }
+
+        return $this->resource;
+    }
+
+    /**
      * Set the resource instance manually.
      * Useful for relation contexts where we need to temporarily use a different resource.
      *

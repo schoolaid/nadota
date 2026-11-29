@@ -9,10 +9,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
-use SchoolAid\Nadota\Http\Fields\Contracts\FillableFieldInterface;
-use SchoolAid\Nadota\Http\Fields\File;
-use SchoolAid\Nadota\Http\Fields\Relations\BelongsTo;
-use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
@@ -44,7 +40,11 @@ abstract class AbstractResourcePersistService
 
         $this->authorize($request, $model);
 
-        $fields = $this->filterFields($resource, $request);
+        $fields = $this->filterFields($resource, $request, $this->isUpdate() ? $model : null);
+
+        if ($this->isPartialUpdate($request)) {
+            $fields = $this->onlyFieldsInRequest($fields, $request);
+        }
 
         $this->normalizeEmptyArrayInputs($fields, $request);
 
@@ -204,7 +204,45 @@ abstract class AbstractResourcePersistService
      * @param NadotaRequest $request
      * @return Collection
      */
-    abstract protected function filterFields(ResourceInterface $resource, NadotaRequest $request): Collection;
+    abstract protected function filterFields(ResourceInterface $resource, NadotaRequest $request, ?Model $model = null): Collection;
+
+    /**
+     * Whether the request only changes the attributes it sends (PATCH), instead of the whole
+     * record (PUT).
+     *
+     * @param NadotaRequest $request
+     * @return bool
+     */
+    protected function isPartialUpdate(NadotaRequest $request): bool
+    {
+        return $this->isUpdate() && $request->isMethod('PATCH');
+    }
+
+    /**
+     * Keep the fields whose attributes the request carries, so a PATCH validates and writes only
+     * those (a required field left out is neither required nor touched).
+     *
+     * @param Collection $fields
+     * @param NadotaRequest $request
+     * @return Collection
+     */
+    protected function onlyFieldsInRequest(Collection $fields, NadotaRequest $request): Collection
+    {
+        return $fields
+            ->filter(function ($field) use ($request) {
+                // Relations that sync after save read the request by key() (BelongsToMany…)
+                $attributes = [...$this->collectFieldAttributes(collect([$field])), $field->key()];
+
+                foreach ($attributes as $attribute) {
+                    if ($attribute !== '' && $request->exists($attribute)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
+            ->values();
+    }
 
     /**
      * Process all fields for the operation.
@@ -239,6 +277,9 @@ abstract class AbstractResourcePersistService
     /**
      * Fill a single field.
      *
+     * Every field fills itself (Field::fill() and its overrides: casting, files, relations); the
+     * fields reaching here already passed the writability check of filterFields().
+     *
      * @param mixed $field
      * @param NadotaRequest $request
      * @param Model $model
@@ -258,31 +299,7 @@ abstract class AbstractResourcePersistService
             return;
         }
 
-        // Fields that handle their own filling with custom logic
-        // BelongsTo: resolves actual FK from Eloquent relationship
-        // File: handles file upload
-        // MorphTo: handles morph type and id
-        if ($field instanceof BelongsTo || $field instanceof File || $field instanceof MorphTo) {
-            $field->fill($request, $model);
-            return;
-        }
-
-        // Fields that implement FillableFieldInterface and have custom fill
-        if ($field instanceof FillableFieldInterface) {
-            $field->fill($request, $model);
-            return;
-        }
-
-        // Default handling for simple fields
-        $attribute = $field->getAttribute();
-
-        // Use array_key_exists instead of isset so that explicitly sent null values
-        // (e.g. clearing a nullable date field) are passed through to resolveForStore/Update.
-        // isset() returns false for null, silently skipping the fill and leaving stale data.
-        if (array_key_exists($attribute, $validatedData)) {
-            $resolveMethod = $this->isUpdate() ? 'resolveForUpdate' : 'resolveForStore';
-            $model->{$attribute} = $field->{$resolveMethod}($request, $model, $resource, $validatedData[$attribute]);
-        }
+        $field->fill($request, $model);
     }
 
     /**

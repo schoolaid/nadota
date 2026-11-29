@@ -157,26 +157,14 @@ After this pipe, `$next` is the pipeline's final closure, which wraps the pagina
 
 The persist handlers in `src/Http/Services/Handlers/` are **not** part of the index pipeline — they are used by the store/update services (`AbstractResourcePersistService` and subclasses). They are documented here because they are the equivalent "step" objects for writes.
 
-### DefaultValueHandler
+### Field defaults
 
-`src/Http/Services/Handlers/DefaultValueHandler.php` — fills in field defaults before persistence.
-
-```php
-public function applyDefaults(Collection $fields, array $validatedData, $request, Model $model, Resource $resource): array
-{
-    foreach ($fields as $field) {
-        $attribute = $field->getAttribute();
-        if (!array_key_exists($attribute, $validatedData) || is_null($validatedData[$attribute])) {
-            $validatedData[$attribute] = $field->hasDefault()
-                ? $field->resolveDefault($request, $model, $resource)
-                : $validatedData[$attribute];
-        }
-    }
-    return $validatedData;
-}
-```
-
-For any field whose attribute is missing or null in the validated data, and that declares a default (`hasDefault()`), it resolves the default (`resolveDefault()`).
+There is no default-value handler: defaults are applied by `Field::fill()`, which the store/update
+services call for every writable field. On store, an attribute left out of the request gets the
+field's `default()`; an attribute sent as `null` gets it through `resolveForStore()` /
+`resolveForUpdate()` (strict `=== null`, so `0`, `"0"`, `""` and `false` are kept). Updates never
+default an attribute the request leaves out. `resolve()` does not show the default for a null
+column: detail, edit and index show what is stored.
 
 ### RelationHandler
 

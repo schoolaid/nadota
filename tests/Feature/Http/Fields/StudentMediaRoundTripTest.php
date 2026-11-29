@@ -223,7 +223,7 @@ it('writes a disk signature as a png file and stores its path', function () {
     expect($path)->toStartWith('signatures/signature_')->toEndWith('.png')
         ->and(Storage::disk(StudentMediaResource::DISK)->get($path))->toBe('PNGBYTES')
         ->and(mediaShowValue($this, $id, 'signature'))->toMatchArray(['type' => 'file', 'path' => $path]);
-})->skip('ISSUE FLD-001: Signature::fill() never runs on store/update, the data URL is stored in the column and no file is written');
+});
 
 it('clears a disk signature and deletes its file', function () {
     Storage::disk(StudentMediaResource::DISK)->put('signatures/old.png', 'old');
@@ -233,7 +233,7 @@ it('clears a disk signature and deletes its file', function () {
 
     expect(mediaColumn($student->id, 'signature'))->toBeNull();
     Storage::disk(StudentMediaResource::DISK)->assertMissing('signatures/old.png');
-})->skip('ISSUE FLD-001: Signature::fill() never runs, the literal "clear" is stored as the signature');
+});
 
 it('keeps a disk signature when an update sends nothing for it', function () {
     $student = Student::create(['name' => 'Ana', 'signature' => 'signatures/old.png']);

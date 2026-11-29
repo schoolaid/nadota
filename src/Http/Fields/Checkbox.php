@@ -39,37 +39,45 @@ class Checkbox extends Field
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
-        
+
         // Return the actual value if it matches our custom values
         if ($value === $this->trueValue) {
             return true;
         }
-        
+
         if ($value === $this->falseValue || $value === null) {
             return false;
         }
-        
+
         // Fallback to boolean cast
         return (bool) $value;
     }
 
-
     public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
-        if ($value !== null) {
-            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? $this->trueValue : $this->falseValue;
-        }
-
-        return parent::resolveForStore($request, $model, $resource, $value);
+        return $this->toStoredValue(parent::resolveForStore($request, $model, $resource, $value));
     }
 
     public function resolveForUpdate(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
-        if ($value !== null) {
-            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? $this->trueValue : $this->falseValue;
+        return $this->toStoredValue(parent::resolveForUpdate($request, $model, $resource, $value));
+    }
+
+    /**
+     * The true or false value for what the form sends ("false", "0", "on", true…) or the default.
+     * Null stays null; a value that already is the true or false value is kept.
+     */
+    protected function toStoredValue(mixed $value): mixed
+    {
+        if ($value === null || $value === $this->trueValue || $value === $this->falseValue) {
+            return $value;
         }
 
-        return parent::resolveForUpdate($request, $model, $resource, $value);
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? $this->trueValue : $this->falseValue;
     }
 }

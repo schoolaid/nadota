@@ -6,6 +6,8 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class Select extends Field
 {
+    use \SchoolAid\Nadota\Http\Fields\Traits\CastsJsonAttributeTrait;
+
     protected string $component = 'field-select';
     protected array $options = [];
     protected bool $multiple = false;
@@ -231,6 +233,29 @@ class Select extends Field
         }
 
         return $value;
+    }
+
+    public function resolveForStore(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource, $value): mixed
+    {
+        return $this->toStoredValue($model, parent::resolveForStore($request, $model, $resource, $value));
+    }
+
+    public function resolveForUpdate(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource, $value): mixed
+    {
+        return $this->toStoredValue($model, parent::resolveForUpdate($request, $model, $resource, $value));
+    }
+
+    /**
+     * A multiple selection is JSON text for a column without an array/json cast (resolve() decodes
+     * it back); the cast encodes it on its own.
+     */
+    protected function toStoredValue(\Illuminate\Database\Eloquent\Model $model, mixed $value): mixed
+    {
+        if (!$this->multiple || !is_array($value) || $this->modelCastsAttributeToJson($model)) {
+            return $value;
+        }
+
+        return json_encode(array_values($value), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**

@@ -312,43 +312,35 @@ class ArrayField extends Field
         return array_values($value); // Re-index array
     }
 
-    public function fill(Request $request, Model $model): void
+    public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
-        // Don't fill if field is readonly, disabled, or computed
-        if ($this->isReadonly() || $this->isDisabled() || $this->isComputed()) {
-            return;
-        }
+        return $this->cleanItems(parent::resolveForStore($request, $model, $resource, $value));
+    }
 
-        $requestAttribute = $this->getAttribute();
-        $data = $request->get($requestAttribute, []);
+    public function resolveForUpdate(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
+    {
+        return $this->cleanItems(parent::resolveForUpdate($request, $model, $resource, $value));
+    }
 
-        // Ensure data is an array
+    /**
+     * The list Field::fill() stores: cast to the value type, without duplicates (unless allowed)
+     * nor empty items, re-indexed.
+     */
+    protected function cleanItems(mixed $data): array
+    {
         if (!is_array($data)) {
             $data = $data ? [$data] : [];
         }
 
-        // Cast values to the appropriate type
         if ($this->valueType !== null) {
-            $data = array_map(function ($item) {
-                return $this->castValue($item);
-            }, $data);
+            $data = array_map(fn ($item) => $this->castValue($item), $data);
         }
 
-        // Remove duplicates if not allowed
         if (!$this->allowDuplicates) {
             $data = array_values(array_unique($data));
         }
 
-        // Remove null/empty values
-        $data = array_filter($data, function ($value) {
-            return $value !== null && $value !== '';
-        });
-
-        // Re-index array
-        $data = array_values($data);
-
-        // Store in the model
-        $model->{$this->getAttribute()} = $data;
+        return array_values(array_filter($data, fn ($value) => $value !== null && $value !== ''));
     }
 
     /**

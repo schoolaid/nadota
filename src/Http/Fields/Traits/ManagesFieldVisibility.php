@@ -73,14 +73,31 @@ trait ManagesFieldVisibility
     }
 
     /**
+     * Flat fields visible for a visibility method (isShowOnCreation, isShowOnUpdate…).
+     * The fields of a section the method hides are hidden too, like in the structured layout.
+     * Used by the flat field lists and by store/update.
+     */
+    public function flattenFieldsVisibleFor(NadotaRequest $request, string $visibilityMethod, mixed $resource = null): Collection
+    {
+        return collect($this->fields($request))
+            ->flatMap(function ($item) use ($request, $visibilityMethod, $resource) {
+                if ($item instanceof Section) {
+                    return $item->{$visibilityMethod}($request, $resource) ? $item->getFields() : [];
+                }
+
+                return [$item];
+            })
+            ->filter(fn($field) => $field->{$visibilityMethod}($request, $resource))
+            ->values();
+    }
+
+    /**
      * Filter flat fields by visibility method.
      * Sections are flattened - their fields are extracted.
      */
     protected function getFlatFieldsFilteredByVisibility(NadotaRequest $request, string $visibilityMethod, mixed $resource = null): Collection
     {
-        return $this->flattenFields($request)
-            ->filter(fn($field) => $field->{$visibilityMethod}($request, $resource))
-            ->values();
+        return $this->flattenFieldsVisibleFor($request, $visibilityMethod, $resource);
     }
 
     /**

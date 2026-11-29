@@ -9,7 +9,14 @@ use SchoolAid\Nadota\Contracts\ResourceInterface;
 trait FieldResolveTrait
 {
     /**
-     * Resolve the field value for display.
+     * Resolve the field value for display: the display callback when there is one, otherwise the
+     * stored value.
+     *
+     * The default is not a display fallback: it pre-fills the create form (toArray()['default'])
+     * and is stored when a create leaves the attribute out (Field::fill()), so detail, edit and
+     * index show what is stored, null included.
+     *
+     * Fields that override resolve() start with resolveDisplayCallback() to keep the callback.
      *
      * @param Request $request
      * @param Model $model
@@ -18,23 +25,27 @@ trait FieldResolveTrait
      */
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
-        // If a field has a display callback, use it to compute the value
-        if (method_exists($this, 'hasDisplayCallback') && $this->hasDisplayCallback()) {
-            return call_user_func($this->displayCallback, $model, $resource);
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
         }
 
-        // For non-computed fields, get value from a model
-        $value = $model->{$this->getAttribute()};
+        return $model->{$this->getAttribute()};
+    }
 
-        if ($value !== null) {
-            return $value;
-        }
+    /**
+     * Whether a displayUsing() callback decides the displayed value.
+     */
+    protected function usesDisplayCallback(): bool
+    {
+        return method_exists($this, 'hasDisplayCallback') && $this->hasDisplayCallback();
+    }
 
-        if ($this->hasDefault()) {
-            return $this->resolveDefault($request, $model, $resource);
-        }
-
-        return $value;
+    /**
+     * The value of the displayUsing() callback.
+     */
+    protected function resolveDisplayCallback(Model $model, ?ResourceInterface $resource): mixed
+    {
+        return call_user_func($this->displayCallback, $model, $resource);
     }
 
     /**
@@ -48,10 +59,8 @@ trait FieldResolveTrait
      */
     public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
-        if ($value == null) {
-            if ($this->hasDefault()) {
-                return $this->resolveDefault($request, $model, $resource);
-            }
+        if ($value === null && $this->hasDefault()) {
+            return $this->resolveDefault($request, $model, $resource);
         }
 
         return $value;
@@ -68,10 +77,8 @@ trait FieldResolveTrait
      */
     public function resolveForUpdate(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
-        if ($value == null) {
-            if ($this->hasDefault()) {
-                return $this->resolveDefault($request, $model, $resource);
-            }
+        if ($value === null && $this->hasDefault()) {
+            return $this->resolveDefault($request, $model, $resource);
         }
 
         return $value;
