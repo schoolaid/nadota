@@ -6,6 +6,14 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class Date extends Field
 {
+    use Traits\AppendsFormatRuleTrait;
+
+    /**
+     * Added last by getRules() (AppendsFormatRuleTrait), with min()/max() after it: without it a
+     * value that is not a date reached the Eloquent date cast and failed there with a 500.
+     */
+    protected string $formatRule = 'date';
+
     protected string $format = 'Y-m-d';
     protected ?\DateTimeInterface $minDate = null;
     protected ?\DateTimeInterface $maxDate = null;
@@ -31,6 +39,22 @@ class Date extends Field
     {
         $this->maxDate = $date;
         return $this;
+    }
+
+    /**
+     * A declared `date_format:` replaces the `date` rule too.
+     */
+    protected function declaresFormatRule(array $rules): bool
+    {
+        return (bool) array_filter($rules, fn (string $rule) => $rule === 'date' || str_starts_with($rule, 'date_format:'));
+    }
+
+    protected function rulesAfterFormatRule(): array
+    {
+        return array_values(array_filter([
+            $this->minDate ? 'after_or_equal:' . $this->minDate->format('Y-m-d') : null,
+            $this->maxDate ? 'before_or_equal:' . $this->maxDate->format('Y-m-d') : null,
+        ]));
     }
 
     protected function getProps(\Illuminate\Http\Request $request, ?\Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): array

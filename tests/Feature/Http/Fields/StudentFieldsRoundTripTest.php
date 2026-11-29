@@ -282,8 +282,7 @@ it('answers an unparseable date with a validation error', function (string $attr
     $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => 'not a date']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors($attribute);
-})->with(['Date' => ['birth_date'], 'DateTime' => ['enrolled_at']])
-    ->skip('ISSUE FLD-013: Date/DateTime add no date rule, the Eloquent cast throws and the API answers 500');
+})->with(['Date' => ['birth_date'], 'DateTime' => ['enrolled_at']]);
 
 it('strips script tags from sanitized html fields', function (string $attribute) {
     $id = $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => '<p>ok</p><script>alert(1)</script>']))

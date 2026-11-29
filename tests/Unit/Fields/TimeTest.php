@@ -122,4 +122,14 @@ it('validates the submitted value against the time limits', function () {
     expect($passes('07:59'))->toBeFalse()
         ->and($passes('17:01'))->toBeFalse()
         ->and($passes('09:15'))->toBeTrue();
-})->skip('ISSUE FLD-029: min()/max() are only frontend props, no limit rule (the time shape is validated since 28451c6/c86ec9f)');
+});
+
+it('reads a value written in the display format and keeps the limits after the format rule', function () {
+    $field = Time::make('Time', 't')->format('g:i A')->min('8:00')->max('5:00 PM')->creationRules(['required']);
+
+    expect($field->normalizeInput('8:05 PM'))->toBe('20:05:00')
+        ->and($field->normalizeInput('later'))->toBe('later')
+        ->and($field->getRulesFor(false))->toBe(['required', 'date_format:H:i:s', 'after_or_equal:08:00:00', 'before_or_equal:17:00:00'])
+        ->and(Validator::make(['t' => $field->normalizeInput('8:05 PM')], ['t' => $field->getRulesFor(false)])->fails())->toBeTrue()
+        ->and(Validator::make(['t' => $field->normalizeInput('9:15 AM')], ['t' => $field->getRulesFor(false)])->passes())->toBeTrue();
+});
