@@ -15,15 +15,21 @@ it('can set default value', function () {
     expect($field->hasDefault())->toBeTrue();
 });
 
-it('resolves default value when model attribute is empty', function () {
+it('resolves the default for an empty model attribute', function () {
     $model = createTestModel(['name' => null]);
     $field = Input::make('Name', 'name')
         ->default('Default Name');
-    
+
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
-    
-    expect($value)->toBe('Default Name');
+
+    expect($field->resolveDefault($request, $model, null))->toBe('Default Name');
+});
+
+it('does not display the default for an empty column: it is for the create form (FLD-015)', function () {
+    $model = createTestModel(['name' => null]);
+    $field = Input::make('Name', 'name')->default('Default Name');
+
+    expect($field->resolve(createNadotaRequest(), $model, null))->toBeNull();
 });
 
 it('uses model value when available instead of default', function () {
@@ -45,7 +51,7 @@ it('can use callback for default value', function () {
         });
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBe(now()->format('Y-m-d'));
 });
@@ -56,7 +62,7 @@ it('can use model attribute as default', function () {
         ->defaultFromAttribute('email');
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBe('test@example.com');
 });
@@ -67,7 +73,7 @@ it('can resolve nested default values', function () {
         ->defaultFromAttribute('metadata.title');
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBe('Test Title');
 });
@@ -78,7 +84,7 @@ it('handles null default gracefully', function () {
         ->default(null);
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBeNull();
 });
@@ -89,7 +95,7 @@ it('resolves boolean default values correctly', function () {
         ->default(true);
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBeTrue();
 });
@@ -101,7 +107,7 @@ it('resolves array default values correctly', function () {
         ->default($defaultArray);
     
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
+    $value = $field->resolveDefault($request, $model, null);
     
     expect($value)->toBe($defaultArray);
 });
@@ -166,7 +172,7 @@ it('treats a string default as a literal even when it names a PHP function', fun
 })->with(['date', 'time', 'file', 'max'])
     ->skip('ISSUE TRT-004: is_callable() on the default calls date()/time()/file() with (request, item, resource)');
 
-it('passes the request, model and resource to a default callback on resolve', function () {
+it('passes the request, model and resource to a default callback', function () {
     // Moved from tests/ServiceIntegration/DefaultValueTraitIntegrationTest.php.
     $received = [];
     $model = createTestModel(['name' => null]);
@@ -179,7 +185,7 @@ it('passes the request, model and resource to a default callback on resolve', fu
 
             return 'callback_value';
         })
-        ->resolve($request, $model, $resource);
+        ->resolveDefault($request, $model, $resource);
 
     expect($received)->toBe([$request, $model, $resource]);
 });

@@ -27,12 +27,13 @@ it('resolves the stored hex value untouched', function () {
     expect(Color::make('Color', 'color')->resolve(createNadotaRequest(), $model, null))->toBe('#FF00aa');
 });
 
-it('falls back to its default when the model has no color', function () {
+it('shows no color for an empty column and stores its default', function () {
     $model = new TestModel();
 
     $field = Color::make('Color', 'color')->default('#000000');
 
-    expect($field->resolve(createNadotaRequest(), $model, null))->toBe('#000000');
+    expect($field->resolve(createNadotaRequest(), $model, null))->toBeNull()
+        ->and($field->resolveForStore(createNadotaRequest(), $model, null, null))->toBe('#000000');
 });
 
 it('stores the submitted value as is', function () {

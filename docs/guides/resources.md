@@ -276,7 +276,7 @@ $resource->canSee(fn (NadotaRequest $request) => $request->user()->isAdmin());
 | `$title` | `null` | Overrides `title()`. |
 | `$displayIcon` | `null` | Menu/header icon. |
 | `$pollingInterval` | `null` | Seconds between auto-refresh (null disables). |
-| `$includeIdInResponse` | `true` | Include `id` in index/show payloads (`withoutId()` to disable). |
+| `$includeIdInResponse` | `true` | Include `id` in index/show payloads (`withoutId()` to disable). The edit payload always carries `id`: the form submits the update to it. |
 | `$withOnIndex` / `$withOnShow` | `[]` | Relations eager-loaded on index / detail. |
 | `$usesSoftDeletes` | `null` | Force soft-delete support on/off; `null` autodetects from the model. See [soft deletes](soft-deletes.md). |
 | `$canDelete` / `$canForceDelete` / `$canRestore` | `true` | Globally enable each destructive action. |

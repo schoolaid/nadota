@@ -88,7 +88,7 @@ it('validates only the attributes sent on PATCH', function () {
     $this->patchJson($this->apiUrl('student', $this->student->id), ['age' => 12])->assertOk();
 
     expect($this->student->fresh()->age)->toBe(12);
-})->skip('ISSUE HTTP-010: PATCH is routed to the same handler as PUT, so required fields must be resent and a partial update is impossible');
+});
 
 it('replaces the :id placeholder so a unique rule ignores the record itself', function () {
     Student::create(['name' => 'Bob', 'email' => 'bob@example.com']);
@@ -126,7 +126,7 @@ it('never writes a disabled field', function () {
         ->assertOk();
 
     expect($this->student->fresh()->favorite_color)->toBeNull();
-})->skip('ISSUE HTTP-008: ProcessesFields filters readonly and computed fields but not disabled ones, so a disabled field is written');
+});
 
 it('returns 404 for a missing or trashed record', function () {
     $this->putJson($this->apiUrl('student', 999), ['name' => 'X'])->assertNotFound();

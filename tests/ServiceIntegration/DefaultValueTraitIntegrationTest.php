@@ -54,23 +54,31 @@ it('pre-fills the create form with the resolved defaults', function () {
         ->and(defaultsAttribute($payload, 'name')['default'])->toBeNull();
 });
 
-it('shows the stored value on the edit form, the default only for null columns', function () {
+it('shows the stored value on the edit form, null included: the default is for the create form', function () {
     $student = Student::create(['name' => 'Ana', 'status' => 'enrolled']);
 
     $payload = (new ResourceEditService())->handle(defaultsRequest(), $student->id)->getData(true);
 
     expect(defaultsAttribute($payload, 'status')['value'])->toBe('enrolled')
-        ->and(defaultsAttribute($payload, 'website')['value'])->toBe('ad-hoc.example')
-        ->and(defaultsAttribute($payload, 'email')['value'])->toBe('Ana')
+        ->and(defaultsAttribute($payload, 'website')['value'])->toBeNull()
+        ->and(defaultsAttribute($payload, 'email')['value'])->toBeNull()
         ->and(defaultsAttribute($payload, 'email')['default'])->toBe('Ana');
 });
 
-it('displays the default for a null column on the detail view', function () {
+it('shows a null column as null on the detail view', function () {
     $student = Student::create(['name' => 'Ana']);
 
     $payload = (new ResourceShowService())->handle(defaultsRequest(), $student->id)->getData(true);
 
-    expect(defaultsAttribute($payload, 'status')['value'])->toBe('draft');
+    expect(defaultsAttribute($payload, 'status')['value'])->toBeNull();
+});
+
+it('stores the defaults of fields left out of a create', function () {
+    (new ResourceStoreService())->handle(defaultsRequest(['name' => 'Ana']));
+
+    expect(Student::first()->only(['status', 'website', 'email']))->toBe([
+        'status' => 'draft', 'website' => 'ad-hoc.example', 'email' => 'Ana',
+    ]);
 });
 
 it('stores the defaults of fields submitted as null', function () {

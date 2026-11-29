@@ -247,12 +247,12 @@ Checkbox::make('Active', 'is_active')->trueValue('yes')->falseValue('no');
 
 ## Toggle
 
-`Toggle` (`type: boolean`, component `FieldToggle`). Boolean switch; resolves to `true`/`false`.
+`Toggle` (`type: boolean`, component `FieldToggle`). A `Checkbox` drawn as a switch: resolves to `true`/`false`, and on save converts what the form sends (`true`, `"false"`, `"0"`, `"on"`…) to the configured true/false values.
 
 | Method | Description |
 | ------ | ----------- |
-| `trueLabel(string $label)` | Label for the on state (default `On`). |
-| `falseLabel(string $label)` | Label for the off state (default `Off`). |
+| `trueLabel(string $label)` | Label for the on state (default none: the frontend shows its own). |
+| `falseLabel(string $label)` | Label for the off state (default none). |
 | `trueValue(mixed $value)` | Stored on value (default `1`). |
 | `falseValue(mixed $value)` | Stored off value (default `0`). |
 
@@ -284,7 +284,7 @@ Radio::make('Plan', 'plan')->options(['free' => 'Free', 'pro' => 'Pro'])->inline
 | Method | Description |
 | ------ | ----------- |
 | `options(array $options)` | The option list. |
-| `multiple(bool $multiple = true)` | Allow multiple selection (JSON-decoded on resolve). |
+| `multiple(bool $multiple = true)` | Allow multiple selection, stored as a list: an array for a column with an array/json cast, JSON text otherwise (decoded on resolve). The multipart `'[]'` of an empty selection becomes `[]` (`null` when the field is `nullable()`). |
 | `clearable(bool $clearable = true)` | Allow clearing the selection. |
 | `placeholder(string $placeholder)` | Placeholder text. |
 | `translateLabels(bool $translate = true)` | Frontend label translation (default `true`). |
@@ -496,7 +496,7 @@ Hidden::make('Token', 'token')->default(fn () => Str::random(40));
 | `downloadRoute(string $route)` | Named route for downloads. |
 | `temporaryUrl(int $minutes = 30)` | Use temporary signed URLs. |
 | `withSigning()` / `withoutSigning()` | Toggle URL signing (default signed). |
-| `storedAsUrl(bool $stored = true)` | Treat the stored value as a full URL. |
+| `storedAsUrl(bool $stored = true)` | Store the disk URL instead of the path (a replaced or cleared file is deleted by the path behind that URL). |
 | `cache(int $minutes = 30, ?string $prefix = null)` | Cache generated URLs. |
 | `cachedTemporaryUrl(int $cacheMinutes = 30, int $urlMinutes = 30)` | Combine caching + temporary URLs. |
 | `store(\Closure $callback)` | Custom store logic: `($request, $model, $attribute, $requestAttribute, $disk, $path)`. |

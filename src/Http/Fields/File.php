@@ -3,7 +3,6 @@
 namespace SchoolAid\Nadota\Http\Fields;
 
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
@@ -373,8 +372,6 @@ class File extends Field
             'url' => $this->getFileUrl($value, $model),
             'downloadable' => $this->downloadable,
             'downloadUrl' => $this->getDownloadUrl($value, $model),
-//            'size' => $this->getFileSize($value),
-//            'mimeType' => $this->getFileMimeType($value),
             'cached' => $this->cacheUrl,
             'temporary' => $this->useTemporaryUrl,
         ];
@@ -468,42 +465,6 @@ class File extends Field
 
         // Default download URL
         return $this->getFileUrl($path, $model);
-    }
-
-    /**
-     * Get file size in bytes.
-     */
-    protected function getFileSize(string $path): ?int
-    {
-        if (!$path) {
-            return null;
-        }
-
-        $disk = $this->disk ?? config('filesystems.default');
-        
-        try {
-            return \Storage::disk($disk)->size($path);
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-    /**
-     * Get file MIME type.
-     */
-    protected function getFileMimeType(string $path): ?string
-    {
-        if (!$path) {
-            return null;
-        }
-
-        $disk = $this->disk ?? config('filesystems.default');
-        
-        try {
-            return \Storage::disk($disk)->mimeType($path);
-        } catch (\Exception $e) {
-            return null;
-        }
     }
 
     protected function getProps(Request $request, ?Model $model, ?ResourceInterface $resource): array
@@ -685,58 +646,26 @@ class File extends Field
             return;
         }
 
-        $this->deleteFile($disk, $oldPath);
+        $this->deleteFile($disk, $this->storagePathFor($disk, $oldPath));
     }
 
     /**
-     * Generate a unique filename for the uploaded file.
-     *
-     * @param UploadedFile $file
-     * @return string
+     * The disk path of a stored value: with storedAsUrl() the column holds the disk URL of the
+     * file, which the disk cannot delete; the path is what follows the disk's base URL.
      */
-    protected function generateFilename(UploadedFile $file): string
+    protected function storagePathFor(string $disk, string $stored): string
     {
-        $originalName = $file->getClientOriginalName();
-        $extension = $file->getClientOriginalExtension();
-
-        // Get filename without extension
-        $pathInfo = pathinfo($originalName);
-        $filename = $pathInfo['filename'] ?? 'file';
-
-        // If no extension, try to get from mime type
-        if (empty($extension)) {
-            $extension = $file->guessExtension() ?: 'bin';
+        if (!$this->storedAsUrl) {
+            return $stored;
         }
 
-        // Sanitize filename
-        $filename = preg_replace('/[^A-Za-z0-9\-_]/', '-', $filename);
-        $filename = substr($filename, 0, 100); // Limit length
-
-        // Handle empty filename
-        if (empty($filename)) {
-            $filename = 'file';
+        try {
+            $base = rtrim(Storage::disk($disk)->url(''), '/') . '/';
+        } catch (\Exception $e) {
+            return $stored;
         }
 
-        // Add timestamp for uniqueness
-        $timestamp = time();
-        $random = substr(md5(uniqid()), 0, 8);
-
-        return "{$filename}-{$timestamp}-{$random}.{$extension}";
-    }
-
-    /**
-     * Delete the old file from storage when replacing or removing.
-     *
-     * @param Model $model
-     * @return void
-     */
-    protected function deleteOldFile(Model $model): void
-    {
-        $oldPath = $model->getOriginal($this->getAttribute());
-
-        if ($oldPath) {
-            $this->deleteFile($this->disk ?? config('filesystems.default', 'local'), $oldPath);
-        }
+        return str_starts_with($stored, $base) ? rawurldecode(substr($stored, strlen($base))) : $stored;
     }
 
     /**

@@ -58,6 +58,16 @@ class Signature extends Field
     protected int $penWidth = 2;
 
     /**
+     * Files to delete once the save commits (replaced or cleared), as [disk, path].
+     */
+    protected array $pendingReplacedFiles = [];
+
+    /**
+     * Files fill() wrote, deleted if the save is rolled back, as [disk, path].
+     */
+    protected array $pendingStoredFiles = [];
+
+    /**
      * Background color (null for transparent).
      */
     protected ?string $backgroundColor = null;
@@ -179,9 +189,8 @@ class Signature extends Field
     public function jpeg(int $quality = 90): static
     {
         $this->format = 'jpeg';
-        $this->quality = $quality;
 
-        return $this;
+        return $this->quality($quality);
     }
 
     /**
@@ -190,9 +199,8 @@ class Signature extends Field
     public function webp(int $quality = 90): static
     {
         $this->format = 'webp';
-        $this->quality = $quality;
 
-        return $this;
+        return $this->quality($quality);
     }
 
     /**
@@ -417,12 +425,11 @@ class Signature extends Field
             return true;
         }
 
-        // Check if it's a valid base64 string (no path separators, valid base64 chars)
-        if (preg_match('/^[a-zA-Z0-9\/+]+=*$/', $value) && !str_contains($value, '/')) {
-            return true;
-        }
-
-        return false;
+        // Raw base64: only base64 characters ("/" included), padded to a multiple of 4 and
+        // decodable. A stored path has a dot (the extension), which base64 never has.
+        return strlen($value) % 4 === 0
+            && preg_match('/^[A-Za-z0-9+\/]+={0,2}$/', $value) === 1
+            && base64_decode($value, true) !== false;
     }
 
     /**
@@ -458,7 +465,7 @@ class Signature extends Field
         try {
             if ($this->cacheUrl && $model) {
                 return \Cache::remember(
-                    "signature_url_{$model->getKey()}_{$this->getAttribute()}",
+                    "signature_url_{$model->getKey()}_{$this->getAttribute()}_" . md5($path),
                     now()->addMinutes($this->cacheMinutes),
                     fn() => $this->generateFileUrl($disk, $path)
                 );
@@ -491,44 +498,72 @@ class Signature extends Field
 
     /**
      * Fill the model with signature data.
+     *
+     * '' or 'clear' empties the column; a data URL is stored as is (base64 mode) or written to the
+     * disk (disk mode); in disk mode a path sent back is kept. A missing value changes nothing.
+     * Files replaced or cleared are deleted once the save commits (commitPendingFiles()).
      */
     public function fill(Request $request, Model $model): void
     {
-        if ($this->isReadonly() || $this->isDisabled()) {
+        if ($this->isComputed() || $this->isReadonly() || $this->isDisabled()) {
             return;
         }
 
         $attribute = $this->getAttribute();
         $value = $request->input($attribute);
 
-        if ($value === null) {
+        // Null (nothing drawn, or a form that does not touch it) and the resolved shape sent back
+        if (!is_string($value)) {
             return;
         }
 
         // Handle clear action
         if ($value === '' || $value === 'clear') {
-            $this->deleteOldFile($model);
+            $this->queueOldFileDeletion($model);
             $model->{$attribute} = null;
             return;
         }
 
-        // Check if it's a base64 data URL
-        if (str_starts_with($value, 'data:')) {
-            if ($this->storageMode === 'disk') {
-                // Convert base64 to file and store
-                $filePath = $this->storeBase64AsFile($value, $model);
-                $model->{$attribute} = $filePath;
-            } else {
-                // Store as base64 directly
-                $model->{$attribute} = $value;
-            }
+        if ($this->storageMode !== 'disk') {
+            // Store as base64 directly
+            $model->{$attribute} = $value;
             return;
         }
 
-        // If it's already a path and we're in disk mode, keep it
-        if ($this->storageMode === 'disk' && !$this->isBase64($value)) {
-            $model->{$attribute} = $value;
+        if ($this->isBase64($value)) {
+            // Convert base64 to file and store
+            $model->{$attribute} = $this->storeBase64AsFile($value, $model);
+            return;
         }
+
+        // An existing path sent back
+        $model->{$attribute} = $value;
+    }
+
+    /**
+     * Delete the files replaced or cleared by fill(). Called after the save commits.
+     */
+    public function commitPendingFiles(Model $model): void
+    {
+        foreach ($this->pendingReplacedFiles as [$disk, $path]) {
+            $this->deleteFile($disk, $path);
+        }
+
+        $this->pendingReplacedFiles = [];
+        $this->pendingStoredFiles = [];
+    }
+
+    /**
+     * Delete the files written by fill(). Called after the save is rolled back.
+     */
+    public function discardPendingFiles(): void
+    {
+        foreach ($this->pendingStoredFiles as [$disk, $path]) {
+            $this->deleteFile($disk, $path);
+        }
+
+        $this->pendingReplacedFiles = [];
+        $this->pendingStoredFiles = [];
     }
 
     /**
@@ -552,11 +587,12 @@ class Signature extends Field
         // Full path
         $fullPath = rtrim($path, '/') . '/' . $filename;
 
-        // Delete old file if exists
-        $this->deleteOldFile($model);
+        // The old file is deleted once the save commits
+        $this->queueOldFileDeletion($model);
 
         // Store the file
         Storage::disk($disk)->put($fullPath, $data);
+        $this->pendingStoredFiles[] = [$disk, $fullPath];
 
         return $fullPath;
     }
@@ -597,20 +633,26 @@ class Signature extends Field
     }
 
     /**
-     * Delete old signature file.
+     * Note the stored signature file for deletion once the save commits.
      */
-    protected function deleteOldFile(Model $model): void
+    protected function queueOldFileDeletion(Model $model): void
     {
         $oldValue = $model->getOriginal($this->getAttribute());
 
-        if ($oldValue && $this->storageMode === 'disk' && !$this->isBase64($oldValue)) {
-            $disk = $this->disk ?? config('filesystems.default');
+        if (is_string($oldValue) && $oldValue !== '' && $this->storageMode === 'disk' && !$this->isBase64($oldValue)) {
+            $this->pendingReplacedFiles[] = [$this->disk ?? config('filesystems.default'), $oldValue];
+        }
+    }
 
-            try {
-                Storage::disk($disk)->delete($oldValue);
-            } catch (\Exception $e) {
-                // Ignore deletion errors
-            }
+    /**
+     * Delete a file from a disk, ignoring errors.
+     */
+    protected function deleteFile(string $disk, string $path): void
+    {
+        try {
+            Storage::disk($disk)->delete($path);
+        } catch (\Exception $e) {
+            // Ignore deletion errors
         }
     }
 

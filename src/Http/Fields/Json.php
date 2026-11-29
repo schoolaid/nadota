@@ -18,6 +18,11 @@ class Json extends Field
      */
     protected bool $invalidJsonInput = false;
 
+    /**
+     * The last value normalizeInput() returned, boxed ([] before the first call).
+     */
+    protected array $normalizedInput = [];
+
     public function __construct(string $name, string $attribute)
     {
         parent::__construct($name, $attribute, FieldType::JSON->value, static::safeConfig('nadota.fields.json.component', 'FieldJson'));
@@ -62,6 +67,10 @@ class Json extends Field
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
 
         // If value is already an array/object, return as is
@@ -79,15 +88,19 @@ class Json extends Field
     }
 
     /**
-     * Fill outside the persist service (which goes through normalizeInput() and resolveForStore()).
+     * Field::fill() decodes the text, unless normalizeInput() already did it for this value (the
+     * persist service normalizes before validation), so JSON text holding a string is not decoded
+     * twice.
      */
-    public function fill(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model): void
+    protected function valueForFill(\Illuminate\Http\Request $request): mixed
     {
-        if (!$request->exists($this->getAttribute())) {
-            return;
+        $value = parent::valueForFill($request);
+
+        if ($this->normalizedInput !== [] && $this->normalizedInput[0] === $value) {
+            return $value;
         }
 
-        $model->{$this->getAttribute()} = $this->toStoredValue($model, $this->normalizeInput($request->get($this->getAttribute())));
+        return $this->normalizeInput($value);
     }
 
     /**
@@ -100,6 +113,11 @@ class Json extends Field
     {
         $this->invalidJsonInput = false;
 
+        return ($this->normalizedInput = [$this->decodeInput($value)])[0];
+    }
+
+    protected function decodeInput(mixed $value): mixed
+    {
         if (!is_string($value)) {
             return $value;
         }

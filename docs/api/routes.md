@@ -37,7 +37,7 @@ The `config` endpoint's `sections` key contains `detail`, `create` and `update` 
 | GET | `/{resourceKey}/resource/{id}` | `resource.show` | Show a single record. |
 | GET | `/{resourceKey}/resource/{id}/edit` | `resource.edit` | Fields with current values for the edit form. |
 | PUT | `/{resourceKey}/resource/{id}` | `resource.update` | Update a record. |
-| PATCH | `/{resourceKey}/resource/{id}` | `resource.patch` | Update a record (same handler as PUT). |
+| PATCH | `/{resourceKey}/resource/{id}` | `resource.patch` | Partial update: same handler as PUT, but only the fields whose attributes the request sends are validated and written. |
 | DELETE | `/{resourceKey}/resource/{id}` | `resource.destroy` | Delete a record (soft delete if the model supports it). |
 
 ### Index query parameters

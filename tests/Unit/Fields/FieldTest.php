@@ -169,7 +169,7 @@ it('treats a displayUsing() field like a computed one: readonly and off the form
     expect($field->isReadonly())->toBeTrue()
         ->and($field->isShowOnCreation(createNadotaRequest()))->toBeFalse()
         ->and($field->isShowOnUpdate(createNadotaRequest()))->toBeFalse();
-})->skip('ISSUE FLD-030: displayUsing() sets $computed directly; unlike computed() it leaves the field editable and on both forms, contradicting its docblock');
+});
 
 it('keeps virtual fields out of the select clause and the fill', function () {
     $field = Input::make('Send Email', 'send_email')->virtual();

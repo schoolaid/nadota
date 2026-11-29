@@ -171,18 +171,28 @@ it('hands an unparseable value to the database untouched', function () {
 
 it('stores midnight for a date-only display format', function () {
     expect(storeDateTime(DateTime::make('P', 'p')->format('d/m/Y'), '15/01/2024'))->toBe('2024-01-15 00:00:00');
-})->skip('ISSUE FLD-021: createFromFormat() without "!" keeps the current time of day for fields missing from the format');
+});
 
 it('rejects an impossible calendar date instead of rolling it over', function () {
     expect(storeDateTime(DateTime::make('P', 'p')->format('d/m/Y H:i'), '31/02/2024 10:00'))->not->toBe('2024-03-02 10:00:00');
-})->skip('ISSUE FLD-021: createFromFormat() overflows 31/02 into March instead of rejecting it');
+});
 
 it('validates the submitted value as a date', function () {
     expect(Validator::make(['p' => 'not a date'], ['p' => DateTime::make('P', 'p')->getRules()])->fails())->toBeTrue();
 })->skip('ISSUE FLD-013: DateTime adds no date rule, an unparseable value reaches the Eloquent cast and fails with HTTP 500');
 
-it('shows the default when the model has no date', function () {
+it('shows no date for an empty column even with a default, like every field (FLD-015)', function () {
     $field = DateTime::make('P', 'published_at')->default('2020-01-01 00:00:00');
 
-    expect($field->resolve(createNadotaRequest(), createTestModel(['published_at' => null]), null))->toBe('2020-01-01 00:00:00');
-})->skip('ISSUE FLD-014: DateTime::resolve() overrides Field::resolve() and ignores default() and displayUsing()');
+    expect($field->resolve(createNadotaRequest(), createTestModel(['published_at' => null]), null))->toBeNull();
+});
+
+it('uses the displayUsing callback', function () {
+    $field = DateTime::make('P', 'published_at')->displayUsing(fn ($model) => 'custom');
+
+    expect($field->resolve(createNadotaRequest(), createTestModel(['published_at' => '2020-01-01 00:00:00']), null))->toBe('custom');
+});
+
+it('converts an ISO value with an offset to the application timezone', function () {
+    expect(storeDateTime(DateTime::make('P', 'p'), '2024-01-15T10:30:00+02:00'))->toBe('2024-01-15 08:30:00');
+});

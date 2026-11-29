@@ -29,7 +29,7 @@ class ResourceStoreService extends AbstractResourcePersistService implements Res
     /**
      * {@inheritdoc}
      */
-    protected function filterFields(ResourceInterface $resource, NadotaRequest $request): Collection
+    protected function filterFields(ResourceInterface $resource, NadotaRequest $request, ?Model $model = null): Collection
     {
         return $this->filterFieldsForStore($resource, $request);
     }

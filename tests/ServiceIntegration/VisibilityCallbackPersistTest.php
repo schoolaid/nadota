@@ -131,7 +131,7 @@ it('persists a field whose showOnUpdate callback depends on the record', functio
 
     expect($editable)->toContain('email')
         ->and($model->fresh()->email)->toBe('shown@example.com');
-})->skip('ISSUE TRT-006: filterFieldsForUpdate() evaluates visibility without the record');
+});
 
 it('does not persist a record-dependent field the edit form hides', function () {
     $model = TestModel::create(['name' => 'Original', 'is_active' => false, 'email' => 'kept@example.com']);

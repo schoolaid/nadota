@@ -250,10 +250,25 @@ it('encodes a multiple selection for a column without an array cast', function (
 
     // 'status' is a plain string column: assigning an array would fail on save ("Array to string conversion").
     expect($field->resolveForStore(createNadotaRequest(), new TestModel(), null, ['php', 'js']))->toBe('["php","js"]');
-})->skip('ISSUE FLD-032: Select::multiple() decodes JSON strings on resolve but never encodes on store (CheckboxList does)');
+});
 
 it('rejects a value that is not one of the options', function () {
     $field = Select::make('Status', 'status')->options(['active' => 'Active']);
 
     expect(Validator::make(['status' => 'bogus'], ['status' => $field->getRules()])->fails())->toBeTrue();
 })->skip('ISSUE FLD-023: option based fields (Select, Radio, CheckboxList, Status) add no in: rule');
+
+it('stores a multiple selection as an array for an array-cast column', function () {
+    $field = Select::make('Tags', 'metadata')->multiple();
+
+    expect($field->resolveForStore(createNadotaRequest(), new TestModel(), null, ['php', 'js']))->toBe(['php', 'js'])
+        ->and($field->resolveForUpdate(createNadotaRequest(), new TestModel(), null, ['php']))->toBe(['php']);
+});
+
+it('decodes a JSON list and wraps a single value of a multiple selection', function () {
+    $field = Select::make('Tags', 'metadata')->multiple();
+
+    expect($field->resolveForStore(createNadotaRequest(), new TestModel(), null, '["php","js"]'))->toBe(['php', 'js'])
+        ->and($field->resolveForStore(createNadotaRequest(), new TestModel(), null, 'php'))->toBe(['php'])
+        ->and($field->resolveForStore(createNadotaRequest(), new TestModel(), null, null))->toBeNull();
+});

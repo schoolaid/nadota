@@ -424,7 +424,7 @@ it('recognizes raw base64 that contains slashes', function () {
     $value = Signature::make('Signature', 'description')->resolve(createNadotaRequest(), signatureModel($raw), null);
 
     expect($value['type'])->toBe('base64');
-})->skip('ISSUE FLD-027: isBase64() rejects any value containing "/", so most raw base64 strings resolve as file paths');
+});
 
 // =========================================================================
 // FILL
@@ -454,8 +454,12 @@ it('replaces the previous signature file in disk mode', function () {
     Storage::disk('fld-signatures')->put('signatures/old.png', 'old');
     $model = signatureModel('signatures/old.png');
 
-    Signature::make('Signature', 'description')->storeOnDisk('fld-signatures', 'signatures')
-        ->fill(new Request(['description' => signatureDataUrl()]), $model);
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures', 'signatures');
+    $field->fill(new Request(['description' => signatureDataUrl()]), $model);
+
+    // The old file waits for the save to commit
+    Storage::disk('fld-signatures')->assertExists('signatures/old.png');
+    $field->commitPendingFiles($model);
 
     Storage::disk('fld-signatures')->assertMissing('signatures/old.png');
     Storage::disk('fld-signatures')->assertExists($model->description);
@@ -466,7 +470,9 @@ it('clears the signature and deletes its file', function (string $clear) {
     Storage::disk('fld-signatures')->put('signatures/old.png', 'old');
     $model = signatureModel('signatures/old.png');
 
-    Signature::make('Signature', 'description')->storeOnDisk('fld-signatures')->fill(new Request(['description' => $clear]), $model);
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures');
+    $field->fill(new Request(['description' => $clear]), $model);
+    $field->commitPendingFiles($model);
 
     expect($model->description)->toBeNull();
     Storage::disk('fld-signatures')->assertMissing('signatures/old.png');
@@ -479,6 +485,20 @@ it('keeps an existing path sent back in disk mode', function () {
         ->fill(new Request(['description' => 'signatures/other.png']), $model);
 
     expect($model->description)->toBe('signatures/other.png');
+});
+
+it('deletes the file it wrote when the save is rolled back, and keeps the old one', function () {
+    Storage::fake('fld-signatures');
+    Storage::disk('fld-signatures')->put('signatures/old.png', 'old');
+    $model = signatureModel('signatures/old.png');
+
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures', 'signatures');
+    $field->fill(new Request(['description' => signatureDataUrl()]), $model);
+    $written = $model->description;
+    $field->discardPendingFiles();
+
+    Storage::disk('fld-signatures')->assertMissing($written);
+    Storage::disk('fld-signatures')->assertExists('signatures/old.png');
 });
 
 it('ignores a missing value and readonly or disabled fields', function () {
@@ -500,5 +520,24 @@ it('clamps the quality given to jpeg() and webp()', function () {
     $props = Signature::make('Signature', 'signature')->jpeg(150)->toArray(createNadotaRequest())['props'];
 
     expect($props['quality'])->toBe(100);
-})->skip('ISSUE FLD-027: quality() clamps to 1..100 but jpeg()/webp() assign the quality unchecked');
+});
 
+
+it('caches the url of each stored path apart, so a new signature never serves the old url', function () {
+    Storage::fake('fld-signatures');
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures')->cache();
+
+    $first = signatureModel('signatures/one.png');
+    $first->id = 7;
+    $second = signatureModel('signatures/two.png');
+    $second->id = 7;
+
+    expect($field->resolve(createNadotaRequest(), $first, null)['url'])->toContain('one.png')
+        ->and($field->resolve(createNadotaRequest(), $second, null)['url'])->toContain('two.png');
+});
+
+it('keeps a path with slashes out of the base64 branch', function () {
+    $value = Signature::make('Signature', 'description')->resolve(createNadotaRequest(), signatureModel('signatures/sig_1.png'), null);
+
+    expect($value['type'])->toBe('file');
+});

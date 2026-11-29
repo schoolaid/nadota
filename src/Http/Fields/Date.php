@@ -44,6 +44,10 @@ class Date extends Field
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
         if ($value instanceof \DateTimeInterface) {
             return $value->format($this->format);

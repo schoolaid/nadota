@@ -33,6 +33,11 @@ class DynamicField extends Field
     protected ?Field $resolvedField = null;
 
     /**
+     * The model $resolvedField was matched for: another model resolves its own type.
+     */
+    protected ?Model $resolvedForModel = null;
+
+    /**
      * Whether to include all possible field configs in the response.
      */
     protected bool $includeAllTypes = false;
@@ -137,9 +142,11 @@ class DynamicField extends Field
      */
     protected function resolveFieldForModel(Request $request, ?Model $model): ?Field
     {
-        if ($this->resolvedField !== null) {
+        if ($this->resolvedField !== null && $this->resolvedForModel === $model) {
             return $this->resolvedField;
         }
+
+        $this->resolvedForModel = $model;
 
         $typeValue = $this->getTypeValue($request, $model);
 
@@ -230,6 +237,10 @@ class DynamicField extends Field
      */
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $field = $this->resolveFieldForModel($request, $model);
 
         if ($field !== null) {
@@ -257,6 +268,30 @@ class DynamicField extends Field
             // Default fill behavior
             parent::fill($request, $model);
         }
+    }
+
+    /**
+     * Convert the value with the matched field (a Checkbox type stores its true/false value).
+     */
+    public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
+    {
+        $field = $this->resolveFieldForModel($request, $model);
+
+        return $field !== null
+            ? $field->resolveForStore($request, $model, $resource, $value)
+            : parent::resolveForStore($request, $model, $resource, $value);
+    }
+
+    /**
+     * Convert the value with the matched field.
+     */
+    public function resolveForUpdate(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
+    {
+        $field = $this->resolveFieldForModel($request, $model);
+
+        return $field !== null
+            ? $field->resolveForUpdate($request, $model, $resource, $value)
+            : parent::resolveForUpdate($request, $model, $resource, $value);
     }
 
     /**

@@ -160,6 +160,10 @@ class Status extends Field
      */
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
         $raw = $this->extractRawValue($value);
 

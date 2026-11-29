@@ -17,8 +17,8 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 trait ProcessesFields
 {
     /**
-     * Filter fields for store operation.
-     * Uses flattenFields to extract fields from sections.
+     * Filter fields for store operation: the fields of the create form (sections included) that
+     * are writable.
      *
      * @param ResourceInterface $resource
      * @param NadotaRequest $request
@@ -26,30 +26,34 @@ trait ProcessesFields
      */
     protected function filterFieldsForStore(ResourceInterface $resource, NadotaRequest $request): Collection
     {
-        return $resource->flattenFields($request)
-            ->filter(function ($field) use ($request) {
-                return $field->isShowOnCreation($request)
-                    && !$field->isReadonly()
-                    && !$field->isComputed();
-            });
+        return $this->writableFields($resource->flattenFieldsVisibleFor($request, 'isShowOnCreation'));
     }
 
     /**
-     * Filter fields for update operation.
-     * Uses flattenFields to extract fields from sections.
+     * Filter fields for update operation: the fields of the edit form (sections included) that
+     * are writable. Visibility is evaluated with the record, as the edit form does.
      *
      * @param ResourceInterface $resource
      * @param NadotaRequest $request
+     * @param Model|null $model The record being updated
      * @return Collection
      */
-    protected function filterFieldsForUpdate(ResourceInterface $resource, NadotaRequest $request): Collection
+    protected function filterFieldsForUpdate(ResourceInterface $resource, NadotaRequest $request, ?Model $model = null): Collection
     {
-        return $resource->flattenFields($request)
-            ->filter(function ($field) use ($request) {
-                return $field->isShowOnUpdate($request)
-                    && !$field->isReadonly()
-                    && !$field->isComputed();
-            });
+        return $this->writableFields($resource->flattenFieldsVisibleFor($request, 'isShowOnUpdate', $model));
+    }
+
+    /**
+     * Drop the fields a request may not write: readonly, disabled and computed ones.
+     *
+     * @param Collection $fields
+     * @return Collection
+     */
+    protected function writableFields(Collection $fields): Collection
+    {
+        return $fields
+            ->filter(fn ($field) => !$field->isReadonly() && !$field->isDisabled() && !$field->isComputed())
+            ->values();
     }
 
     /**

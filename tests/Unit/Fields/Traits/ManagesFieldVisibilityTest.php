@@ -176,5 +176,5 @@ describe('getSectionsLayout()', function () {
 
         expect($resource->getSectionsLayout(createNadotaRequest(['role' => 'admin']), 'detail'))
             ->toBe([['type' => 'default', 'fieldKeys' => ['admin_note']]]);
-    })->skip('ISSUE TRT-003: getSectionsLayout() calls the visibility methods without the request');
+    });
 });

@@ -165,10 +165,12 @@ it('stores the custom true and false values', function () {
         ->and($field->resolveForUpdate($request, new TestModel(), null, '1'))->toBe('yes');
 });
 
-it('keeps null on store unless there is a default', function () {
+it('keeps null on store unless there is a default, stored as the true or false value', function () {
     $request = createNadotaRequest();
 
     expect(Checkbox::make('A', 'a')->resolveForStore($request, new TestModel(), null, null))->toBeNull()
-        ->and(Checkbox::make('A', 'a')->default(true)->resolveForStore($request, new TestModel(), null, null))->toBeTrue()
-        ->and(Checkbox::make('A', 'a')->default(true)->resolveForUpdate($request, new TestModel(), null, null))->toBeTrue();
+        ->and(Checkbox::make('A', 'a')->default(true)->resolveForStore($request, new TestModel(), null, null))->toBe(1)
+        ->and(Checkbox::make('A', 'a')->default(true)->resolveForUpdate($request, new TestModel(), null, null))->toBe(1)
+        ->and(Checkbox::make('A', 'a')->trueValue('yes')->falseValue('no')->default(false)->resolveForStore($request, new TestModel(), null, null))->toBe('no')
+        ->and(Checkbox::make('A', 'a')->trueValue('yes')->default('yes')->resolveForStore($request, new TestModel(), null, null))->toBe('yes');
 });

@@ -5,6 +5,7 @@ namespace SchoolAid\Nadota\Http\Fields;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
@@ -14,7 +15,8 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
  * Stores an array of relative paths (JSON column on the model, cast to array).
  * v1 is append-only: new uploads are appended to the existing paths; removing
  * stored images is a future iteration. Validation: `array|max:{maxFiles}` on
- * the attribute plus per-item `image|mimes|max` nested rules.
+ * the attribute plus per-item `image|mimes|max` nested rules; fill() refuses
+ * (422) uploads that would take the stored list beyond maxFiles.
  */
 class MultiImage extends File
 {
@@ -121,11 +123,17 @@ class MultiImage extends File
 
         $current = $model->{$attribute};
         $paths = is_array($current) ? array_values($current) : [];
+        $uploads = array_filter(is_array($uploads) ? $uploads : [$uploads], fn ($upload) => $upload instanceof UploadedFile);
 
-        foreach (is_array($uploads) ? $uploads : [$uploads] as $upload) {
-            if (! $upload instanceof UploadedFile) {
-                continue;
-            }
+        // max:{maxFiles} only sees this request: the stored photos count too. Thrown before any
+        // upload is written; the persist service rolls back and answers 422.
+        if (count($paths) + count($uploads) > $this->maxFiles) {
+            throw ValidationException::withMessages([
+                $attribute => [trans('validation.max.array', ['attribute' => $attribute, 'max' => $this->maxFiles])],
+            ]);
+        }
+
+        foreach ($uploads as $upload) {
 
             $upload->store($storagePath, $options);
             $paths[] = $storagePath.'/'.$upload->hashName();
@@ -137,6 +145,10 @@ class MultiImage extends File
 
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $paths = $model->{$this->getAttribute()};
 
         if (! is_array($paths) || $paths === []) {

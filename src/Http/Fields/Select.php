@@ -6,6 +6,8 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class Select extends Field
 {
+    use \SchoolAid\Nadota\Http\Fields\Traits\CastsJsonAttributeTrait;
+
     protected string $component = 'field-select';
     protected array $options = [];
     protected bool $multiple = false;
@@ -211,6 +213,10 @@ class Select extends Field
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
 
         // Unwrap BackedEnum to its scalar backing value (Eloquent enum casts)
@@ -231,6 +237,59 @@ class Select extends Field
         }
 
         return $value;
+    }
+
+    public function resolveForStore(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource, $value): mixed
+    {
+        return $this->toStoredValue($model, parent::resolveForStore($request, $model, $resource, $value));
+    }
+
+    public function resolveForUpdate(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource, $value): mixed
+    {
+        return $this->toStoredValue($model, parent::resolveForUpdate($request, $model, $resource, $value));
+    }
+
+    /**
+     * A multiple selection is a list: its multipart '[]' (an empty selection) is read as the empty
+     * value before validation, like CheckboxList (AbstractResourcePersistService::normalizeEmptyArrayInputs()).
+     */
+    public function expectsArrayInput(): bool
+    {
+        return $this->multiple;
+    }
+
+    /**
+     * An empty multiple selection: null when the field is nullable (`required` still rejects it),
+     * an empty list otherwise.
+     */
+    public function emptyArrayInputValue(): mixed
+    {
+        return in_array('nullable', $this->getRules(), true) ? null : [];
+    }
+
+    /**
+     * A multiple selection is stored as a list: an array for a column with an array/json cast (the
+     * cast encodes it), JSON text otherwise (resolve() decodes it back). A JSON list sent as text
+     * is decoded and a single value is wrapped. A single selection is stored as is.
+     */
+    protected function toStoredValue(\Illuminate\Database\Eloquent\Model $model, mixed $value): mixed
+    {
+        if (!$this->multiple || $value === null) {
+            return $value;
+        }
+
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : [$value];
+        }
+
+        $value = is_array($value) ? array_values($value) : [$value];
+
+        if ($this->modelCastsAttributeToJson($model)) {
+            return $value;
+        }
+
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**

@@ -152,7 +152,7 @@ describe('store', function () {
             ->assertCreated()->json('data.id');
 
         expect(Student::find($id)->favorite_color)->toBeNull();
-    })->skip('ISSUE HTTP-008: ProcessesFields filters readonly and computed fields but not disabled ones, so a disabled field is written');
+    });
 
     it('applies the field default when the attribute is sent as null', function () {
         $id = $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana', 'status' => null])
@@ -165,13 +165,13 @@ describe('store', function () {
         $id = $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana'])->assertCreated()->json('data.id');
 
         expect(Student::find($id)->only(['status', 'age']))->toBe(['status' => 'draft', 'age' => 7]);
-    })->skip('ISSUE HTTP-009: defaults are only resolved for attributes present in the request; DefaultValueHandler, which would cover omitted ones, is never called');
+    });
 
     it('keeps an explicit falsy value instead of replacing it with the default', function () {
         $id = $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana', 'age' => 0])->assertCreated()->json('data.id');
 
         expect(Student::find($id)->age)->toBe(0);
-    })->skip('ISSUE HTTP-009: resolveForStore() tests $value == null, so 0, "0", "" and false are replaced by the default');
+    });
 
     it('validates a unique rule against the existing rows', function () {
         Student::create(['name' => 'Taken', 'email' => 'taken@example.com']);

@@ -152,6 +152,13 @@ describe('edit', function () {
             ->and($data['key'])->toBe('student');
     });
 
+    it('keeps the id even when the resource leaves it out of index and show (HTTP-017)', function () {
+        // The form submits the update to /{id}: withoutId() only shapes the display payloads
+        $data = $this->getJson($this->apiUrl('paged-student', $this->student->id . '/edit'))->assertOk()->json('data');
+
+        expect($data['id'])->toBe($this->student->id);
+    });
+
     it('renders the update fields with their current values', function () {
         $attributes = collect($this->getJson($this->apiUrl('student', $this->student->id . '/edit'))->assertOk()->json('data.attributes'));
 

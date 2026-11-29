@@ -444,7 +444,7 @@ it('resolves each model with its own type', function () {
 
     expect($first)->toBeTrue()
         ->and($second)->toBe('42');
-})->skip('ISSUE FLD-008: resolve() caches the matched field on the instance; the export reuses the first row type for every row');
+});
 
 // =========================================================================
 // PERSISTENCE
@@ -455,14 +455,15 @@ it('delegates fill to the matched field', function () {
 
     answerDynamicField()->fill(new Request(['status' => 'bool', 'description' => 'true']), $model);
 
-    expect($model->description)->toBe('true');
+    // The matched Checkbox converts the value to its true value
+    expect($model->description)->toBe('yes');
 });
 
 it('converts the value with the matched field before storing it', function () {
     $model = answerModel('bool', null);
 
     expect(answerDynamicField()->resolveForStore(createNadotaRequest(), $model, null, true))->toBe('yes');
-})->skip('ISSUE FLD-007: DynamicField does not delegate resolveForStore/Update; store and update persist the raw value');
+});
 
 it('validates with the rules of the matched field', function () {
     $field = answerDynamicField();

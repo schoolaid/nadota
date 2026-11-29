@@ -152,7 +152,18 @@ public function help(string $text): static
 public function alert(string $text, string $type = 'info'): static   // type: info|warning|error|success
 ```
 
-Readonly and disabled fields are skipped by the default `fill()`.
+Readonly and disabled fields are skipped by the default `fill()`, and the store/update services
+leave them (with computed fields) out of validation and persistence. The fields of a `Section`
+hidden for a form are treated as hidden on that form too.
+
+### Persisting
+
+The store and update services call `fill()` on every writable field. The default `fill()` passes
+a value present in the request through `resolveForStore()` (store) or `resolveForUpdate()`
+(update), which fields override to convert it (Checkbox/Toggle true and false values, Json/Select
+encoding, ArrayField cleaning, DateTime formats). An attribute the request leaves out is not
+touched, except on store, where a field with a default stores it. A `PATCH` only validates and
+writes the fields whose attributes it sends; a `PUT` validates the whole form.
 
 ### Validation
 
@@ -193,6 +204,11 @@ public function defaultUsing(callable $callback): static          // ($request, 
 public function defaultFromAttribute(string $attribute): static   // supports dot notation
 public function defaultWhen(callable $condition, mixed $value): static
 ```
+
+The default pre-fills the create form (`default` in the payload), is stored when a create leaves
+the attribute out (unless the new model already holds a value, e.g. set by `beforeStore()`) or sends `null` (`0`, `"0"`, `""` and `false` are kept), and replaces an explicit
+`null` on update. It is not a display fallback: detail, edit and index show what is stored, so a
+`null` column is shown as `null`.
 
 ### Sorting & searching
 
@@ -264,7 +280,7 @@ public function minHeight(?int $minHeight): static
 ### Computed, virtual & custom fields
 
 ```php
-public function displayUsing(callable $callback): static  // ($model, $resource); marks non-relation fields computed
+public function displayUsing(callable $callback): static  // ($model, $resource); makes non-relation fields computed (readonly, off the forms)
 public function computed(bool $computed = true): static    // read-only, hidden from forms
 public function virtual(bool $virtual = true): static      // validated but never persisted; implies skipFill
 public function skipFill(bool $skip = true): static        // not assigned during store/update (use afterSave)
