@@ -130,11 +130,12 @@ class DependencyDTO
      */
     public function setOptionsConfig(string $endpoint, ?string $paramField = null, ?string $paramName = null): static
     {
-        $this->options = [
+        // Merge, like setCascadeFrom(): a cascadeFrom() declared first is kept
+        $this->options = array_merge($this->options ?? [], [
             'endpoint' => $endpoint,
             'paramField' => $paramField,
             'paramName' => $paramName ?? $paramField,
-        ];
+        ]);
 
         return $this;
     }

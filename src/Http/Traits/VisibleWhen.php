@@ -20,6 +20,7 @@ trait VisibleWhen
             return true;
         }
 
-        return call_user_func($this->canSeeCallback, $request);
+        // A callback may return null (e.g. `$request->user()?->isAdmin()` for a guest): hidden.
+        return (bool) call_user_func($this->canSeeCallback, $request);
     }
 }

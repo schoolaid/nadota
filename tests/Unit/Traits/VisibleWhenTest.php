@@ -56,7 +56,7 @@ it('coerces truthy callback results to bool', function () {
 it('treats a null callback result as hidden', function () {
     // e.g. canSee(fn ($request) => $request->user()?->isAdmin()) for a guest
     expect(visibleWhenHost()->canSee(fn () => null)->isVisible(createNadotaRequest()))->toBeFalse();
-})->skip('ISSUE TRT-014: isVisible(): bool returns the raw callback result; null throws a TypeError');
+});
 
 it('is shared by resources, menu items and menu sections', function () {
     expect(class_uses(Resource::class))->toContain(VisibleWhen::class)

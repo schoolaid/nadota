@@ -455,7 +455,7 @@ it('serialises the dependency fields as a JSON list after de-duplication', funct
 
     expect($field->getDependsOnFields())->toBe(['a', 'b', 'c'])
         ->and(json_encode($field->getDependencyConfig()['fields']))->toBe('["a","b","c"]');
-})->skip('ISSUE TRT-010: array_unique() keeps the keys, fields becomes {"0":"a","1":"b","3":"c"}');
+});
 
 it('serialises computeUsing() dependencies as a JSON list once reserved words are removed', function () {
     $field = Number::make('Total', 'total')->computeUsing('round(price) * qty');
@@ -472,7 +472,7 @@ it('keeps cascadeFrom when an options endpoint is configured afterwards', functi
         'cascadeFrom' => 'city_id',
         'endpoint' => '/api/districts',
     ]);
-})->skip('ISSUE TRT-011: setOptionsConfig() replaces the whole options array, dropping cascadeFrom');
+});
 
 it('keeps the endpoint when cascadeFrom is configured afterwards', function () {
     $field = Select::make('District', 'district_id')
