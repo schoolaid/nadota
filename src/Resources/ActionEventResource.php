@@ -43,7 +43,7 @@ class ActionEventResource extends Resource
      *
      * @var array
      */
-    public static array $search = [
+    protected array $searchableAttributes = [
         'batch_id',
         'name',
         'actionable_type',
@@ -52,13 +52,14 @@ class ActionEventResource extends Resource
     ];
 
     /**
-     * Indicates if the resource uses soft deletes.
-     *
-     * @var bool
+     * The audit log has no soft deletes.
      */
-    protected bool $softDelete = false;
+    protected ?bool $usesSoftDeletes = false;
 
-    public array $with = ['user'];
+    /**
+     * Relations eager-loaded on the index.
+     */
+    protected array $withOnIndex = ['user'];
 
     /**
      * The abilities the audit log can grant. Everything else (create, update, delete, restore,
