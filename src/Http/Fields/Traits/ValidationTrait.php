@@ -51,11 +51,22 @@ trait ValidationTrait
         $messages = [];
 
         foreach ($this->validationMessages as $key => $message) {
-            $key = str_contains($key, '.') ? $key : $this->getAttribute() . '.' . $key;
+            $key = str_contains($key, '.') ? $key : $this->getValidationKey() . '.' . $key;
             $messages[$key] = __($message);
         }
 
         return $messages;
+    }
+
+    /**
+     * The request key the field's rules validate: its attribute, or its key for the fields that have
+     * no column (HasMany, BelongsToMany, MorphToMany, ...: they read the relation name).
+     */
+    public function getValidationKey(): string
+    {
+        $attribute = $this->getAttribute();
+
+        return $attribute !== '' ? $attribute : $this->key();
     }
 
     public function required(): static

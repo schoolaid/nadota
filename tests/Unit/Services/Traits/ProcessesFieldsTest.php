@@ -130,6 +130,14 @@ describe('validation rules', function () {
             ->and($update['tags.*'])->toBe(['string', 'distinct:ignore_case', 'not_in:3']);
     });
 
+    it('keys the rules of a field without a column by its key', function () {
+        $field = BelongsToMany::make('Courses', 'courses', CourseResource::class)->required()
+            ->validationMessages(['required' => 'Pick a course']);
+
+        expect(processesFieldsHost()->buildValidationRules(collect([$field])))->toBe(['courses' => ['required']])
+            ->and(processesFieldsHost()->buildValidationMessages(collect([$field])))->toBe(['courses.required' => 'Pick a course']);
+    });
+
     it('puts unkeyed MorphTo rules on the id column', function () {
         $field = MorphTo::make('Notable', 'notable')->rules(['required', 'integer']);
 

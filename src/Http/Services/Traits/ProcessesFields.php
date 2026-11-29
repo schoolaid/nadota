@@ -78,7 +78,7 @@ trait ProcessesFields
                     ? $field->getRulesFor($isUpdate)
                     : $field->getRules();
 
-                $rules[$field->getAttribute()] = $model
+                $rules[$field->getValidationKey()] = $model
                     ? $this->replaceIdPlaceholder($fieldRules, $model)
                     : $fieldRules;
 

@@ -368,7 +368,7 @@ it('validates a required BelongsToMany against the field key', function () {
     $this->postJson($this->apiUrl('rel-student'), ['name' => 'Beto'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['courses']);
-})->skip('ISSUE REL-009: rules of empty-attribute relation fields are keyed by "" so required() can never pass');
+});
 
 it('rejects course ids that do not exist instead of attaching them', function () {
     RelStudentResource::using(fn () => [
