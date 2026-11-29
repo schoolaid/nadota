@@ -219,7 +219,7 @@ it('exports the related label like HasOne does', function () {
         ->resolveForExport(createNadotaRequest(), $student, new StudentResource());
 
     expect($value)->toBe('only');
-})->skip('ISSUE REL-008: MorphOne has no resolveForExport(); export falls back to resolve() and json-encodes the item');
+});
 
 it('is exported as a single value when shown on the index, like HasOne', function () {
     $resource = new class extends Resource {
@@ -231,4 +231,4 @@ it('is exported as a single value when shown on the index, like HasOne', functio
     };
 
     expect($resource->getExportableFields(createNadotaRequest()))->toHaveCount(1);
-})->skip('ISSUE REL-008: ResourceExportable::isFieldExportable() only whitelists BelongsTo, MorphTo and HasOne single-value relations');
+});

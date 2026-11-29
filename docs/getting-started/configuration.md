@@ -83,17 +83,19 @@ Controls CSV/Excel exports. See the [Exports guide](../guides/exports.md).
     'formats'        => ['excel', 'csv'],
     'default_format' => 'excel',
     'sync_limit'     => env('NADOTA_EXPORT_SYNC_LIMIT', 1000),
+    'max_rows'       => env('NADOTA_EXPORT_MAX_ROWS'),
     'chunk_size'     => env('NADOTA_EXPORT_CHUNK_SIZE', 500),
 ],
 ```
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `enabled` | `true` | Global export switch. |
+| `enabled` | `true` | Global export switch: `false` answers 403 on every export and reports `enabled: false`. |
 | `formats` | `['excel', 'csv']` | Available formats. PDF/async are **not** implemented in `1.6.1`. |
 | `default_format` | `excel` | Format used when the request omits one. |
-| `sync_limit` | `1000` | Surfaced in the export config payload; not enforced server-side in `1.6.1` (exports stream synchronously). |
-| `chunk_size` | `500` | Chunk size used when iterating large datasets. |
+| `sync_limit` | `1000` | Default of `getSyncExportLimit()`, surfaced as `syncLimit` in the export config payload; informational, not enforced. |
+| `max_rows` | `null` | Default of `getMaxExportRows()`: an export with more records answers 422. `null` = no cap. |
+| `chunk_size` | `500` | Records loaded per query while streaming an export. |
 
 ## Related
 

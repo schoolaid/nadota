@@ -10,11 +10,13 @@ use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
+use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedItems;
 use SchoolAid\Nadota\Http\Fields\Traits\LimitsInlineRelation;
 
 class HasManyThrough extends Field
 {
     use LimitsInlineRelation;
+    use ExportsRelatedItems;
 
     /**
      * Maximum number of related items to show (when not paginated); null shows all.

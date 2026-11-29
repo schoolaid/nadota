@@ -10,41 +10,37 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 abstract class AbstractExporter implements ExporterInterface
 {
     /**
-     * Chunk size for processing large datasets.
-     */
-    protected int $chunkSize = 500;
-
-    /**
-     * Set chunk size for processing.
-     */
-    public function chunkSize(int $size): static
-    {
-        $this->chunkSize = $size;
-        return $this;
-    }
-
-    /**
-     * Get chunk size.
-     */
-    public function getChunkSize(): int
-    {
-        return $this->chunkSize;
-    }
-
-    /**
      * Create a streamed response for download.
      */
     protected function streamResponse(string $filename, callable $callback): StreamedResponse
     {
-        $fullFilename = $filename . '.' . $this->getExtension();
-
         return new StreamedResponse($callback, 200, [
             'Content-Type' => $this->getContentType(),
-            'Content-Disposition' => "attachment; filename=\"{$fullFilename}\"",
+            'Content-Disposition' => $this->contentDisposition($filename),
             'Cache-Control' => 'no-cache, no-store, must-revalidate',
             'Pragma' => 'no-cache',
             'Expires' => '0',
         ]);
+    }
+
+    /**
+     * The attachment Content-Disposition for the file name (without extension). The name comes
+     * from the query string: it stays one quoted `filename` parameter (quotes and backslashes
+     * escaped, control characters and path separators replaced), and a non-ASCII name adds an
+     * RFC 6266 `filename*` next to an ASCII fallback.
+     */
+    protected function contentDisposition(string $filename): string
+    {
+        $fullFilename = preg_replace('/[\x00-\x1F\x7F\/\\\\]/', '_', $filename) . '.' . $this->getExtension();
+        $fallback = preg_replace('/[^\x20-\x7E]/', '_', $fullFilename);
+
+        $disposition = 'attachment; filename="' . addcslashes($fallback, '"\\') . '"';
+
+        if ($fallback !== $fullFilename) {
+            $disposition .= "; filename*=UTF-8''" . rawurlencode($fullFilename);
+        }
+
+        return $disposition;
     }
 
     /**

@@ -237,4 +237,4 @@ it('exports the related labels joined with the separator', function () {
         ->resolveForExport(createNadotaRequest(), $label, new LabelResource());
 
     expect($value)->toBe('Ana, Beto');
-})->skip('ISSUE REL-008: MorphedByMany has no resolveForExport(); export falls back to resolve() and json-encodes the collection');
+});

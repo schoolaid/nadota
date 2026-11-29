@@ -18,8 +18,8 @@ class BuildQueryPipe
                 $data->resource->getUseSoftDeletes()
         );
 
-        // Get fields filtered for index context
-        $fields = $data->getFields()
+        // Get fields filtered for index context (plus the exported ones on an export)
+        $fields = $data->getQueryFields()
             ->filter(fn($field) => $field->isAppliedInIndexQuery());
 
 

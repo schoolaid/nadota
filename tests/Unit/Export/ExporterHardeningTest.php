@@ -48,13 +48,4 @@ it('keeps a filename containing quotes inside one Content-Disposition filename p
 
     expect($parts)->toHaveCount(2)
         ->and($parts[1][0])->toBe('filename');
-})->with([CsvExporter::class, ExcelExporter::class])
-    ->skip('ISSUE AUD-018: the filename query parameter is interpolated into the header without escaping (use HeaderUtils::makeDisposition)');
-
-it('exposes a chunk size that nothing in the export flow reads', function () {
-    // Documents AUD-014: AbstractExporter::chunkSize() is a public setter with no consumer;
-    // ResourceExportService pages with its own hard-coded $chunkSize = 500.
-    $exporter = (new CsvExporter())->chunkSize(50);
-
-    expect($exporter->getChunkSize())->toBe(50);
-});
+})->with([CsvExporter::class, ExcelExporter::class]);

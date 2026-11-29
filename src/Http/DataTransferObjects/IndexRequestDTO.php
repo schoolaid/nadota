@@ -32,6 +32,14 @@ class IndexRequestDTO
     {
         return $this->resource->fieldsForIndex($this->request);
     }
+    /**
+     * Fields whose columns and relations the query loads (BuildQueryPipe). The index fields;
+     * the export adds the fields it exports.
+     */
+    public function getQueryFields(): Collection
+    {
+        return $this->getFields();
+    }
     public function getFilters(): array
     {
         return $this->resource->filters($this->request);

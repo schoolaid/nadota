@@ -34,10 +34,17 @@ class ResourceExportService implements ResourceExportInterface
 
         $resource = $request->getResource();
 
-        // Validate export is enabled
-        if (!$resource->isExportEnabled()) {
+        // Validate export is enabled (globally with nadota.export.enabled, and on the resource)
+        if (!config('nadota.export.enabled', true) || !$resource->isExportEnabled()) {
             abort(403, 'Export is not enabled for this resource.');
         }
+
+        $request->validate([
+            'format' => ['nullable', 'string'],
+            'columns' => ['nullable', 'array'],
+            'columns.*' => ['string'],
+            'filename' => ['nullable', 'string', 'max:200'],
+        ]);
 
         // Validate format
         $format = $request->input('format', config('nadota.export.default_format', 'excel'));
@@ -70,12 +77,22 @@ class ResourceExportService implements ResourceExportInterface
             ->through($pipes)
             ->thenReturn();
 
+        // Offset paging over a sort that is not unique can repeat or skip rows between chunks
+        // (MySQL/PostgreSQL do not keep ties in a stable order): the key breaks the ties.
+        $processedDto->query->orderBy($processedDto->modelInstance->getQualifiedKeyName());
+
         // Get exporter
         $exporter = $this->getExporter($format);
 
         // Get fields and headers (filtered by selected columns)
         $fields = $dto->getExportableFields();
         $headers = $dto->getHeaders();
+
+        if (empty($fields)) {
+            abort(422, 'None of the requested columns can be exported.');
+        }
+
+        $this->guardRowCount($processedDto);
 
         // Create lazy collection for memory efficiency
         $data = $this->createLazyData($processedDto, $fields);
@@ -98,22 +115,49 @@ class ResourceExportService implements ResourceExportInterface
     }
 
     /**
-     * Chunk size for batch loading — matches AbstractExporter default.
+     * Refuse (422) an export with more records than the resource's getMaxExportRows()
+     * (nadota.export.max_rows; no limit by default). Counted before anything is streamed.
      */
-    protected int $chunkSize = 500;
+    protected function guardRowCount(ExportRequestDTO $dto): void
+    {
+        $maxRows = $dto->resource->getMaxExportRows();
+
+        if ($maxRows === null) {
+            return;
+        }
+
+        $count = (clone $dto->query)->toBase()->getCountForPagination();
+
+        if ($count > $maxRows) {
+            abort(422, "Too many records to export ({$count}); the limit is {$maxRows}. Narrow the search or the filters.");
+        }
+    }
+
+    /**
+     * Records loaded per query (nadota.export.chunk_size, 500 by default).
+     */
+    protected function chunkSize(): int
+    {
+        return max(1, (int) config('nadota.export.chunk_size', 500));
+    }
 
     /**
      * Create lazy collection from query for memory-efficient export.
      *
      * Uses forPage() chunks instead of cursor() so that the eager-load
      * constraints set by BuildQueryPipe (with/withCount) are executed per
-     * batch, eliminating N+1 queries on relation fields.
+     * batch, eliminating N+1 queries on relation fields. To-many fields
+     * (getExportEagerLoads()) are loaded once per chunk too.
      */
     protected function createLazyData(ExportRequestDTO $dto, array $fields): LazyCollection
     {
-        $chunkSize = $this->chunkSize;
+        $chunkSize = $this->chunkSize();
+        $exportEagerLoads = collect($fields)
+            ->filter(fn ($field) => method_exists($field, 'getExportEagerLoads'))
+            ->flatMap(fn ($field) => $field->getExportEagerLoads())
+            ->all();
 
-        return LazyCollection::make(function () use ($dto, $fields, $chunkSize) {
+        return LazyCollection::make(function () use ($dto, $fields, $chunkSize, $exportEagerLoads) {
             $page = 1;
 
             while (true) {
@@ -121,6 +165,10 @@ class ResourceExportService implements ResourceExportInterface
 
                 if ($models->isEmpty()) {
                     break;
+                }
+
+                if (!empty($exportEagerLoads)) {
+                    $models->load($exportEagerLoads);
                 }
 
                 foreach ($models as $model) {

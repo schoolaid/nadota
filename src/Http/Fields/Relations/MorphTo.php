@@ -601,9 +601,11 @@ class MorphTo extends Field
             return null;
         }
 
-        // Get the alias and label
+        // Get the alias and label. The label comes from the target's resource (its displayLabel()),
+        // not from the parent resource the exporter passes in.
         $alias = $this->getMorphAlias($morphType);
-        $label = $this->resolveLabel($relatedModel, $resource);
+        $targetResourceClass = $alias !== null ? ($this->morphResources[$alias] ?? null) : null;
+        $label = $this->resolveLabel($relatedModel, $targetResourceClass ? new $targetResourceClass() : null);
 
         // If we couldn't resolve the alias, use the morph type as fallback
         if ($alias === null) {

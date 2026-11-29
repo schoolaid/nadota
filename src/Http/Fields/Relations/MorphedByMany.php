@@ -11,11 +11,13 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Fields\Traits\ManagesAttachments;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
+use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedItems;
 use SchoolAid\Nadota\Http\Fields\Traits\LimitsInlineRelation;
 
 class MorphedByMany extends Field
 {
     use ManagesAttachments, LimitsInlineRelation;
+    use ExportsRelatedItems;
     /**
      * Maximum number of related items to show (when not paginated); null shows all.
      */
