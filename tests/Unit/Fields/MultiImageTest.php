@@ -255,17 +255,18 @@ it('defaults to five files of 5 MB in jpg, png or webp', function () {
 
 it('never lets the stored list grow beyond maxFiles', function () {
     Storage::fake('fld-multi');
-    $field = MultiImage::make('Images', 'images')->maxFiles(2);
+    $field = MultiImage::make('Images', 'images')->disk('fld-multi')->maxFiles(2);
     $model = new TestModel;
     $model->images = ['p/one.jpg', 'p/two.jpg'];
 
     $uploads = [UploadedFile::fake()->image('three.jpg')];
-    $validator = \Illuminate\Support\Facades\Validator::make(['images' => $uploads], ['images' => $field->getRules()]);
 
-    if ($validator->passes()) {
-        $field->fill(Request::create('/', 'POST', [], [], ['images' => $uploads]), $model);
-    }
+    // max:{maxFiles} only counts this request, so the rules pass; fill() counts the stored photos
+    expect(\Illuminate\Support\Facades\Validator::make(['images' => $uploads], ['images' => $field->getRules()])->passes())->toBeTrue()
+        ->and(fn () => $field->fill(Request::create('/', 'POST', [], [], ['images' => $uploads]), $model))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
 
-    expect(count($model->images))->toBeLessThanOrEqual(2);
-})->skip('ISSUE FLD-016: max:{maxFiles} only counts the files of the current request; fill() appends to the stored list');
+    expect($model->images)->toBe(['p/one.jpg', 'p/two.jpg'])
+        ->and(Storage::disk('fld-multi')->allFiles())->toBe([]);
+});
 

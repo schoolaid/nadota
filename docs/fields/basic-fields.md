@@ -496,7 +496,7 @@ Hidden::make('Token', 'token')->default(fn () => Str::random(40));
 | `downloadRoute(string $route)` | Named route for downloads. |
 | `temporaryUrl(int $minutes = 30)` | Use temporary signed URLs. |
 | `withSigning()` / `withoutSigning()` | Toggle URL signing (default signed). |
-| `storedAsUrl(bool $stored = true)` | Treat the stored value as a full URL. |
+| `storedAsUrl(bool $stored = true)` | Store the disk URL instead of the path (a replaced or cleared file is deleted by the path behind that URL). |
 | `cache(int $minutes = 30, ?string $prefix = null)` | Cache generated URLs. |
 | `cachedTemporaryUrl(int $cacheMinutes = 30, int $urlMinutes = 30)` | Combine caching + temporary URLs. |
 | `store(\Closure $callback)` | Custom store logic: `($request, $model, $attribute, $requestAttribute, $disk, $path)`. |

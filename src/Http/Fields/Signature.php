@@ -189,9 +189,8 @@ class Signature extends Field
     public function jpeg(int $quality = 90): static
     {
         $this->format = 'jpeg';
-        $this->quality = $quality;
 
-        return $this;
+        return $this->quality($quality);
     }
 
     /**
@@ -200,9 +199,8 @@ class Signature extends Field
     public function webp(int $quality = 90): static
     {
         $this->format = 'webp';
-        $this->quality = $quality;
 
-        return $this;
+        return $this->quality($quality);
     }
 
     /**
@@ -427,12 +425,11 @@ class Signature extends Field
             return true;
         }
 
-        // Check if it's a valid base64 string (no path separators, valid base64 chars)
-        if (preg_match('/^[a-zA-Z0-9\/+]+=*$/', $value) && !str_contains($value, '/')) {
-            return true;
-        }
-
-        return false;
+        // Raw base64: only base64 characters ("/" included), padded to a multiple of 4 and
+        // decodable. A stored path has a dot (the extension), which base64 never has.
+        return strlen($value) % 4 === 0
+            && preg_match('/^[A-Za-z0-9+\/]+={0,2}$/', $value) === 1
+            && base64_decode($value, true) !== false;
     }
 
     /**
@@ -468,7 +465,7 @@ class Signature extends Field
         try {
             if ($this->cacheUrl && $model) {
                 return \Cache::remember(
-                    "signature_url_{$model->getKey()}_{$this->getAttribute()}",
+                    "signature_url_{$model->getKey()}_{$this->getAttribute()}_" . md5($path),
                     now()->addMinutes($this->cacheMinutes),
                     fn() => $this->generateFileUrl($disk, $path)
                 );

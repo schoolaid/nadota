@@ -517,10 +517,25 @@ it('can clear the stored file', function () {
     $model = fileModelWithStoredPath('docs/old.pdf');
     $field = File::make('Document', 'name')->disk('fld-files');
 
-    $field->fill(Request::create('/', 'POST', ['name' => '']), $model);
+    // The explicit 'clear' value removes the file ('' keeps it: it is what a form sends when
+    // nothing was picked)
+    $field->fill(Request::create('/', 'POST', ['name' => File::CLEAR_VALUE]), $model);
     $field->commitPendingFiles($model);
 
     expect($model->name)->toBeNull();
     Storage::disk('fld-files')->assertMissing('docs/old.pdf');
-})->skip('ISSUE FLD-028: File::fill() only reacts to uploads, there is no way to remove a stored file through the API');
+});
 
+
+it('deletes a replaced file stored as its url by the path behind the url', function () {
+    Storage::fake('fld-files');
+    Storage::disk('fld-files')->put('docs/old.pdf', 'old');
+    $model = fileModelWithStoredPath(Storage::disk('fld-files')->url('docs/old.pdf'));
+    $field = File::make('Document', 'name')->disk('fld-files')->storedAsUrl();
+
+    $field->fill(Request::create('/', 'POST', ['name' => File::CLEAR_VALUE]), $model);
+    $field->commitPendingFiles($model);
+
+    expect($model->name)->toBeNull();
+    Storage::disk('fld-files')->assertMissing('docs/old.pdf');
+});

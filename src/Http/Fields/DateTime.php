@@ -71,15 +71,25 @@ class DateTime extends Field
             return $value->format($this->getStoreFormat());
         }
 
-        // Try parsing using the configured display format first (e.g. d/m/Y)
-        $dateTime = \DateTime::createFromFormat($this->format, $value);
+        // Try parsing using the configured display format first (e.g. d/m/Y). "!" resets what the
+        // format leaves out (a date-only format stores midnight, not the current time of day).
+        $dateTime = \DateTime::createFromFormat('!' . $this->format, $value);
         if ($dateTime !== false) {
+            // 31/02 parses as 2 March, with a warning: hand the value on untouched instead
+            $errors = \DateTime::getLastErrors();
+            if ($errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+                return $value;
+            }
+
             return $dateTime->format($this->getStoreFormat());
         }
 
-        // Fallback: try to parse the value (handles ISO 8601 format from frontend)
+        // Fallback: try to parse the value (handles ISO 8601 format from frontend). A value with
+        // an offset is converted to the application timezone instead of keeping the offset's
+        // wall-clock time.
         try {
             $dateTime = new \DateTime($value);
+            $dateTime->setTimezone(new \DateTimeZone(date_default_timezone_get()));
             return $dateTime->format($this->getStoreFormat());
         } catch (\Exception $e) {
             // If parsing fails, return the original value and let the database handle/reject it

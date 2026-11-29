@@ -252,4 +252,4 @@ it('refuses an update that would take the photos beyond maxFiles', function () {
         ->assertJsonValidationErrors('photos');
 
     expect(json_decode(mediaColumn($id, 'photos'), true))->toHaveCount(2);
-})->skip('ISSUE FLD-016: maxFiles only limits the files of one request, the stored list grows to 4 with maxFiles(3)');
+});
