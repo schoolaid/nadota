@@ -138,6 +138,16 @@ describe('validation rules', function () {
             ->and(processesFieldsHost()->buildValidationMessages(collect([$field])))->toBe(['courses.required' => 'Pick a course']);
     });
 
+    it('accepts only the declared morph types', function () {
+        $field = MorphTo::make('Notable', 'notable', ['pupil' => StudentResource::class, 'grade' => GradeResource::class]);
+        $keyed = MorphTo::make('Notable', 'notable', ['grade' => GradeResource::class])->rules(['notable_type' => 'required']);
+
+        expect(processesFieldsHost()->buildValidationRules(collect([$field])))
+            ->toBe(['notable_type' => ['nullable', 'in:"pupil","grade","student"']])
+            ->and(processesFieldsHost()->buildValidationRules(collect([$keyed])))
+            ->toBe(['notable_type' => 'required|in:"grade"']);
+    });
+
     it('puts unkeyed MorphTo rules on the id column', function () {
         $field = MorphTo::make('Notable', 'notable')->rules(['required', 'integer']);
 

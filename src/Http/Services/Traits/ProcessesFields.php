@@ -5,6 +5,7 @@ namespace SchoolAid\Nadota\Http\Services\Traits;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
@@ -127,6 +128,22 @@ trait ProcessesFields
         $idAttribute = $field->getMorphIdAttribute();
         // The context rules (creationRules()/updateRules()) apply as for every other field
         $fieldRules = $field->getRulesFor($model !== null);
+
+        // The type must be one of the declared morph types: an unknown one was stored as null or,
+        // through ResourceManager, answered with a 500
+        $typeValues = $field->getMorphTypeValues();
+        if ($typeValues !== []) {
+            $typeRule = (string) Rule::in($typeValues);
+            $declared = $fieldRules[$typeAttribute] ?? null;
+            $declared = $model && $declared !== null ? $this->replaceIdPlaceholder($declared, $model) : $declared;
+
+            $rules[$typeAttribute] = match (true) {
+                is_string($declared) => $declared . '|' . $typeRule,
+                is_array($declared) => [...$declared, $typeRule],
+                default => ['nullable', $typeRule],
+            };
+            unset($fieldRules[$typeAttribute]);
+        }
 
         if (empty($fieldRules)) {
             return;

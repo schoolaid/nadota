@@ -168,6 +168,25 @@ class MorphTo extends Field
      *
      * @return array
      */
+    /**
+     * The type values fill() accepts for the declared morph types: their aliases and the keys of
+     * their resources. Validated on store/update (ProcessesFields::addMorphToRules()).
+     *
+     * @return array<int, string>
+     */
+    public function getMorphTypeValues(): array
+    {
+        $values = array_keys($this->morphModels);
+
+        foreach ($this->morphResources as $resourceClass) {
+            if (is_string($resourceClass) && method_exists($resourceClass, 'getKey')) {
+                $values[] = $resourceClass::getKey();
+            }
+        }
+
+        return array_values(array_unique($values));
+    }
+
     public function getMorphResources(): array
     {
         return $this->morphResources;
@@ -545,8 +564,9 @@ class MorphTo extends Field
             }
         }
 
-        // If still not found, try ResourceManager as fallback
-        $resourceClass = ResourceManager::getResourceByKey($typeValue);
+        // If still not found, try ResourceManager as fallback (looked up without
+        // getResourceByKey(), whose abort(404) turned an unknown type into a 500)
+        $resourceClass = ResourceManager::getResources()[$typeValue]['class'] ?? null;
         if ($resourceClass) {
             $resource = new $resourceClass();
             $model->{$this->morphTypeAttribute} = $resource->model;
