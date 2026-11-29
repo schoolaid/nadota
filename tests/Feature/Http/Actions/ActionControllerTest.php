@@ -63,7 +63,7 @@ describe('index', function () {
         expect(actionControllerKeys($response))->toBe($keys);
     })->with([
         'index' => ['index', ['activate-students', 'send-guardian-email', 'reply-with-response-type']],
-        'detail' => ['detail', ['activate-students', 'archive-students', 'send-guardian-email', 'reply-with-response-type', 'set-student-active']],
+        'detail' => ['detail', ['activate-students', 'archive-students', 'send-guardian-email', 'reply-with-response-type', 'set-student-active', 'fail-with-exception']],
     ]);
 
     it('answers 404 for an unknown resource', function () {
@@ -295,6 +295,19 @@ describe('execute', function () {
     })->with([
         'debug off' => [false, ActionController::FAILURE_MESSAGE],
         'debug on' => [true, SendGuardianEmail::FAILURE],
+    ]);
+
+    it('keeps the status of the validation, HTTP and not-found exceptions handle() throws', function (string $fail, int $status) {
+        $response = $this->postJson($this->apiUrl('student-actions', 'actions/fail-with-exception'), ['fail' => $fail])
+            ->assertStatus($status);
+
+        if ($status === 422) {
+            $response->assertJsonValidationErrors('subject');
+        }
+    })->with([
+        'ValidationException' => ['validation', 422],
+        'abort(403)' => ['forbidden', 403],
+        'ModelNotFoundException' => ['not-found', 404],
     ]);
 
     it('answers 422, not 500, when resources is not a list', function () {
