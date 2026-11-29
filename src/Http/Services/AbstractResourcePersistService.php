@@ -65,6 +65,8 @@ abstract class AbstractResourcePersistService
             ], 422);
         }
 
+        $this->dropExcludedInputs($rules, $validator->validated(), $request);
+
         $attributes = $this->collectFieldAttributes($fields);
 
         $validatedData = $validator->safe()->only($attributes);
@@ -109,6 +111,28 @@ abstract class AbstractResourcePersistService
         $this->commitPendingFiles($fields, $model);
 
         return $this->successResponse($model, $request, $resource);
+    }
+
+    /**
+     * Fields fill themselves from the request, so an attribute the validator excluded
+     * (`exclude_if`, `exclude_unless`, `exclude_with`, `exclude`...) is taken out of the request:
+     * it has rules and was sent, but it is not in the validated data. Otherwise it would be stored,
+     * without the rules that came after the exclusion.
+     *
+     * @param array<string, mixed> $rules
+     * @param array<string, mixed> $validated
+     */
+    protected function dropExcludedInputs(array $rules, array $validated, NadotaRequest $request): void
+    {
+        foreach (array_keys($rules) as $attribute) {
+            if (!is_string($attribute) || $attribute === '' || str_contains($attribute, '.')) {
+                continue;
+            }
+
+            if ($request->exists($attribute) && !array_key_exists($attribute, $validated)) {
+                $request->offsetUnset($attribute);
+            }
+        }
     }
 
     /**
