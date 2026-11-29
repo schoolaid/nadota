@@ -123,7 +123,7 @@ it('records nothing in action_events while action_events.enabled is false', func
     app(ActionExecutionService::class)->execute(audExecutionRequest(), audRecordingAction(), [$ana->id]);
 
     expect(ActionEvent::count())->toBe(0);
-})->skip('ISSUE AUD-024: ActionExecutionService calls ActionEventService::logAction() directly and never checks action_events.enabled');
+});
 
 it('loads the selected models through their own primary key', function () {
     Schema::create('aud_tokens', function (Blueprint $table) {

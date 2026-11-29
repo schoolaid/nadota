@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\DataTransferObjects;
 
+use Illuminate\Support\Collection;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Resource;
 
@@ -51,6 +52,25 @@ class ExportRequestDTO extends IndexRequestDTO
         }
 
         return $fields->all();
+    }
+
+    /**
+     * The index fields plus the exported ones, so a field exported although hidden from the
+     * index (exportable()) gets its column selected and its relation loaded. Search, filters
+     * and sorting keep using the index fields (getFields()).
+     */
+    public function getQueryFields(): Collection
+    {
+        $fields = $this->getFields();
+        $keys = $fields->map(fn ($field) => $field->key())->all();
+
+        foreach ($this->getExportableFields() as $field) {
+            if (!in_array($field->key(), $keys, true)) {
+                $fields->push($field);
+            }
+        }
+
+        return $fields;
     }
 
     /**

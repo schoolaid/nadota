@@ -9,9 +9,12 @@ use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
+use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedLabel;
 
 class MorphOne extends Field
 {
+    use ExportsRelatedLabel;
+
     /**
      * Custom fields to select from the related model.
      */

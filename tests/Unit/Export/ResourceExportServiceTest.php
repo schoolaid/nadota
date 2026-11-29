@@ -124,7 +124,7 @@ it('refuses every export while export.enabled is false', function () {
     config()->set('nadota.export.enabled', false);
 
     expect(audExportStatus(fn () => app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv']))))->toBe(403);
-})->skip('ISSUE AUD-014: the global export.enabled switch is never read');
+});
 
 it('reads the sync limit and the chunk size from the export config', function () {
     config()->set('nadota.export.sync_limit', 5);
@@ -136,14 +136,14 @@ it('reads the sync limit and the chunk size from the export config', function ()
 
     expect((new AuditExportStudentResource())->getSyncExportLimit())->toBe(5)
         ->and($selects)->toBeGreaterThanOrEqual(2); // one page per record with chunk_size = 1
-})->skip('ISSUE AUD-014: syncExportLimit is hard-coded to 1000 and the service chunk size to 500; export.sync_limit/chunk_size are never read');
+});
 
 it('exports the value of a field hidden from index but marked exportable()', function () {
     $rows = audExportCsv(app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv', 'sortField' => 'name', 'sortDirection' => 'asc'])));
 
     expect($rows[0][2])->toBe('Website')
         ->and($rows[1][2])->toBe('https://ana.dev');
-})->skip('ISSUE AUD-015: BuildQueryPipe selects only the index fields columns, so the exportable website column is exported empty');
+});
 
 it('exports the columns the index shows to the current user through request-aware callbacks', function () {
     $request = audExportRequest(['format' => 'csv'], AuditExportStudentResource::AUDITOR_ID);
@@ -153,4 +153,96 @@ it('exports the columns the index shows to the current user through request-awar
 
     expect($indexKeys)->toContain('email')
         ->and($exportHeader)->toContain('Email');
+});
+
+/** AuditExportStudentResource plus exportable to-many relations (AUD-020). */
+function audExportRelationsRequest(array $query = []): NadotaRequest
+{
+    $request = audExportRequest($query);
+    $request->setResource(new class extends AuditExportStudentResource {
+        public function fields(NadotaRequest $request): array
+        {
+            return [
+                \SchoolAid\Nadota\Http\Fields\Input::make('Name', 'name')->sortable(),
+                \SchoolAid\Nadota\Http\Fields\Relations\BelongsToMany::make('Courses', 'courses', \SchoolAid\Nadota\Tests\Fixtures\Resources\CourseResource::class)
+                    ->exportable(),
+                \SchoolAid\Nadota\Http\Fields\Relations\MorphMany::make('Notes', 'notes', \SchoolAid\Nadota\Tests\Fixtures\Resources\NoteResource::class)
+                    ->exportable()->exportUsing('body')->exportLimit(2),
+            ];
+        }
+    });
+
+    return $request;
+}
+
+it('loads to-many exportable relations once per chunk, not once per row', function () {
+    $math = \SchoolAid\Nadota\Tests\Fixtures\Models\Course::create(['name' => 'Math']);
+    $zero = \SchoolAid\Nadota\Tests\Fixtures\Models\Course::create(['name' => '0']);
+    foreach (Student::all() as $student) {
+        $student->courses()->attach([$zero->id, $math->id]);
+        foreach (['first', 'second', 'third'] as $body) {
+            \SchoolAid\Nadota\Tests\Fixtures\Models\Note::create(['body' => $body, 'notable_type' => Student::class, 'notable_id' => $student->id]);
+        }
+    }
+    Student::create(['name' => 'Cleo']);
+
+    DB::enableQueryLog();
+    $rows = audExportCsv(app(ResourceExportService::class)->handle(audExportRelationsRequest(['format' => 'csv', 'sortField' => 'name', 'sortDirection' => 'asc'])));
+    $queries = collect(DB::getQueryLog())->pluck('query');
+
+    expect($rows)->toBe([
+        ['Name', 'Courses', 'Notes'],
+        ['Ana', 'Math, 0', 'first, second'], // related key order; "0" is a label too; exportLimit per parent
+        ['Bob', 'Math, 0', 'first, second'],
+        ['Cleo', '', ''],
+    ])
+        ->and($queries->filter(fn ($sql) => str_contains($sql, 'from "fx_courses"'))->count())->toBe(1)
+        ->and($queries->filter(fn ($sql) => str_contains($sql, 'from "fx_notes"'))->count())->toBe(1);
+});
+
+it('breaks sort ties by the primary key so offset chunks neither repeat nor skip rows', function () {
+    config()->set('nadota.export.chunk_size', 1);
+    Student::create(['name' => 'Cleo', 'status' => 'draft']);
+
+    $request = audExportRequest(['format' => 'csv', 'sortField' => 'status', 'sortDirection' => 'asc']);
+    $request->setResource(new class extends AuditExportStudentResource {
+        public function fields(NadotaRequest $request): array
+        {
+            return [
+                \SchoolAid\Nadota\Http\Fields\Input::make('Name', 'name'),
+                \SchoolAid\Nadota\Http\Fields\Input::make('Status', 'status')->sortable(),
+            ];
+        }
+    });
+
+    DB::enableQueryLog();
+    $rows = audExportCsv(app(ResourceExportService::class)->handle($request));
+    $pageQuery = collect(DB::getQueryLog())->pluck('query')->first(fn ($sql) => str_contains($sql, 'limit 1 offset 1'));
+
+    expect(array_column(array_slice($rows, 1), 0))->toBe(['Bob', 'Cleo', 'Ana'])
+        ->and($pageQuery)->toContain('order by "status" asc, "fx_students"."id" asc');
+});
+
+it('refuses an export with more records than export.max_rows, before streaming anything', function () {
+    config()->set('nadota.export.max_rows', 1);
+
+    expect(audExportStatus(fn () => app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv']))))->toBe(422)
+        ->and((new AuditExportStudentResource())->getExportConfig(audExportRequest())['maxRows'])->toBe(1);
+
+    config()->set('nadota.export.max_rows', 2);
+
+    expect(audExportCsv(app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv']))))->toHaveCount(3);
+});
+
+it('lets a resource set its own export row cap', function () {
+    $request = audExportRequest(['format' => 'csv']);
+    $request->setResource(new class extends AuditExportStudentResource {
+        protected ?int $maxExportRows = 1;
+    });
+
+    expect(audExportStatus(fn () => app(ResourceExportService::class)->handle($request)))->toBe(422);
+});
+
+it('answers 422 when none of the requested columns can be exported', function () {
+    expect(audExportStatus(fn () => app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv', 'columns' => ['nope']]))))->toBe(422);
 });

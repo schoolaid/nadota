@@ -280,4 +280,4 @@ it('exports the far related labels joined with the separator', function () {
 
     expect($value)->toBeString()
         ->and(explode(', ', $value))->toEqualCanonicalizing(['Ana', 'Beto']);
-})->skip('ISSUE REL-008: HasManyThrough has no resolveForExport(); export falls back to resolve() and json-encodes the collection');
+});

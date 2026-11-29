@@ -7,7 +7,7 @@ use SchoolAid\Nadota\Http\Actions\Action;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 /**
- * Key: "reply-with-response-types". Standalone action that answers with the
+ * Key: "reply-with-response-type". Standalone action that answers with the
  * ActionResponse named in the request's "reply" input (message, danger,
  * redirect, download, openInNewTab, data), so every response type can be
  * checked over HTTP with one fixture. The message carries the selected count.

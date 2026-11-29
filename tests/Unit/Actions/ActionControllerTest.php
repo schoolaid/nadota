@@ -159,7 +159,7 @@ it('validates the action field rules before handle() runs', function () {
 
     expect($status)->toBe(422)
         ->and(SendReminder::$received)->toBe([]);
-})->skip("ISSUE AUD-021: nothing validates the action fields' rules(); handle() runs with the invalid input and the call answers 200");
+});
 
 it('lets a ValidationException thrown by handle() surface as a 422', function () {
     $student = Student::create(['name' => 'Ana']);
@@ -172,7 +172,7 @@ it('lets a ValidationException thrown by handle() surface as a 422', function ()
     $request = audActionRequest([$action], ['resources' => [$student->id]]);
 
     expect(audActionStatus(fn () => audActionController($request)->execute($request, 'student', $action::getKey())))->toBe(422);
-})->skip('ISSUE AUD-022: ActionController catches every \Exception and answers 500 with the raw message');
+});
 
 it('lets an HTTP exception thrown by handle() keep its status code', function () {
     $student = Student::create(['name' => 'Ana']);
@@ -185,4 +185,4 @@ it('lets an HTTP exception thrown by handle() keep its status code', function ()
     $request = audActionRequest([$action], ['resources' => [$student->id]]);
 
     expect(audActionStatus(fn () => audActionController($request)->execute($request, 'student', $action::getKey())))->toBe(403);
-})->skip('ISSUE AUD-022: abort(403) inside handle() is caught as \Exception and answered as 500');
+});

@@ -225,11 +225,15 @@ return [
         // Default export format
         'default_format' => 'excel',
 
-        // Maximum records for synchronous export
-        // Above this threshold, export should be processed async (future feature)
+        // Records above which the frontend may warn that the export is large
+        // (reported as `syncLimit` by /export/config; not enforced)
         'sync_limit' => env('NADOTA_EXPORT_SYNC_LIMIT', 1000),
 
-        // Chunk size for processing large datasets
+        // Hard cap: an export with more records answers 422 (null = no cap).
+        // XLSX files are built in memory, so a cap protects the worker on large tables.
+        'max_rows' => env('NADOTA_EXPORT_MAX_ROWS'),
+
+        // Records loaded per query while streaming the export
         'chunk_size' => env('NADOTA_EXPORT_CHUNK_SIZE', 500),
     ],
 

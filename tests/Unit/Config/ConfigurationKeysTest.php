@@ -136,7 +136,7 @@ it('declares the boolean filter labels that BooleanFilter reads dynamically', fu
 
 it('reads the export.enabled, export.sync_limit and export.chunk_size keys it declares', function () {
     expect(array_intersect(audUnreadDeclaredKeys(), ['export.enabled', 'export.sync_limit', 'export.chunk_size']))->toBe([]);
-})->skip('ISSUE AUD-014: the three export keys are declared and documented but nothing reads them');
+});
 
 it('reads the path and namespace keys, or stops declaring them', function () {
     expect(array_intersect(audUnreadDeclaredKeys(), ['path', 'namespace', 'key_resources_cache']))->toBe([]);

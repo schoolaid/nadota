@@ -355,4 +355,4 @@ it('exports the label from the target resource, not the parent resource', functi
     };
 
     expect(morphToNotable()->resolveForExport(createNadotaRequest(), $note, $parentResource))->toBe('[Student] Ana');
-})->skip('ISSUE REL-007: MorphTo::resolveForExport() passes the parent resource to resolveLabel()');
+});

@@ -61,7 +61,7 @@ it('does not let a user without an ActionEvent policy update an audit event', fu
 it('searches the audit log by the columns it declares in $search', function () {
     expect((new ActionEventResource())->isSearchable())->toBeTrue()
         ->and((new ActionEventResource())->getSearchableAttributes())->toContain('name', 'batch_id');
-})->skip('ISSUE AUD-029: ActionEventResource declares static $search (and $softDelete, $with), which the base Resource never reads');
+});
 
 it('lists the audit log when the app policy allows it, but never lets it be written', function () {
     Gate::policy(ActionEvent::class, ActionEventResourceAllowAllPolicy::class);

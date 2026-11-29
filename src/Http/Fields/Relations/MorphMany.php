@@ -14,12 +14,14 @@ use SchoolAid\Nadota\Http\Fields\Traits\AttachesOwnedChildren;
 use SchoolAid\Nadota\Http\Fields\Traits\ManagesAttachments;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
+use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedItems;
 use SchoolAid\Nadota\Http\Fields\Traits\LimitsInlineRelation;
 
 class MorphMany extends Field
 {
     use ManagesAttachments, LimitsInlineRelation;
     use AttachesOwnedChildren;
+    use ExportsRelatedItems;
 
     /**
      * Maximum number of related items to show (when not paginated); null shows all.
@@ -30,6 +32,12 @@ class MorphMany extends Field
      * Whether to show as paginated list.
      */
     protected bool $paginated = false;
+
+    /**
+     * Whether the detail view may create related items inline (createContext). Off by default,
+     * like HasMany; the related resource's `create` ability is also required.
+     */
+    protected bool $canCreate = false;
 
     /**
      * Order by field for the relation.
@@ -126,6 +134,33 @@ class MorphMany extends Field
     }
 
     /**
+     * Enable or disable creation of new related items from the parent's detail view.
+     */
+    public function canCreate(bool $canCreate = true): static
+    {
+        $this->canCreate = $canCreate;
+        return $this;
+    }
+
+    /**
+     * Whether the current user can create related items: the canCreate() flag and the related
+     * resource's `create` ability (same rule as HasMany).
+     */
+    protected function resolveCanCreate(Request $request): bool
+    {
+        if (!$this->canCreate) {
+            return false;
+        }
+
+        $relatedResourceClass = $this->getResource();
+        if (!$relatedResourceClass || !is_subclass_of($relatedResourceClass, ResourceInterface::class) || !$request instanceof NadotaRequest) {
+            return true;
+        }
+
+        return (new $relatedResourceClass)->authorizedTo($request, 'create');
+    }
+
+    /**
      * Set custom fields to display for the relation.
      *
      * @param array $fields Array of Field instances
@@ -194,66 +229,6 @@ class MorphMany extends Field
 
         // Otherwise, return raw data with basic formatting
         return $this->formatBasic($relatedItems);
-    }
-
-    /**
-     * Resolve the field value for export.
-     * Flattens the relation to a comma-separated string.
-     *
-     * @param Request $request
-     * @param Model $model
-     * @param ResourceInterface|null $resource
-     * @return mixed
-     */
-    public function resolveForExport(Request $request, Model $model, ?ResourceInterface $resource): mixed
-    {
-        $relationName = $this->getRelation();
-
-        if (!method_exists($model, $relationName)) {
-            return '';
-        }
-
-        // Get related items (query fresh to avoid pagination issues)
-        $query = $model->{$relationName}();
-
-        // Apply limit if set
-        if ($this->exportLimit !== null) {
-            $query->limit($this->exportLimit);
-        }
-
-        $items = $query->get();
-
-        if ($items->isEmpty()) {
-            return '';
-        }
-
-        // Determine which attribute to use
-        $attribute = $this->exportAttribute ?? $this->displayAttribute ?? $this->guessDisplayAttribute($items->first());
-
-        // Extract values and join
-        return $items
-            ->map(fn($item) => $item->{$attribute} ?? $item->getKey())
-            ->filter()
-            ->implode($this->exportSeparator);
-    }
-
-    /**
-     * Guess the best display attribute for export.
-     *
-     * @param Model $item
-     * @return string
-     */
-    protected function guessDisplayAttribute(Model $item): string
-    {
-        $commonAttributes = ['name', 'title', 'label', 'display_name', 'full_name', 'email'];
-
-        foreach ($commonAttributes as $attr) {
-            if (isset($item->{$attr})) {
-                return $attr;
-            }
-        }
-
-        return $item->getKeyName();
     }
 
     /**
@@ -461,6 +436,7 @@ class MorphMany extends Field
     {
         $props = parent::getProps($request, $model, $resource);
 
+        $canCreate = $this->resolveCanCreate($request);
         $canAttach = $this->resolveCanAttach($request, $resource, $model);
         $canDetach = $this->resolveCanDetach($request, $resource, $model);
 
@@ -472,6 +448,7 @@ class MorphMany extends Field
             'relationType' => 'morphMany',
             'resource' => $this->getResource() ? $this->getResource()::getKey() : null,
             'isPolymorphic' => true,
+            'canCreate' => $canCreate,
             'canAttach' => $canAttach,
             'canDetach' => $canDetach,
         ]);
@@ -516,7 +493,7 @@ class MorphMany extends Field
 
                 // Add createContext for frontend to handle polymorphic relation creation
                 $relatedResourceClass = $this->getResource();
-                if ($relatedResourceClass) {
+                if ($relatedResourceClass && $canCreate) {
                     $relatedResourceKey = $relatedResourceClass::getKey();
                     $morphKeys = $this->resolveMorphKeysFromModel($resource->model);
                     $morphType = $morphKeys['type'] ?? null;

@@ -115,8 +115,8 @@ The response `meta` includes `relation_type`, `has_pivot`, available `filters` a
 
 | Method | Path | Route name | Purpose |
 |--------|------|-----------|---------|
-| GET | `/{resourceKey}/resource/actions` | `resource.actions` | List actions. Query `context` = `index` (default) or `detail`. |
-| GET | `/{resourceKey}/resource/actions/{actionKey}/fields` | `resource.actions.fields` | Fields of a specific action. `404` if the action is not found. |
+| GET | `/{resourceKey}/resource/actions` | `resource.actions` | List actions. Query `context` = `index` (default) or `detail`; optional `resources[]` = the records the actions will run on. |
+| GET | `/{resourceKey}/resource/actions/{actionKey}/fields` | `resource.actions.fields` | Fields of a specific action, optionally for `resources[]`. `404` if the action is not found. |
 | POST | `/{resourceKey}/resource/actions/{actionKey}` | `resource.actions.execute` | Execute an action. |
 
 ### Execute request body
@@ -129,7 +129,7 @@ The response `meta` includes `relation_type`, `has_pivot`, available `filters` a
 }
 ```
 
-`resources` is the list of selected record IDs plus any action field values. A `resources` that is not a list is a `422` validation error; if it is empty and the action is not standalone, the response is `422` (`No resources selected.`). The execute response shape (message/danger/redirect/download/openInNewTab) is documented in [responses.md](./responses.md#action-execution) and the [actions guide](../guides/actions.md).
+`resources` is the list of selected record IDs plus any action field values. If `resources` is empty and the action is not standalone, the response is `422` (`No resources selected.`); a `resources` value that is not a list of ids, or field values that fail the action fields' rules, answer `422` with `errors`. With `resources[]` the two GET routes load those records (through `getQuery()`, requiring `view`; `404` for an id that does not resolve) and hand them to the action's `fields()`: see [Fields that depend on the record](../guides/actions.md#fields-that-depend-on-the-record). The execute response shape (message/danger/redirect/download/openInNewTab) is documented in [responses.md](./responses.md#action-execution) and the [actions guide](../guides/actions.md).
 
 ## Action events
 
@@ -212,7 +212,7 @@ For select / relation fields. The `{fieldName}` is the field name.
 | GET | `/{resourceKey}/resource/field/{fieldName}/options/paginated` | `resource.field.options.paginated` | Paginated options. |
 | GET | `/{resourceKey}/resource/field/{fieldName}/morph-options/{morphType}` | `resource.field.morph.options` | Options for a specific morph type of a morph field. |
 | GET | `/{resourceKey}/resource/options` | `resource.options` | Records of the resource itself as options (uses `displayLabel`). |
-| GET | `/options` | `global.options` (public) | All registered resources with their filter keys/labels. No resource key. |
+| GET | `/options` | `global.options` (public) | The resources that opt in with `$availableInGlobalOptions = true`, with their filter keys/labels. No resource key. |
 
 ### Options query parameters
 
@@ -225,9 +225,11 @@ For select / relation fields. The `{fieldName}` is the field name.
 | `orderDirection` | string | `asc` | `asc` or `desc`; any other value is read as `asc`. |
 | `filters` | object | — | Additional filters (used for dependent/morph options). |
 | `scope` | object | — | Values for the field's declared `scopedBy()` scopes, keyed by observed field name (`scope[owner]=5`). See [Lookup Fields and Scoped Options](../fields/lookup.md). |
-| `page` / `per_page` | int | 1 / 15 (max 100) | For the paginated endpoint. |
+| `page` / `per_page` | int | 1 / 15 (max 100) | For the paginated endpoint (`perPage` is not read). |
 
 Authorization for field/resource options checks `viewAny`, falling back to `viewOptions`. An unknown `{fieldName}` answers `404` with `{"success": false, "message": "Field not found"}`.
+
+`/options` is registered in `routes/public.php` with the `api` middleware only, **not** `nadota.middlewares`: a guest can call it even when every other route requires authentication. It never returns records or filter option values, but it does publish each opted-in resource's key and its filter keys and labels, and it builds those resources' `fields()` / `filters()` without a user. A resource that opts in must therefore tolerate `$request->user() === null` in both methods (use `?->`), or it turns the public endpoint into a 500.
 
 ## Export
 

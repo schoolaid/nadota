@@ -153,7 +153,7 @@ it('offers no attach or detach until the field opts in with attachable()', funct
 it('serializes inline configuration, urls and a polymorphic createContext', function () {
     $student = Student::create(['name' => 'Ana']);
 
-    $props = MorphMany::make('Notes', 'notes', NoteResource::class)->attachable()->limit(5)->orderBy('created_at')
+    $props = MorphMany::make('Notes', 'notes', NoteResource::class)->attachable()->canCreate()->limit(5)->orderBy('created_at')
         ->toArray(createNadotaRequest(), $student, new StudentResource())['props'];
 
     expect($props)->toMatchArray([
@@ -198,11 +198,21 @@ it('only has the options url without a parent model', function () {
 it('adds the pagination url when paginated', function () {
     $grade = Grade::create(['name' => 'G']);
 
-    $props = MorphMany::make('Notes', 'notes', NoteResource::class)->paginated()
+    $props = MorphMany::make('Notes', 'notes', NoteResource::class)->paginated()->canCreate()
         ->toArray(createNadotaRequest(), $grade, new GradeResource())['props'];
 
     expect($props['paginationUrl'])->toBe("/nadota-api/grade/resource/{$grade->id}/relation/notes")
         ->and($props['createContext']['morphClass'])->toBe(Grade::class);
+});
+
+it('offers no createContext unless canCreate() is set, like HasMany', function () {
+    $student = Student::create(['name' => 'Ana']);
+
+    $props = MorphMany::make('Notes', 'notes', NoteResource::class)
+        ->toArray(createNadotaRequest(), $student, new StudentResource())['props'];
+
+    expect($props['canCreate'])->toBeFalse()
+        ->and($props)->not->toHaveKey('createContext');
 });
 
 it('drops attach urls when attachable(false), like HasMany does', function () {
@@ -213,14 +223,14 @@ it('drops attach urls when attachable(false), like HasMany does', function () {
 
     expect(array_keys($props['urls']))->toBe(['options'])
         ->and($props)->toHaveKeys(['canAttach', 'canDetach', 'canCreate']);
-})->skip('ISSUE REL-012: MorphMany always emits attachable/attach/detach urls and has no canAttach/canDetach/canCreate props');
+});
 
 it('prefills the morph alias when a morph map is registered', function () {
     Relation::morphMap(['student' => Student::class, 'grade' => Grade::class]);
 
     try {
         $student = Student::create(['name' => 'Ana']);
-        $props = MorphMany::make('Notes', 'notes', NoteResource::class)
+        $props = MorphMany::make('Notes', 'notes', NoteResource::class)->canCreate()
             ->toArray(createNadotaRequest(), $student, new StudentResource())['props'];
 
         expect($props['createContext']['prefill']['notable_type'])->toBe('student');

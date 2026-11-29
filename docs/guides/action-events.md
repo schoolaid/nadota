@@ -72,7 +72,7 @@ Tracking is controlled in `config/nadota.php` under `action_events` (and the `NA
 
 Notes:
 
-- Setting `enabled` (or `NADOTA_TRACK_ACTIONS`) to `false` disables all panel tracking — every `track*` call in `TracksActionEvents` short-circuits.
+- Setting `enabled` (or `NADOTA_TRACK_ACTIONS`) to `false` disables all panel tracking — every `track*` call in `TracksActionEvents` short-circuits, and custom action runs (`action:<key>`) are not logged either.
 - Any matching `exclude_fields` substring in a key replaces the value with `***REDACTED***` before persisting.
 - When `queue` is `true`, persistence is dispatched to the `LogActionEvent` job on `queue_name`; the immediate return value is a non-persisted `ActionEvent` with `status = running`.
 

@@ -346,7 +346,7 @@ Errors: field not found `404`; not a multi-record relation `422`; relation metho
 { "type": "openInNewTab", "url": "https://example.com/report", "openInNewTab": true }
 ```
 
-Unhandled exceptions during execution return `500` with `{ "type": "danger", "message": "..." }`. See the [actions guide](../guides/actions.md).
+Field values that fail the action fields' rules answer `422` with `errors` before anything runs. A `ValidationException` or HTTP exception thrown by `handle()` keeps its status (422, 403, …). Any other exception is logged and answered `500` with `{ "type": "danger", "message": "The action could not be completed." }`; the exception message is sent instead only when `app.debug` is on. See the [actions guide](../guides/actions.md).
 
 ## Action events
 
@@ -415,11 +415,11 @@ Resource options (`/options`):
 {
   "success": true,
   "options": [ { "value": 1, "label": "User 1" } ],
-  "meta": { "total": 2, "search": "", "keys": ["name"], "limit": 15 }
+  "meta": { "total": 2, "search": "", "keys": [1, 2], "limit": 15 }
 }
 ```
 
-On error these endpoints return `success: false` with a `message` and empty `options`/`data`. An unknown field is a `404` (body `{"success": false, "message": "Field not found", ...}`), like the attachment endpoints; the other `success: false` cases (a field without options or related resource) answer `200`. `meta.limit` is the limit actually applied (an integer, at most 100).
+`meta.keys` echoes the record keys the request asked for (`keys[]`), not attribute names. On error these endpoints return `success: false` with a `message` and empty `options`/`data`. An unknown field is a `404` (body `{"success": false, "message": "Field not found", ...}`), like the attachment endpoints; the other `success: false` cases (a field without options or related resource) answer `200`. `meta.limit` is the limit actually applied (an integer, at most 100).
 
 ## Attachments
 
@@ -429,7 +429,7 @@ Attachable (`GET /{id}/attachable/{field}`):
 {
   "success": true,
   "data": [ { "id": 1, "label": "Option 1" } ],
-  "meta": { "current_page": 1, "last_page": 1, "per_page": 15, "total": 2, "attached_count": 0 }
+  "meta": { "current_page": 1, "last_page": 1, "per_page": 25, "total": 2, "attached_count": 0 }
 }
 ```
 
@@ -495,7 +495,7 @@ Rows come from `getQuery()` + `queryIndex()`, like the index. `fields` accepts t
 | 403 | `{ "message": "This action is unauthorized." }` | Policy denial. Attachment/options endpoints may return `{ "success": false, "message": "Unauthorized" }` or abort with `403`. |
 | 404 | `{ "message": "..." }` | Record not found (`findOrFail`). Action/field lookups return `{ "message": "Action not found." }` or `{ "error": "Field not found", "field": "..." }`. |
 | 422 | `{ "message": "Validation failed", "errors": { "email": ["..."] } }` | Validation failure on store/update. Also used for invalid export format, no resources selected for an action, and unsupported attachment operations. |
-| 500 | `{ "message": "Failed to ..." }` (+ `"error": "..."` only with `app.debug`) | Transaction failure in a CRUD operation. Action execution returns `{ "type": "danger", "message": "..." }`. |
+| 500 | `{ "message": "Failed to ..." }` (+ `"error": "..."` only with `app.debug`) | Transaction failure in a CRUD operation. Action execution returns `{ "type": "danger", "message": "The action could not be completed." }` (the exception message only with `app.debug`). |
 
 ## HTTP status codes
 

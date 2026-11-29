@@ -11,11 +11,15 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Fields\Traits\ManagesAttachments;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
+use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedItems;
 use SchoolAid\Nadota\Http\Fields\Traits\LimitsInlineRelation;
+use SchoolAid\Nadota\Http\Fields\Traits\ResolvesPivotAttachmentAbilities;
 
 class MorphedByMany extends Field
 {
     use ManagesAttachments, LimitsInlineRelation;
+    use ResolvesPivotAttachmentAbilities;
+    use ExportsRelatedItems;
     /**
      * Maximum number of related items to show (when not paginated); null shows all.
      */
@@ -423,9 +427,6 @@ class MorphedByMany extends Field
             if ($model) {
                 $modelId = $model->getKey();
                 $props['urls']['options'] = "/{$apiPrefix}/{$resourceKey}/resource/field/{$fieldKey}/options?resourceId={$modelId}";
-                $props['urls']['attach'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/attach/{$fieldKey}";
-                $props['urls']['detach'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/detach/{$fieldKey}";
-                $props['urls']['sync'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/sync/{$fieldKey}";
 
                 // Add pagination URL if paginated
                 if ($this->paginated) {
@@ -433,6 +434,9 @@ class MorphedByMany extends Field
                 }
             }
         }
+
+        // attach/detach/sync only when attachable() and the policy allow them (like BelongsToMany)
+        $props = $this->applyPivotAttachmentProps($props, $request, $model, $resource);
 
         return $props;
     }

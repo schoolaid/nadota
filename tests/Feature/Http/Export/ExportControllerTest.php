@@ -1,5 +1,6 @@
 <?php
 
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -111,7 +112,7 @@ describe('config', function () {
         config(['nadota.export.sync_limit' => 250]);
 
         $this->getJson($this->apiUrl('student', 'export/config'))->assertJsonPath('data.syncLimit', 250);
-    })->skip('ISSUE OPS-019: nadota.export.sync_limit (and enabled, chunk_size) are never read; the resource hard-codes 1000');
+    });
 });
 
 describe('csv', function () {
@@ -168,8 +169,19 @@ describe('csv', function () {
     it('keeps a quote in the requested filename from breaking the Content-Disposition header', function () {
         $response = $this->get($this->apiUrl('student', 'export?format=csv&filename=' . urlencode('a"; filename*=UTF-8\'\'evil.html')))->assertOk();
 
-        expect($response->headers->get('Content-Disposition'))->not->toContain('filename*=');
-    })->skip('ISSUE OPS-020: the filename query value is pasted unescaped into Content-Disposition');
+        $parts = HeaderUtils::split($response->headers->get('Content-Disposition'), ';=');
+
+        // One filename parameter holding the whole requested name: no second (filename*) parameter
+        expect($parts)->toHaveCount(2)
+            ->and($parts[1])->toBe(['filename', 'a"; filename*=UTF-8\'\'evil.html.csv']);
+    });
+
+    it('adds an RFC 6266 filename* for a non-ASCII filename, with an ASCII fallback', function () {
+        $response = $this->get($this->apiUrl('student', 'export?format=csv&filename=' . urlencode('alumnos-año')))->assertOk();
+
+        expect($response->headers->get('Content-Disposition'))
+            ->toBe("attachment; filename=\"alumnos-a__o.csv\"; filename*=UTF-8''alumnos-a%C3%B1o.csv");
+    });
 
     it('follows the search, the filters and the sorting of the index', function (string $query, array $names) {
         Student::create(['name' => 'Carla', 'age' => 13, 'status' => 'enrolled']);
@@ -207,7 +219,7 @@ describe('csv', function () {
         $rows = exportControllerCsvRows($this->get($this->apiUrl('scoped-student', 'export?format=csv&columns[]=name&columns[]=bio'))->assertOk());
 
         expect($rows[1])->toBe(['Ana', 'Likes chess']);
-    })->skip('ISSUE OPS-018: the export selects only the index columns, so an exportable() field hidden from index is always empty');
+    });
 
     it('exports past the sync limit, which is informational only', function () {
         Student::create(['name' => 'Carla']);
@@ -282,7 +294,7 @@ describe('refusals', function () {
         config(['nadota.export.enabled' => false]);
 
         $this->getJson($this->apiUrl('student', 'export?format=csv'))->assertForbidden();
-    })->skip('ISSUE OPS-019: nadota.export.enabled is never read');
+    });
 
     it('answers 403 on both routes when viewAny is denied', function (string $path) {
         $this->useRealAuthorization();

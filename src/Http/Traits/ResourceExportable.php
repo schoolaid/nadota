@@ -27,10 +27,16 @@ trait ResourceExportable
     protected ?array $defaultExportColumns = null;
 
     /**
-     * Maximum records for synchronous export.
-     * Above this threshold, export should be async.
+     * Records above which the frontend should warn that the export may be slow (reported as
+     * `syncLimit`; not enforced). Unset: nadota.export.sync_limit (1000).
      */
-    protected int $syncExportLimit = 1000;
+    protected int $syncExportLimit;
+
+    /**
+     * Hard cap on the records one export may contain: above it the export answers 422.
+     * Unset: nadota.export.max_rows (null = no cap).
+     */
+    protected ?int $maxExportRows;
 
     /**
      * Check if export is enabled for this resource.
@@ -53,7 +59,23 @@ trait ResourceExportable
      */
     public function getSyncExportLimit(): int
     {
-        return $this->syncExportLimit;
+        return isset($this->syncExportLimit)
+            ? $this->syncExportLimit
+            : (int) config('nadota.export.sync_limit', 1000);
+    }
+
+    /**
+     * Get the maximum number of records one export may contain (null: no cap).
+     */
+    public function getMaxExportRows(): ?int
+    {
+        if (isset($this->maxExportRows)) {
+            return $this->maxExportRows;
+        }
+
+        $configured = config('nadota.export.max_rows');
+
+        return $configured === null || $configured === '' ? null : (int) $configured;
     }
 
     /**
@@ -102,6 +124,11 @@ trait ResourceExportable
 
             // Allow HasOne as it's a single value
             if (method_exists($field, 'isHasOne') && $field->isHasOne()) {
+                return true;
+            }
+
+            // Allow the other single-value relations (HasOneThrough, MorphOne)
+            if (method_exists($field, 'exportsAsSingleValue') && $field->exportsAsSingleValue()) {
                 return true;
             }
 
@@ -216,10 +243,11 @@ trait ResourceExportable
         $prefix = config('nadota.api.prefix', 'nadota-api');
 
         return [
-            'enabled' => $this->isExportEnabled() && $this->authorizedTo($request, 'export'),
+            'enabled' => config('nadota.export.enabled', true) && $this->isExportEnabled() && $this->authorizedTo($request, 'export'),
             'url' => "/{$prefix}/{$this::getKey()}/resource/export",
             'formats' => $this->getAllowedExportFormatsWithExtensions(),
             'syncLimit' => $this->getSyncExportLimit(),
+            'maxRows' => $this->getMaxExportRows(),
             'defaultColumns' => $defaultColumns,
             'columns' => $this->getExportableFields($request)
                 ->map(function ($field) use ($defaultColumns) {

@@ -115,15 +115,13 @@ class ExcelExporter extends AbstractExporter
      */
     protected function createStreamedResponse(Spreadsheet $spreadsheet, string $filename): StreamedResponse
     {
-        $fullFilename = $filename . '.' . $this->getExtension();
-
         return new StreamedResponse(function () use ($spreadsheet) {
             $writer = new Xlsx($spreadsheet);
             $writer->save('php://output');
             $spreadsheet->disconnectWorksheets();
         }, 200, [
             'Content-Type' => $this->getContentType(),
-            'Content-Disposition' => "attachment; filename=\"{$fullFilename}\"",
+            'Content-Disposition' => $this->contentDisposition($filename),
             'Cache-Control' => 'no-cache, no-store, must-revalidate',
             'Pragma' => 'no-cache',
             'Expires' => '0',

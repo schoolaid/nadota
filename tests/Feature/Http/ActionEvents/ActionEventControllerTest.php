@@ -73,7 +73,7 @@ describe('index', function () {
                     'id' => $event->id,
                     'batchId' => $event->batch_id,
                     'name' => 'action:activate-students',
-                    'nameLabel' => 'Action:activate-students',
+                    'nameLabel' => 'Activate Students',
                     'status' => 'finished',
                     'user' => ['id' => 1, 'name' => 'Ada', 'email' => 'ada@school.test'],
                     'modelType' => Student::class,
