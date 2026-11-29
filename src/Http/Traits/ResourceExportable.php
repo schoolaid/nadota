@@ -213,7 +213,7 @@ trait ResourceExportable
     {
         $defaultColumns = $this->getDefaultExportColumns();
 
-        $prefix = config('nadota.api_prefix', 'nadota-api');
+        $prefix = config('nadota.api.prefix', 'nadota-api');
 
         return [
             'enabled' => $this->isExportEnabled() && $this->authorizedTo($request, 'export'),

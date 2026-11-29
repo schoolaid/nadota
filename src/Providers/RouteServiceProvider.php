@@ -29,7 +29,7 @@ class RouteServiceProvider extends ServiceProvider
     protected function publicRouteConfiguration(): array
     {
         return [
-            'prefix' => config('nadota.prefix', 'nadota-api'),
+            'prefix' => config('nadota.api.prefix', 'nadota-api'),
             'as' => 'nadota.api.',
             'excluded_middleware' => [SubstituteBindings::class],
             'middleware' => ['api'],
@@ -39,7 +39,7 @@ class RouteServiceProvider extends ServiceProvider
     protected function routeConfiguration(): array
     {
         return [
-            'prefix' => config('nadota.prefix', 'nadota-api'),
+            'prefix' => config('nadota.api.prefix', 'nadota-api'),
             'as' => 'nadota.api.',
             'excluded_middleware' => [SubstituteBindings::class],
             'middleware' => config('nadota.middlewares', []),

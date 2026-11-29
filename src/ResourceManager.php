@@ -4,6 +4,7 @@ namespace SchoolAid\Nadota;
 
 use Exception;
 use Illuminate\Support\Collection;
+use ReflectionClass;
 use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Symfony\Component\Finder\Finder;
 
@@ -12,11 +13,21 @@ class ResourceManager
     protected static ?Collection $resources = null;
 
     /**
+     * Register every Resource subclass declared in a *Resource.php file under $path.
+     *
+     * $path is relative to base_path() unless it is absolute; a directory that does not exist
+     * registers nothing. The class is read from the file's namespace and class declaration, so any
+     * PSR-4 mapping works. Discovered resources are added to the ones already registered.
+     *
      * @throws Exception
      */
     public static function registerResource($path): static
     {
-        $path = base_path($path);
+        $path = static::isAbsolutePath($path) ? $path : base_path($path);
+
+        if (!is_dir($path)) {
+            return new static();
+        }
 
         $resources = [];
 
@@ -24,20 +35,14 @@ class ResourceManager
         $finder->in($path)->files()->name('*Resource.php');
 
         foreach ($finder as $file) {
-            $resourcePath = $file->getPathname();
+            $resourceClass = static::classDeclaredIn($file->getPathname());
 
-            $formattedClass = str_replace(['/', '.php'], ['\\', ''], $resourcePath);
-            $resourceClass = $formattedClass;
-            $base = base_path();
-            $base = str_replace('/', '\\', $base);
-
-            $resourceClass = str_replace($base . '\\', '', $resourceClass);
-
-            $resourceClass = ucfirst($resourceClass);
-
-            if (is_subclass_of($resourceClass, Resource::class)) {
+            if ($resourceClass !== null
+                && is_subclass_of($resourceClass, Resource::class)
+                && (new ReflectionClass($resourceClass))->isInstantiable()) {
                 $key = Helpers::toUri($resourceClass);
-                if (isset($resources[$key])) {
+                $registered = static::getResources()->get($key)['class'] ?? $resourceClass;
+                if (isset($resources[$key]) || $registered !== $resourceClass) {
                     throw new Exception("Resource with uri key $key already exists");
                 }
 
@@ -53,8 +58,73 @@ class ResourceManager
             }
         }
 
-        static::$resources = collect($resources);
+        static::$resources = static::getResources()->merge($resources);
         return new static();
+    }
+
+    protected static function isAbsolutePath(string $path): bool
+    {
+        return str_starts_with($path, '/') || str_starts_with($path, '\\') || preg_match('#^[A-Za-z]:[\\\\/]#', $path) === 1;
+    }
+
+    /**
+     * The fully qualified name of the class declared in a PHP file, or null when it declares none.
+     */
+    protected static function classDeclaredIn(string $file): ?string
+    {
+        $tokens = token_get_all(file_get_contents($file));
+        $namespace = '';
+        $count = count($tokens);
+
+        for ($i = 0; $i < $count; $i++) {
+            if (!is_array($tokens[$i])) {
+                continue;
+            }
+
+            if ($tokens[$i][0] === T_NAMESPACE) {
+                $namespace = '';
+                for ($j = $i + 1; $j < $count && $tokens[$j] !== ';' && $tokens[$j] !== '{'; $j++) {
+                    if (is_array($tokens[$j]) && in_array($tokens[$j][0], [T_NAME_QUALIFIED, T_STRING], true)) {
+                        $namespace .= $tokens[$j][1];
+                    }
+                }
+                $i = $j;
+                continue;
+            }
+
+            if ($tokens[$i][0] === T_CLASS) {
+                // Skip `Foo::class` and anonymous classes (`new class`)
+                $previous = static::previousSignificantToken($tokens, $i);
+                if ($previous !== null && (($previous === T_DOUBLE_COLON) || $previous === T_NEW)) {
+                    continue;
+                }
+
+                for ($j = $i + 1; $j < $count; $j++) {
+                    if (is_array($tokens[$j]) && $tokens[$j][0] === T_STRING) {
+                        return ltrim($namespace . '\\' . $tokens[$j][1], '\\');
+                    }
+                    if (is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE) {
+                        continue;
+                    }
+                    break;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static function previousSignificantToken(array $tokens, int $index): int|string|null
+    {
+        for ($i = $index - 1; $i >= 0; $i--) {
+            if (is_array($tokens[$i]) && in_array($tokens[$i][0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            return is_array($tokens[$i]) ? $tokens[$i][0] : $tokens[$i];
+        }
+
+        return null;
     }
 
     public static function getResourceByKey($key): string
@@ -78,17 +148,6 @@ class ResourceManager
         $resources = static::getResources();
 
         return isset($resources[$key]);
-    }
-
-    public static function getModelByResource(string $resource)
-    {
-        $resources = static::getResources();
-
-        return tap(once(function () use ($resources, $resource) {
-            return array_search($resource, $resources);
-        }), function ($model) {
-            abort_if(is_null($model), 404);
-        });
     }
 
     /**

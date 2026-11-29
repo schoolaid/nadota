@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 use SchoolAid\Nadota\NadotaService;
 use SchoolAid\Nadota\NadotaServiceProvider;
@@ -13,8 +12,8 @@ use SchoolAid\Nadota\Tests\Fixtures\Menu\MenuState;
  * not load it and pre-fills nadota.* keys, so each test first replaces the
  * whole nadota config with what an application would have.
  *
- * path_resources points at tests/Fixtures/Menu: it exists, and its classes do
- * not mirror their path, so the scan registers nothing (see AUD-032).
+ * path_resources points at tests/Fixtures/Menu, so the scan registers the four
+ * menu fixture resources.
  */
 
 beforeEach(function () {
@@ -89,13 +88,13 @@ it('removes the resources excluded before the package boots', function () {
     expect(ResourceManager::exists('action-event'))->toBeFalse();
 });
 
-it('only applies exclusions registered before the package boots', function () {
-    // Pins AUD-036: exclusions are applied once, inside ResourceServiceProvider::boot().
+it('also applies exclusions registered after the package booted (an app provider boot())', function () {
+    // AUD-036: package providers boot before the application's, so AppServiceProvider::boot() runs late.
     audBootNadota();
 
     NadotaService::excludeResources([ActionEventResource::class]);
 
-    expect(ResourceManager::exists('action-event'))->toBeTrue();
+    expect(ResourceManager::exists('action-event'))->toBeFalse();
 });
 
 it('publishes the config file under the nadota-config tag', function () {
@@ -110,7 +109,7 @@ it('publishes the config through the documented --provider=NadotaServiceProvider
     audBootNadota();
 
     expect(ServiceProvider::pathsToPublish(NadotaServiceProvider::class, 'nadota-config'))->not->toBeEmpty();
-})->skip('ISSUE AUD-034: publishes() is called from ResourceServiceProvider, so --provider=NadotaServiceProvider finds nothing');
+});
 
 it('ships the provider stub it offers under the nadota-provider tag', function () {
     audBootNadota();
@@ -119,18 +118,26 @@ it('ships the provider stub it offers under the nadota-provider tag', function (
 
     expect($sources)->toHaveCount(1)
         ->and(file_exists($sources[0]))->toBeTrue();
-})->skip('ISSUE AUD-034: Console/stubs/NadotaServiceProvider.stub does not exist in the package');
+});
 
-it('caches the discovered resource map under key_resources_cache in production', function () {
+it('scans the resources directory in production too, with no key_resources_cache setting', function () {
+    // AUD-033: the cache key was only ever checked, never written; it is gone from the config.
     config()->set('app.env', 'production');
 
-    audBootNadota(['key_resources_cache' => 'aud_nadota_resources']);
+    audBootNadota();
 
-    expect(Cache::has('aud_nadota_resources'))->toBeTrue();
-})->skip('ISSUE AUD-033: the cache key is only checked, never written; production scans the directory twice per boot');
+    expect(config('nadota.key_resources_cache'))->toBeNull()
+        ->and(ResourceManager::exists('menu-alpha'))->toBeTrue();
+});
+
+it('boots with an absolute resources path', function () {
+    audBootNadota(['path_resources' => dirname(__DIR__, 3) . '/tests/Fixtures/Menu']);
+
+    expect(ResourceManager::exists('menu-alpha'))->toBeTrue();
+});
 
 it('boots when the resources directory does not exist yet', function () {
     audBootNadota(['path_resources' => 'app/Nadota']); // does not exist under the package root
 
     expect(ResourceManager::exists('action-event'))->toBeTrue();
-})->skip('ISSUE AUD-031: Finder::in() throws DirectoryNotFoundException, so a fresh install without app/Nadota cannot boot');
+});

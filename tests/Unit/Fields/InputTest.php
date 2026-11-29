@@ -21,8 +21,8 @@ it('sets correct default type', function () {
 });
 
 it('sets correct default component', function () {
-    // The test environment config (tests/TestCase.php) only defines nadota.fields.text,
-    // so this exercises the fallback used when nadota.fields.input is not configured.
+    // The test environment config (tests/TestCase.php) does not define nadota.fields.input,
+    // so this exercises the fallback used when it is not configured.
     $field = Input::make('Test Field', 'test_attribute');
 
     expect($field->getComponent())->toBe('FieldText');
@@ -178,4 +178,4 @@ it('reads the component from nadota.fields.input.component', function () {
 
 it('can be asserted with the toBeFieldType expectation from tests/Pest.php', function () {
     expect(Input::make('Name', 'name'))->toBeFieldType('text');
-})->skip('ISSUE FLD-026: the toBeFieldType expectation calls getType()->value but getType() returns a string');
+});
