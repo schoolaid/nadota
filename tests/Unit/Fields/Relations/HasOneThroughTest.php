@@ -63,7 +63,7 @@ it('uses the relation name as the field key like every other relation field', fu
     expect($field->key())->toBe('firstStudentProfile')
         ->and($field->toArray(createNadotaRequest(), null, new GradeResource())['optionsUrl'])
         ->toBe('/nadota-api/grade/resource/field/firstStudentProfile/options');
-})->skip('ISSUE REL-001: HasOneThrough never sets the key to the relation name, so key() is ""');
+});
 
 it('reports the hasOne field type (see CORE-008)', function () {
     expect(HasOneThrough::make('P', 'firstStudentProfile')->getType())->toBe('hasOne');
@@ -77,7 +77,7 @@ it('is only shown on detail and only applied to the show query by default', func
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeFalse()
         ->and($field->isShowOnUpdate($request, null))->toBeFalse()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue();
 });
 
@@ -175,7 +175,7 @@ it('does not add intermediate-table columns to the far table select', function (
     $loaded = CustomKeysGrade::with($resource->getEagerLoadRelations($request))->find($grade->id);
 
     expect($loaded->profileByAge->nickname)->toBe('seven');
-})->skip('ISSUE REL-006: getRelatedColumns() adds getSecondLocalKeyName() (an intermediate-table column) to the far table select');
+});
 
 // --- fill / sorting / filters / export ---------------------------------
 
@@ -201,7 +201,7 @@ it('exposes a whereHas relation filter when filterable', function () {
     expect($filters)->toHaveCount(1)
         ->and($filters[0])->toBeInstanceOf(RelationFilter::class)
         ->and($filters[0]->key())->toBe('firstStudentProfile');
-})->skip('ISSUE REL-001: the filter is keyed by the empty field key ""');
+});
 
 it('exports the far related label like HasOne does', function () {
     $grade = hasOneThroughGrade('Annie');

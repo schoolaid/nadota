@@ -113,15 +113,6 @@ trait ManagesFieldVisibility
 
         foreach ($items as $item) {
             if ($item instanceof Section) {
-                // Flush loose fields before section
-                if ($looseFields->isNotEmpty()) {
-                    $result->push([
-                        'type' => 'default',
-                        'fields' => $looseFields->values()->toArray(),
-                    ]);
-                    $looseFields = collect();
-                }
-
                 // Check if section itself is visible
                 if (!$item->{$visibilityMethod}($request, $resource)) {
                     continue;
@@ -134,6 +125,16 @@ trait ManagesFieldVisibility
 
                 // Only include section if it has visible fields
                 if ($visibleFields->isNotEmpty()) {
+                    // Flush loose fields before the section; a section that is not
+                    // rendered does not split the loose fields around it
+                    if ($looseFields->isNotEmpty()) {
+                        $result->push([
+                            'type' => 'default',
+                            'fields' => $looseFields->values()->toArray(),
+                        ]);
+                        $looseFields = collect();
+                    }
+
                     $result->push([
                         'type' => 'section',
                         'title' => $item->getTitle(),
@@ -186,15 +187,6 @@ trait ManagesFieldVisibility
 
         foreach ($items as $item) {
             if ($item instanceof Section) {
-                // Flush loose fields before section
-                if (!empty($looseFieldKeys)) {
-                    $result[] = [
-                        'type' => 'default',
-                        'fieldKeys' => $looseFieldKeys,
-                    ];
-                    $looseFieldKeys = [];
-                }
-
                 // Check if section itself is visible
                 if (!$item->{$visibilityMethod}($request)) {
                     continue;
@@ -209,6 +201,15 @@ trait ManagesFieldVisibility
 
                 // Only include section if it has visible fields
                 if (!empty($visibleFieldKeys)) {
+                    // Flush loose fields before the section (see above)
+                    if (!empty($looseFieldKeys)) {
+                        $result[] = [
+                            'type' => 'default',
+                            'fieldKeys' => $looseFieldKeys,
+                        ];
+                        $looseFieldKeys = [];
+                    }
+
                     $result[] = [
                         'type' => 'section',
                         'title' => $item->getTitle(),

@@ -444,7 +444,8 @@ KeyValue::make('Metadata', 'meta')
 | `valueType(string $type)` | `string`, `number`, `integer`, `boolean`, `email`, `url`. |
 | `allowDuplicates(bool $allow = true)` / `unique()` | Toggle duplicates (`unique()` adds `distinct` to every item, `{attribute}.*`). |
 | `min(int $min)` / `max(int $max)` / `length(int $length)` | Item-count bounds. |
-| `sortable(bool $sortable = true)` | Allow reordering (default on). |
+| `reorderable(bool $reorderable = true)` | Allow reordering the items (default on). Sent as `props.reorderable` (and, for older frontends, `props.sortable`). |
+| `sortable(bool $sortable = true)` | Make the index sortable by this column (default off). |
 | `itemPlaceholder(string $placeholder)` | Placeholder for new items. |
 | `defaultValues(array $values)` | Default array. |
 | `itemRules(array\|string $rules)` | Validation rules for each item, enforced on the server as `{attribute}.*` (with the type rule of `valueType()`). |

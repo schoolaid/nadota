@@ -172,20 +172,11 @@ trait ManagesRelationLoading
         $fields = $fields ?? $this->flattenFields($request)
             ->filter(fn($field) => $field->isAppliedInShowQuery());
 
-        return $fields
-            ->filter(fn($field) => $field instanceof Count && $field->requiresWithCount())
-            ->map(function (Count $field) {
-                $relation = $field->getCountRelation();
-                $constraint = $field->getCountConstraint();
-
-                if ($constraint !== null) {
-                    return [$relation => $constraint];
-                }
-
-                return $relation;
-            })
-            ->values()
-            ->toArray();
+        return $this->toAggregateRelations(
+            $fields
+                ->filter(fn($field) => $field instanceof Count && $field->requiresWithCount())
+                ->map(fn (Count $field) => [$field->getCountRelation(), $field->getCountConstraint()])
+        );
     }
 
     /**
@@ -200,19 +191,32 @@ trait ManagesRelationLoading
         $fields = $fields ?? $this->flattenFields($request)
             ->filter(fn($field) => $field->isAppliedInShowQuery());
 
-        return $fields
-            ->filter(fn($field) => $field instanceof Exists && $field->requiresWithExists())
-            ->map(function (Exists $field) {
-                $relation = $field->getExistsRelation();
-                $constraint = $field->getExistsConstraint();
+        return $this->toAggregateRelations(
+            $fields
+                ->filter(fn($field) => $field instanceof Exists && $field->requiresWithExists())
+                ->map(fn (Exists $field) => [$field->getExistsRelation(), $field->getExistsConstraint()])
+        );
+    }
 
-                if ($constraint !== null) {
-                    return [$relation => $constraint];
-                }
+    /**
+     * Build the argument withCount()/withExists() expect: plain relation names as list
+     * entries and constrained relations keyed by name (`['courses', 'notes' => Closure]`).
+     * A nested `[['notes' => Closure]]` makes Eloquent call a method named `0`.
+     *
+     * @param Collection $pairs [relation, ?Closure] pairs
+     */
+    protected function toAggregateRelations(Collection $pairs): array
+    {
+        $relations = [];
 
-                return $relation;
-            })
-            ->values()
-            ->toArray();
+        foreach ($pairs as [$relation, $constraint]) {
+            if ($constraint === null) {
+                $relations[] = $relation;
+            } else {
+                $relations[$relation] = $constraint;
+            }
+        }
+
+        return $relations;
     }
 }

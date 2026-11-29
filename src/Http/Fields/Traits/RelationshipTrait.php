@@ -122,15 +122,22 @@ trait RelationshipTrait
         return $this->relation;
     }
 
-    public function applyInIndexQuery(): static
+    /**
+     * Whether the index query loads this field (columns, eager load) when it is shown on the
+     * index. Pass false to leave it out: a relation is then lazy loaded per row.
+     */
+    public function applyInIndexQuery(bool $apply = true): static
     {
-        $this->applyInIndexQuery = true;
+        $this->applyInIndexQuery = $apply;
         return $this;
     }
 
-    public function applyInShowQuery(): static
+    /**
+     * Whether the show/edit query loads this field. Pass false to leave it out.
+     */
+    public function applyInShowQuery(bool $apply = true): static
     {
-        $this->applyInShowQuery = true;
+        $this->applyInShowQuery = $apply;
         return $this;
     }
 

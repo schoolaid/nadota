@@ -125,37 +125,44 @@ Without `withFields()` the `value` is a compact object:
 ```json
 {
   "id": 5,
+  "key": 5,
   "label": "ACME Corp",
   "resource": "users",
   "deletedAt": null
 }
 ```
 
-When no related resource is configured, `resource` is `null` and the label falls back to (in order) the `displayUsing` callback, `displayAttribute`, the resource `displayLabel()`, then the primary key. With `withFields()` enabled the object additionally carries the rendered `fields` array.
+When no related resource is configured, `resource` is `null`, there is no `key`, and the label falls back to (in order) the `displayUsing` callback, `displayAttribute`, the resource `displayLabel()`, then the primary key. With `withFields()` enabled the object additionally carries `attributes`: the list of rendered field arrays of the related resource (the same shape as an index row). Single-record values never carry `permissions`.
+
+Every relation field names its exact relation in `props.relationType` (`belongsTo`, `hasOne`, `hasOneThrough`, `morphOne`, `morphTo`, `hasMany`, `hasManyThrough`, `belongsToMany`, `morphMany`, `morphToMany`, `morphedByMany`). The top-level `type` is the UI family and is shared: `HasManyThrough` reports `hasMany`, `HasOneThrough` `hasOne`, `MorphToMany` and `MorphedByMany` `belongsToMany`.
 
 ### Collection relations (`HasMany`, `BelongsToMany`, `MorphMany`, `MorphToMany`, `MorphedByMany`, `HasManyThrough`)
 
 ```json
 {
   "data": [
-    { "id": 1, "label": "Comment 1", "deletedAt": null }
+    { "id": 1, "key": 1, "label": "Comment 1", "resource": "comments", "deletedAt": null, "permissions": { ... } }
   ],
   "meta": {
     "total": 1,
+    "resource": "comments",
+    "fields": [ ... ],
     "hasMore": false
   }
 }
 ```
 
+That is the shape with a related resource: each item also carries `key`, `resource`, the item `permissions` (for row actions) and, with `withFields()`, `attributes`; `meta` carries `resource` and `fields`. Without a related resource the items are `{ id, label, deletedAt }` and `meta` has no `resource`/`fields`; `HasMany` is the exception: its items are `{ id, label, attributes, deletedAt }` with `attributes` = the related model's `toArray()` and a `"Item #id"` label fallback. `withoutId()` drops `id` (and `key`) from the items of every collection relation.
+
 - `hasMore` is `true` when more related rows exist than the configured `limit` (one extra row is loaded to tell). It is always `false` without a `limit`.
 - `total` is the number of rows rendered, not the number of related rows in the database.
 - Pivot fields (`BelongsToMany`, `MorphToMany`, `MorphedByMany`) add a per-item `pivot` object and a `meta.pivotColumns` array.
-- Polymorphic collections add `meta.isPolymorphic: true`; `MorphedByMany` items also carry `morphType` (the related model class).
+- Polymorphic collections add `meta.isPolymorphic: true`; `MorphedByMany` items also carry `morphType` (the related model class), with or without a related resource.
 - When `paginated()` is set, the inline `value` is an empty stub (`data: []`, `meta.paginated: true`) and the real data is loaded from `paginationUrl`.
 
 ## Options Endpoints
 
-Single-select and multi-select relation components fetch their choices from the field options endpoints. Every relation field with a related resource exposes `props.urls.options`; the value is also surfaced at the field's root `optionsUrl` (from `RelationshipTrait::getOptionsUrl()`).
+Single-select and multi-select relation components fetch their choices from the field options endpoints. The attachable collection relations (`HasMany`, `BelongsToMany`, `MorphMany`, `MorphToMany`, `MorphedByMany`) expose `props.urls.options`; `HasOne`, `HasOneThrough`, `MorphOne` and `HasManyThrough` do not, and `MorphTo` exposes `props.baseOptionsUrl` plus one `optionsUrl` per morph type. The field's root `optionsUrl` comes from `RelationshipTrait::getOptionsUrl()`.
 
 ### Routes
 
@@ -245,7 +252,7 @@ GET /{api-prefix}/{resourceKey}/resource/{id}/relation/{field}
 ```json
 {
   "data": [
-    { "id": 1, "label": "Juan Perez", "attributes": { "name": "Juan Perez" } }
+    { "id": 1, "label": "Juan Perez", "attributes": [ { "key": "name", "value": "Juan Perez", ... } ] }
   ],
   "meta": {
     "current_page": 1,
@@ -264,7 +271,7 @@ GET /{api-prefix}/{resourceKey}/resource/{id}/relation/{field}
 }
 ```
 
-`meta.filters` exposes the filters available on the related resource (so the frontend can render them on first load); `meta.actions` lists its authorized actions. `has_pivot` is `true` when the field has pivot columns configured.
+`attributes` (the list of rendered field arrays) is only present when the field uses `withFields()`. `meta.filters` exposes the filters available on the related resource (so the frontend can render them on first load); `meta.actions` lists its actions shown on the index (`showOnIndex()`); they are not checked against the policy here. `has_pivot` is `true` when the field has pivot columns configured.
 
 ## Field Reference
 

@@ -676,17 +676,4 @@ class Signature extends Field
             'typedFont' => $this->typedFont,
         ]);
     }
-
-    /**
-     * Get validation rules.
-     */
-    public function getRules(): array
-    {
-        $rules = parent::getRules();
-
-        // Add base64 or file validation
-        // Note: Custom validation may be needed for base64 data URLs
-
-        return $rules;
-    }
 }

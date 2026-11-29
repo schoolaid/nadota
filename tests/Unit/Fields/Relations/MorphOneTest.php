@@ -54,7 +54,7 @@ it('uses the relation name as the field key like every other relation field', fu
 
     expect($field->key())->toBe('latestNote')
         ->and($field->toArray(createNadotaRequest(), null, new StudentResource())['key'])->toBe('latestNote');
-})->skip('ISSUE REL-001: MorphOne never sets the key to the relation name, so key() is ""');
+});
 
 it('is only shown on detail and only applied to the show query by default', function () {
     $field = MorphOne::make('Latest Note', 'latestNote');
@@ -64,7 +64,7 @@ it('is only shown on detail and only applied to the show query by default', func
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeFalse()
         ->and($field->isShowOnUpdate($request, null))->toBeFalse()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue();
 });
 
@@ -210,7 +210,7 @@ it('exposes a whereHas relation filter keyed by the relation when filterable', f
     expect($filters)->toHaveCount(1)
         ->and($filters[0])->toBeInstanceOf(RelationFilter::class)
         ->and($filters[0]->key())->toBe('latestNote');
-})->skip('ISSUE REL-001: the filter is keyed by the empty field key ""');
+});
 
 it('exports the related label like HasOne does', function () {
     $student = morphOneStudentWithNotes(['only']);

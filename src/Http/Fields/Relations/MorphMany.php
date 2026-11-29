@@ -74,8 +74,9 @@ class MorphMany extends Field
         $this->showOnCreation = false;
         $this->showOnUpdate = false;
 
-        // Don't apply in index query
-        $this->applyInIndexQuery = false;
+        // Loaded with the index query only when shown on the index (fieldsForIndex), so a
+        // to-many column on the index is eager loaded instead of queried per row
+        $this->applyInIndexQuery = true;
         $this->applyInShowQuery = true;
 
         // Attaching moves the child's owner columns: opt in with ->attachable() (see AttachesOwnedChildren)
@@ -295,6 +296,10 @@ class MorphMany extends Field
             $relationResource->withoutFields();
         }
 
+        if (!$this->shouldIncludeId()) {
+            $relationResource->withoutId();
+        }
+
         return $relationResource->formatCollection($items, $request, [
             'hasMore' => $this->hasMoreItems,
             'isPolymorphic' => true,
@@ -335,13 +340,13 @@ class MorphMany extends Field
     protected function formatBasic(Collection $items): array
     {
         return [
-            'data' => $items->map(function ($item) {
+            'data' => $this->withoutIdsUnlessIncluded($items->map(function ($item) {
                 return [
                     'id' => $item->getKey(),
                     'label' => $this->resolveLabelBasic($item),
                     'deletedAt' => $item->deleted_at ?? null,
                 ];
-            })->toArray(),
+            })->toArray()),
             'meta' => [
                 'total' => $items->count(),
                 'hasMore' => $this->hasMoreItems,

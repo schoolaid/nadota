@@ -337,6 +337,14 @@ it('advertises the type and entity request keys on a filterable MorphTo field (F
     expect($field->getFilterKeys())->toBe(['type' => 'notable_type', 'value' => 'notable_id']);
 });
 
+it('labels the MorphTo type filter options like the field labels its morph types (REL-020)', function () {
+    $field = MorphTo::make('Notable', 'notable', ['study_group' => GradeResource::class]);
+    $filters = $field->filterable()->filters();
+
+    expect(array_column($filters[0]->toArray(createNadotaRequest())['options'], 'label'))->toBe(['Study Group'])
+        ->and($field->getMorphTypes()[0]['label'])->toBe('Study Group');
+});
+
 it('generates no MorphTo filters when the field has no morph types', function () {
     expect(MorphTo::make('Notable', 'notable')->filterable()->filters())->toBe([]);
 });

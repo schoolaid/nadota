@@ -6,7 +6,7 @@ There are two ways to extend Nadota with custom presentation: mounting an arbitr
 
 `SchoolAid\Nadota\Http\Fields\CustomComponent` (`type: customComponent`) mounts a frontend component that is not backed by a database column. It is shown only on the detail view by default and never persists data.
 
-Construct with `CustomComponent::make(string $name, string $componentPath)`. The component path is also used as the field component and a dummy attribute (`custom_component_{name}`) is generated.
+Construct with `CustomComponent::make(string $name, string $componentPath)`. The component path is also used as the field component and a dummy attribute (`custom_component_{name}`, the lower-cased name with spaces as `_`) is generated; it is also the field key. Two components with the same name on one resource therefore share a key: give one of them its own with `->withKey('...')`.
 
 | Method | Description |
 | ------ | ----------- |
@@ -112,4 +112,4 @@ These are the main extension points on the base `Field` (see [README.md](README.
 
 If a custom field maps to a frontend component, prefer setting the component name in the constructor (as above) or use `componentPath()` for path-based dynamic imports. To skip persistence entirely, call `skipFill()` in the constructor and handle data in `afterSave()`.
 
-Existing built-in fields are good references — see `Currency`, `Status`, and `Signature` for examples of custom `getProps()`, `getRules()`, `resolve()`, and `fill()` implementations.
+Existing built-in fields are good references — see `Currency`, `Status`, `ArrayField` and `Signature` for examples of custom `getProps()`, `getRules()`, `resolve()`, and `fill()` implementations.

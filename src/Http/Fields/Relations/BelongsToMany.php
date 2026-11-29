@@ -115,8 +115,9 @@ class BelongsToMany extends Field
         $this->showOnCreation = true;
         $this->showOnUpdate = true;
 
-        // Don't apply in index query
-        $this->applyInIndexQuery = false;
+        // Loaded with the index query only when shown on the index (fieldsForIndex), so a
+        // to-many column on the index is eager loaded instead of queried per row
+        $this->applyInIndexQuery = true;
         $this->applyInShowQuery = true;
 
         if ($resource) {
@@ -520,6 +521,10 @@ class BelongsToMany extends Field
             $relationResource->withoutFields();
         }
 
+        if (!$this->shouldIncludeId()) {
+            $relationResource->withoutId();
+        }
+
         // Format with pivot data if enabled
         if ($this->withPivot) {
             $relationResource->withPivotColumns($this->pivotColumns);
@@ -565,7 +570,7 @@ class BelongsToMany extends Field
     protected function formatBasic(Collection $items): array
     {
         return [
-            'data' => $items->map(function ($item) {
+            'data' => $this->withoutIdsUnlessIncluded($items->map(function ($item) {
                 $data = [
                     'id' => $item->getKey(),
                     'label' => $this->resolveLabelBasic($item),
@@ -578,7 +583,7 @@ class BelongsToMany extends Field
                 }
 
                 return $data;
-            })->toArray(),
+            })->toArray()),
             'meta' => [
                 'total' => $items->count(),
                 'hasMore' => $this->hasMoreItems,

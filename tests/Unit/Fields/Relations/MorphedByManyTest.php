@@ -53,7 +53,7 @@ it('is only shown on detail and only applied to the show query by default', func
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeFalse()
         ->and($field->isShowOnUpdate($request, null))->toBeFalse()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue();
 });
 
@@ -100,7 +100,7 @@ it('carries morphType on items rendered with a resource too, as documented', fun
     $value = MorphedByMany::make('Students', 'students', StudentResource::class)->resolve(createNadotaRequest(), $label, null);
 
     expect($value['data'][0])->toHaveKey('morphType', Student::class);
-})->skip('ISSUE REL-014: docs say MorphedByMany items carry morphType; only the resource-less format does');
+});
 
 it('resolves pivot timestamps per item when configured and eager loaded', function () {
     $label = morphedByManyLabelWithStudents(['Ana']);

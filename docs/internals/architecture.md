@@ -149,7 +149,7 @@ public function index(NadotaRequest $request)
 }
 ```
 
-Each service starts by authorizing (`$request->authorized('viewAny' | 'view' | 'create' | ...)`) and resolving the resource (`$request->getResource()`), then performs its operation. For example `ResourceIndexService` runs a pipeline (see [pipeline internals](./pipeline.md)); the persist services (`ResourceStoreService`, `ResourceUpdateService`) extend `AbstractResourcePersistService` and use the `Handlers/` for defaults and relations.
+Each service starts by authorizing (`$request->authorized('viewAny' | 'view' | 'create' | ...)`) and resolving the resource (`$request->getResource()`), then performs its operation. For example `ResourceIndexService` runs a pipeline (see [pipeline internals](./pipeline.md)); the persist services (`ResourceStoreService`, `ResourceUpdateService`) extend `AbstractResourcePersistService` and let every writable field fill itself (`Field::fill()`).
 
 Metadata controllers are separate from `ResourceController`:
 
@@ -180,7 +180,6 @@ src/
     ├── Requests/                      NadotaRequest (+ traits)
     ├── Services/                      One service per operation
     │   ├── Pipes/                     Index query pipeline (see pipeline.md)
-    │   ├── Handlers/                  RelationHandler
     │   ├── Attachments/               BelongsToMany / HasMany / Morph attach services
     │   ├── Exporters/                 Csv / Excel exporters
     │   ├── FieldOptions/              Strategy-based option resolution

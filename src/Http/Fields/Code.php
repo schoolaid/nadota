@@ -50,6 +50,14 @@ class Code extends Field
         return $this;
     }
 
+    /**
+     * A non-editable field is read-only: the persist services do not write it.
+     */
+    public function isReadonly(): bool
+    {
+        return !$this->editable || parent::isReadonly();
+    }
+
     public function syntaxHighlighting(bool $syntaxHighlighting = true): static
     {
         $this->syntaxHighlighting = $syntaxHighlighting;

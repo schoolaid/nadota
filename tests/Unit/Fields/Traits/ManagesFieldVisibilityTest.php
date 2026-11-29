@@ -127,16 +127,22 @@ describe('structured sections', function () {
             ->and($resource->sectionsForForm(createNadotaRequest(), new Student(['status' => 'draft'])))->toHaveCount(0);
     });
 
-    it('splits the loose fields around a hidden section into two groups', function () {
-        // Current behaviour (see TRT-016): the loose-field buffer is flushed
-        // before the section's own visibility is checked.
-        $layout = AdHocResource::withFields([
+    it('keeps the loose fields around a hidden or empty section in one group (TRT-016)', function () {
+        $resource = AdHocResource::withFields([
             Input::make('A', 'a'),
             Section::make('Hidden', [Input::make('B', 'b')])->hideFromDetail(),
             Input::make('C', 'c'),
-        ])->sectionsForShow(createNadotaRequest(), 'show');
+            Section::make('Empty', [Input::make('D', 'd')->hideFromDetail()]),
+            Input::make('E', 'e'),
+        ]);
 
-        expect($layout->pluck('type')->all())->toBe(['default', 'default']);
+        $layout = $resource->sectionsForShow(createNadotaRequest(), 'show');
+
+        expect($layout->pluck('type')->all())->toBe(['default'])
+            ->and(collect($layout[0]['fields'])->map->key()->all())->toBe(['a', 'c', 'e'])
+            ->and($resource->getSectionsLayout(createNadotaRequest(), 'detail'))->toBe([
+                ['type' => 'default', 'fieldKeys' => ['a', 'c', 'e']],
+            ]);
     });
 });
 

@@ -118,7 +118,20 @@ it('does not select the attribute of a computed (displayUsing) field', function 
     ]);
 
     expect($resource->getSelectColumns(createNadotaRequest()))->toBe(['name', 'id']);
-})->skip('ISSUE TRT-001: computed fields still put their (non-column) attribute in SELECT');
+});
+
+it('keeps the column of a computed field named after a real column, so its callback can read it', function () {
+    Student::create(['name' => 'Ana']);
+    $resource = AdHocResource::withFields([
+        Input::make('Loud name', 'name')->displayUsing(fn ($model) => strtoupper($model->name)),
+    ]);
+
+    $columns = $resource->getSelectColumns(createNadotaRequest());
+    $row = Student::query()->select($columns)->first();
+
+    expect($columns)->toBe(['name', 'id'])
+        ->and($row->name)->toBe('Ana');
+});
 
 // SQLite reads an unknown double-quoted identifier as a string literal, so
 // `select "shout"` silently returns 'shout' here; MySQL/PostgreSQL fail with
@@ -153,7 +166,7 @@ it('does not send the computed attribute to the database on show', function () {
 
     expect($queries)->not->toBeEmpty()
         ->and(implode(' ', $queries))->not->toContain('"shout"');
-})->skip('ISSUE TRT-001: computed field attribute is selected as a column (fails on MySQL/PostgreSQL)');
+});
 
 it('does not send the computed attribute to the database on index', function () {
     Student::create(['name' => 'Ana']);
@@ -164,4 +177,4 @@ it('does not send the computed attribute to the database on index', function () 
 
     expect($queries)->not->toBeEmpty()
         ->and(implode(' ', $queries))->not->toContain('"shout"');
-})->skip('ISSUE TRT-001: computed field attribute is selected as a column (fails on MySQL/PostgreSQL)');
+});

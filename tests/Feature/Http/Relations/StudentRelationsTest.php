@@ -154,14 +154,36 @@ it('renders the MorphToMany labels as a polymorphic collection', function () {
         ->and($field['props']['urls']['sync'])->toBe("/nadota-api/student/resource/{$student->id}/sync/labels");
 });
 
+it('keeps the relation family in type and names the exact relation in props.relationType (CORE-008)', function () {
+    $student = studentRelationsSeed();
+
+    $fields = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))
+        ->filter(fn ($field) => isset($field['props']['relationType']))
+        ->mapWithKeys(fn ($field) => [$field['key'] => [$field['type'], $field['props']['relationType']]])
+        ->all();
+
+    expect($fields)->toMatchArray([
+        'grade_id' => ['belongsTo', 'belongsTo'],
+        'profile' => ['hasOne', 'hasOne'],
+        'courses' => ['belongsToMany', 'belongsToMany'],
+        'notes' => ['morphMany', 'morphMany'],
+        'latestNote' => ['morphOne', 'morphOne'],
+        'labels' => ['belongsToMany', 'morphToMany'],
+    ]);
+});
+
 it('gives every relation field of the show payload a distinct, non-empty key', function () {
     $student = studentRelationsSeed();
 
-    $keys = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))->pluck('key');
+    // Select and Status share the "status" column on purpose; only relation fields are compared.
+    $keys = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))
+        ->filter(fn ($field) => isset($field['props']['relationType']) || in_array($field['component'], ['FieldBelongsTo', 'FieldMorphTo'], true))
+        ->pluck('key');
 
-    expect($keys)->not->toContain('')
+    expect($keys)->toContain('latestNote')
+        ->and($keys)->not->toContain('')
         ->and($keys->duplicates()->all())->toBe([]);
-})->skip('ISSUE REL-001: the MorphOne latestNote field is serialized with key ""');
+});
 
 it('runs a bounded number of queries on show, whatever the number of related rows', function () {
     // Student.notes is attachable: whether detach is offered comes from a per-process schema lookup
@@ -232,6 +254,24 @@ it('renders related fields as attributes with withFields() and skips exceptField
     expect(collect($value['attributes'])->pluck('value', 'key')->all())->toBe(['name' => '5th A']);
 });
 
+it('honours withoutId() on every to-many relation, with and without a related resource (REL-013)', function (Closure $make) {
+    $student = studentRelationsSeed();
+    RelStudentResource::using(fn () => [Input::make('Name', 'name'), $make()->withoutId()]);
+
+    $items = collect($this->getJson($this->apiUrl('rel-student', (string) $student->id))->assertOk()->json('data.attributes'))
+        ->firstWhere('key', $make()->key())['value']['data'];
+
+    expect($items)->not->toBeEmpty()
+        ->and(collect($items)->every(fn ($item) => !array_key_exists('id', $item) && !array_key_exists('key', $item)))->toBeTrue();
+})->with([
+    'belongsToMany' => fn () => BelongsToMany::make('Courses', 'courses', CourseResource::class),
+    'belongsToMany, no resource' => fn () => BelongsToMany::make('Courses', 'courses')->displayAttribute('name'),
+    'morphMany' => fn () => MorphMany::make('Notes', 'notes', NoteResource::class),
+    'morphMany, no resource' => fn () => MorphMany::make('Notes', 'notes')->displayAttribute('body'),
+    'morphToMany' => fn () => MorphToMany::make('Labels', 'labels', LabelResource::class),
+    'morphToMany, no resource' => fn () => MorphToMany::make('Labels', 'labels')->displayAttribute('name'),
+]);
+
 // --- index --------------------------------------------------------------
 
 it('only renders the BelongsTo grade on the index', function () {
@@ -272,7 +312,30 @@ it('eager loads a to-many relation shown on the index instead of querying it per
     $studentQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'from "fx_students"'));
 
     expect($studentQueries)->toHaveCount(1);
-})->skip('ISSUE REL-017: to-many fields default to applyInIndexQuery = false, so showOnIndex() loads them lazily per row (N+1)');
+});
+
+it('applies limit() and orderBy() per row to a to-many relation eager loaded on the index', function () {
+    RelGradeResource::using(fn () => [
+        Input::make('Name', 'name'),
+        HasMany::make('Students', 'students', StudentResource::class)->showOnIndex()->limit(1)->orderBy('name', 'asc'),
+    ]);
+    foreach (range(1, 3) as $i) {
+        $grade = Grade::create(['name' => "G{$i}"]);
+        Student::create(['name' => "B{$i}", 'grade_id' => $grade->id]);
+        Student::create(['name' => "A{$i}", 'grade_id' => $grade->id]);
+    }
+
+    DB::enableQueryLog();
+    $rows = collect($this->getJson($this->apiUrl('rel-grade'))->assertOk()->json('data'));
+    $studentQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'from "fx_students"'));
+
+    $values = $rows->map(fn ($row) => collect($row['attributes'])->firstWhere('key', 'students')['value']);
+
+    expect($studentQueries)->toHaveCount(1)
+        ->and($values->map(fn ($value) => collect($value['data'])->pluck('label')->all())->sort()->values()->all())
+        ->toBe([['A1'], ['A2'], ['A3']])
+        ->and($values->every(fn ($value) => $value['meta']['hasMore'] === true))->toBeTrue();
+});
 
 it('filters the index by the BelongsTo foreign key', function () {
     $student = studentRelationsSeed();

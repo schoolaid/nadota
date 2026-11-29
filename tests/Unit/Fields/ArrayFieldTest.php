@@ -125,14 +125,23 @@ it('can set fixed length', function () {
         ->and($array['props']['maxItems'])->toBe(2);
 });
 
-it('can set sortable', function () {
+it('can turn off reordering the items', function () {
     $field = ArrayField::make('Numbers', 'numbers')
-        ->sortable(false);
+        ->reorderable(false);
 
     $request = createNadotaRequest();
     $array = $field->toArray($request, null, null);
 
-    expect($array['props']['sortable'])->toBeFalse();
+    expect($array['props']['reorderable'])->toBeFalse()
+        ->and($array['props']['sortable'])->toBeFalse()
+        ->and($array['sortable'])->toBeFalse();
+});
+
+it('makes the column sortable on the index without touching reordering', function () {
+    $array = ArrayField::make('Numbers', 'numbers')->sortable()->reorderable(false)->toArray(createNadotaRequest());
+
+    expect($array['sortable'])->toBeTrue()
+        ->and($array['props']['reorderable'])->toBeFalse();
 });
 
 it('can set item placeholder', function () {
@@ -359,7 +368,7 @@ it('serializes to array correctly', function () {
         ->unique()
         ->min(1)
         ->max(10)
-        ->sortable()
+        ->reorderable()
         ->itemPlaceholder('Enter number...')
         ->displayAsChips();
 
@@ -393,6 +402,7 @@ it('has sensible defaults in props', function () {
         'allowDuplicates' => true,
         'minItems' => null,
         'maxItems' => null,
+        'reorderable' => true,
         'sortable' => true,
         'itemPlaceholder' => 'Enter value...',
         'defaultValues' => [],
@@ -467,5 +477,5 @@ it('accepts closure rules next to the array rule', function () {
 it('is not sortable on the index unless asked', function () {
     expect(ArrayField::make('Tags', 'tags')->isSortable())->toBeFalse()
         ->and(ArrayField::make('Tags', 'tags')->toArray(createNadotaRequest())['sortable'])->toBeFalse();
-})->skip('ISSUE FLD-018: ArrayField reuses SortableTrait::$sortable (default true) for "items can be reordered", so every array column reports sortable');
+});
 

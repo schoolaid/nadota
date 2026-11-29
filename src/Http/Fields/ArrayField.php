@@ -30,9 +30,9 @@ class ArrayField extends Field
     protected ?int $maxItems = null;
 
     /**
-     * Whether items can be reordered
+     * Whether items can be reordered in the form (column sorting is SortableTrait::$sortable)
      */
-    protected bool $sortable = true;
+    protected bool $reorderable = true;
 
     /**
      * Placeholder for new items
@@ -144,7 +144,8 @@ class ArrayField extends Field
     }
 
     /**
-     * Allow or disallow sorting/reordering
+     * Allow or disallow sorting the index by this column (off by default).
+     * Reordering the items is reorderable().
      *
      * @param bool $sortable
      * @return static
@@ -152,6 +153,18 @@ class ArrayField extends Field
     public function sortable(bool $sortable = true): static
     {
         $this->sortable = $sortable;
+        return $this;
+    }
+
+    /**
+     * Allow or disallow reordering the items in the form (on by default).
+     *
+     * @param bool $reorderable
+     * @return static
+     */
+    public function reorderable(bool $reorderable = true): static
+    {
+        $this->reorderable = $reorderable;
         return $this;
     }
 
@@ -446,7 +459,9 @@ class ArrayField extends Field
             'allowDuplicates' => $this->allowDuplicates,
             'minItems' => $this->minItems,
             'maxItems' => $this->maxItems,
-            'sortable' => $this->sortable,
+            'reorderable' => $this->reorderable,
+            // Kept for frontends that read props.sortable as "items can be reordered"
+            'sortable' => $this->reorderable,
             'itemPlaceholder' => $this->itemPlaceholder,
             'defaultValues' => $this->defaultValues,
             'itemRules' => $this->getItemRules(),

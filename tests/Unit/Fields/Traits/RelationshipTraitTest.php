@@ -75,17 +75,22 @@ describe('query flags', function () {
             ->and($field->isAppliedInShowQuery())->toBeTrue();
     });
 
-    it('keeps to-many relations out of the index query', function () {
+    it('applies to-many relations in the index query, where they only take part when shown on the index', function () {
         $field = HasMany::make('Students', 'students', StudentResource::class);
 
-        expect($field->isAppliedInIndexQuery())->toBeFalse()
+        expect($field->isAppliedInIndexQuery())->toBeTrue()
+            ->and($field->isShowOnIndex())->toBeFalse()
             ->and($field->isAppliedInShowQuery())->toBeTrue();
     });
 
-    it('can put a to-many relation back into the index query', function () {
-        $field = HasMany::make('Students', 'students', StudentResource::class)->applyInIndexQuery();
+    it('can take a field out of the index or the show query (TRT-019)', function () {
+        $field = HasMany::make('Students', 'students', StudentResource::class)
+            ->applyInIndexQuery(false)
+            ->applyInShowQuery(false);
 
-        expect($field->isAppliedInIndexQuery())->toBeTrue();
+        expect($field->isAppliedInIndexQuery())->toBeFalse()
+            ->and($field->isAppliedInShowQuery())->toBeFalse()
+            ->and($field->applyInIndexQuery()->isAppliedInIndexQuery())->toBeTrue();
     });
 });
 

@@ -79,8 +79,9 @@ class HasMany extends Field
         $this->showOnCreation = false;
         $this->showOnUpdate = false;
 
-        // Don't apply in index query
-        $this->applyInIndexQuery = false;
+        // Loaded with the index query only when shown on the index (fieldsForIndex), so a
+        // to-many column on the index is eager loaded instead of queried per row
+        $this->applyInIndexQuery = true;
         $this->applyInShowQuery = true;
 
         // Attaching moves the child's foreign key: opt in with ->attachable() (see AttachesOwnedChildren)
@@ -718,5 +719,15 @@ class HasMany extends Field
     {
         // HasMany relations are not filled directly in create/update
         // They are managed separately through their own CRUD operations
+    }
+
+    /**
+     * Get the relation type.
+     *
+     * @return string
+     */
+    public function relationType(): string
+    {
+        return 'hasMany';
     }
 }

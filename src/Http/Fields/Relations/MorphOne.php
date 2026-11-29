@@ -36,14 +36,18 @@ class MorphOne extends Field
         $this->relation($relation);
         $this->isRelationship = true;
 
+        // Set key to relation name for URL generation (attribute stays empty to avoid column selection)
+        $this->fieldData->key = $relation;
+
         // MorphOne should not show on index by default
         $this->showOnIndex = false;
         $this->showOnDetail = true;
         $this->showOnCreation = false;
         $this->showOnUpdate = false;
 
-        // Don't apply in index query, apply in show query
-        $this->applyInIndexQuery = false;
+        // Loaded with the index query only when shown on the index (fieldsForIndex), so a
+        // to-many column on the index is eager loaded instead of queried per row
+        $this->applyInIndexQuery = true;
         $this->applyInShowQuery = true;
 
         if ($resource) {

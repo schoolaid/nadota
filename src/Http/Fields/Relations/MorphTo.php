@@ -238,6 +238,26 @@ class MorphTo extends Field
     }
 
     /**
+     * The [type, id] columns of the relation on the given parent model, falling back to
+     * the inferred {relation}_type / {relation}_id. Cached per model class.
+     *
+     * @return array{0: string, 1: string}
+     */
+    public function morphColumnsOf(Model|string $model): array
+    {
+        $modelClass = is_string($model) ? $model : get_class($model);
+
+        return $this->morphColumnsCache[$modelClass] ??= array_values(
+            $this->resolveMorphColumnsFromModel($modelClass) + [$this->morphTypeAttribute, $this->morphIdAttribute]
+        );
+    }
+
+    /**
+     * @var array<string, array{0: string, 1: string}>
+     */
+    protected array $morphColumnsCache = [];
+
+    /**
      * Set custom fields to select from the related model.
      *
      * @param array $fields Array of Field instances
@@ -277,9 +297,10 @@ class MorphTo extends Field
             return null;
         }
 
-        // Get the morph type and ID
-        $morphType = $model->{$this->morphTypeAttribute};
-        $morphId = $model->{$this->morphIdAttribute};
+        // Get the morph type and ID from the relation's real columns
+        [$typeColumn, $idColumn] = $this->morphColumnsOf($model);
+        $morphType = $model->{$typeColumn};
+        $morphId = $model->{$idColumn};
 
         if (!$morphType || !$morphId) {
             if ($this->hasDefault()) {
@@ -438,13 +459,15 @@ class MorphTo extends Field
      */
     protected function getMorphTypeLabel(string $alias): string
     {
-        if (isset($this->morphResources[$alias])) {
-            $resourceClass = $this->morphResources[$alias];
-            if (method_exists($resourceClass, 'label')) {
-                return $resourceClass::label();
-            }
-        }
+        return static::morphTypeLabel($alias);
+    }
 
+    /**
+     * The label of a morph type, from its alias (`study_group` → "Study Group").
+     * Shared by the field payload and the filters it generates.
+     */
+    public static function morphTypeLabel(string $alias): string
+    {
         return Str::title(str_replace(['_', '-'], ' ', $alias));
     }
 
@@ -521,10 +544,11 @@ class MorphTo extends Field
         // Sorting morph fields is complex and depends on the specific types
         // For now, we'll sort by the type and ID columns
         $modelTable = $modelInstance->getTable();
+        [$typeColumn, $idColumn] = $this->morphColumnsOf($modelInstance);
 
         return $query
-            ->orderBy("{$modelTable}.{$this->morphTypeAttribute}", $sortDirection)
-            ->orderBy("{$modelTable}.{$this->morphIdAttribute}", $sortDirection);
+            ->orderBy("{$modelTable}.{$typeColumn}", $sortDirection)
+            ->orderBy("{$modelTable}.{$idColumn}", $sortDirection);
     }
 
     /**
@@ -630,7 +654,7 @@ class MorphTo extends Field
         }
 
         // Get the morph type
-        $morphType = $model->{$this->morphTypeAttribute};
+        $morphType = $model->{$this->morphColumnsOf($model)[0]};
 
         if (!$morphType) {
             return null;
@@ -677,11 +701,22 @@ class MorphTo extends Field
         }
 
         return array_merge(parent::getProps($request, $model, $resource), [
+            'relationType' => $this->relationType(),
             'morphTypes' => $this->getMorphTypes($resource),
             'morphTypeAttribute' => $this->morphTypeAttribute,
             'morphIdAttribute' => $this->morphIdAttribute,
             'isPolymorphic' => true,
             'baseOptionsUrl' => $baseOptionsUrl  // Base URL for morph options
         ]);
+    }
+
+    /**
+     * Get the relation type.
+     *
+     * @return string
+     */
+    public function relationType(): string
+    {
+        return 'morphTo';
     }
 }

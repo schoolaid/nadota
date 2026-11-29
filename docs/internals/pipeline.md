@@ -158,34 +158,6 @@ field's `default()`; an attribute sent as `null` gets it through `resolveForStor
 default an attribute the request leaves out. `resolve()` does not show the default for a null
 column: detail, edit and index show what is stored.
 
-### RelationHandler
-
-`src/Http/Services/Handlers/RelationHandler.php` — persists relation values when saving a model.
-
-```php
-public function handleRelations(Model $model, array &$validatedData): void
-{
-    foreach ($validatedData as $attribute => $value) {
-        $field = $this->getField($model, $attribute);          // calls $model->{$attribute}() if the method exists
-        if ($field instanceof Field) {
-            match ($field->getRelationType()) {
-                'hasOne'    => $this->handleHasOne($model, $field, $value),
-                'hasMany'   => $this->handleHasMany($model, $field, $value),
-                'belongsTo' => $this->handleBelongsTo($model, $field, $value),
-                default     => $model->{$attribute} = $value,
-            };
-        } else {
-            $model->{$attribute} = $value;
-        }
-    }
-}
-```
-
-- `hasOne` — `firstOrNew([])`, fill, save, and set the relation back on the parent.
-- `hasMany` — deletes existing related rows then `create()`s each value.
-- `belongsTo` — resolves the foreign key name from the relation and assigns it on the parent.
-- Anything else (or non-relation attributes) is assigned directly to the model.
-
 ## Output: IndexResource
 
 The pipeline result is wrapped in `SchoolAid\Nadota\Http\Resources\Index\IndexResource`, which formats the paginator (data + pagination meta) for the API response.

@@ -394,6 +394,21 @@ abstract class Field implements FieldInterface
     }
 
     /**
+     * Drop the `id` of each formatted related item when withoutId() is set.
+     */
+    protected function withoutIdsUnlessIncluded(array $items): array
+    {
+        if ($this->includeIdInResponse) {
+            return $items;
+        }
+
+        return array_map(function ($item) {
+            unset($item['id']);
+            return $item;
+        }, $items);
+    }
+
+    /**
      * Get the component path.
      *
      * @return string|null
@@ -697,7 +712,51 @@ abstract class Field implements FieldInterface
         // Regular fields just need their attribute
         $attribute = $this->getAttribute();
 
-        return $attribute ? [$attribute] : [];
+        if (!$attribute) {
+            return [];
+        }
+
+        // A computed (displayUsing) field may be named after a column its callback reads,
+        // or after nothing at all. Only a real column may go in the SELECT: MySQL and
+        // PostgreSQL reject an unknown one (SQLite reads it as a string literal).
+        if ($this->computed && !static::isTableColumn($modelClass, $attribute)) {
+            return [];
+        }
+
+        return [$attribute];
+    }
+
+    /**
+     * Column listings already read, per connection and table.
+     *
+     * @var \WeakMap<\Illuminate\Database\Connection, array<string, array<int, string>>>|null
+     */
+    private static ?\WeakMap $tableColumns = null;
+
+    /**
+     * Whether the model's table has the given column. When the schema cannot be read
+     * the column is assumed to exist, as before.
+     */
+    protected static function isTableColumn(string $modelClass, string $column): bool
+    {
+        try {
+            $model = new $modelClass;
+            $connection = $model->getConnection();
+            $table = $model->getTable();
+
+            self::$tableColumns ??= new \WeakMap();
+            $listed = self::$tableColumns[$connection] ?? [];
+
+            if (!isset($listed[$table])) {
+                $listed[$table] = array_map('strtolower', $connection->getSchemaBuilder()->getColumnListing($table));
+                self::$tableColumns[$connection] = $listed;
+            }
+        } catch (\Throwable) {
+            return true;
+        }
+
+        // An empty listing means the table could not be found: keep the column.
+        return $listed[$table] === [] || in_array(strtolower($column), $listed[$table], true);
     }
 
     /**

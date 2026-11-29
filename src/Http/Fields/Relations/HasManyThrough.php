@@ -69,8 +69,9 @@ class HasManyThrough extends Field
         $this->showOnCreation = false;
         $this->showOnUpdate = false;
 
-        // Don't apply in index query
-        $this->applyInIndexQuery = false;
+        // Loaded with the index query only when shown on the index (fieldsForIndex), so a
+        // to-many column on the index is eager loaded instead of queried per row
+        $this->applyInIndexQuery = true;
         $this->applyInShowQuery = true;
 
         if ($resource) {
@@ -221,6 +222,10 @@ class HasManyThrough extends Field
             $relationResource->withoutFields();
         }
 
+        if (!$this->shouldIncludeId()) {
+            $relationResource->withoutId();
+        }
+
         return $relationResource->formatCollection($items, $request, [
             'hasMore' => $this->hasMoreItems,
         ]);
@@ -253,13 +258,13 @@ class HasManyThrough extends Field
     protected function formatBasic(Collection $items): array
     {
         return [
-            'data' => $items->map(function ($item) {
+            'data' => $this->withoutIdsUnlessIncluded($items->map(function ($item) {
                 return [
                     'id' => $item->getKey(),
                     'label' => $this->resolveLabelBasic($item),
                     'deletedAt' => $item->deleted_at ?? null,
                 ];
-            })->toArray(),
+            })->toArray()),
             'meta' => [
                 'total' => $items->count(),
                 'hasMore' => $this->hasMoreItems,
@@ -292,65 +297,6 @@ class HasManyThrough extends Field
     public function applySorting(Builder $query, $sortDirection, $modelInstance): Builder
     {
         return $query;
-    }
-
-    /**
-     * Get columns to select for the related model in eager loading.
-     * HasManyThrough is complex - the FK is on the intermediate table.
-     *
-     * @param Request $request
-     * @return array|null
-     */
-    public function getRelatedColumns(Request $request): ?array
-    {
-        $columns = parent::getRelatedColumns($request);
-
-        if ($columns === null) {
-            return null;
-        }
-
-        // For HasManyThrough, try to include the laravel_through_key
-        // which Laravel automatically adds during eager loading
-        $throughKey = $this->resolveThroughKey($request);
-
-        if ($throughKey && !in_array($throughKey, $columns)) {
-            $columns[] = $throughKey;
-        }
-
-        return $columns;
-    }
-
-    /**
-     * Resolve the through key from the Eloquent relationship.
-     *
-     * @param Request $request
-     * @return string|null
-     */
-    protected function resolveThroughKey(Request $request): ?string
-    {
-        try {
-            if (!method_exists($request, 'getResource')) {
-                return null;
-            }
-
-            $parentResource = $request->getResource();
-            $parentModelClass = $parentResource->model;
-            $parentModel = new $parentModelClass;
-            $relationName = $this->getRelation();
-
-            if (method_exists($parentModel, $relationName)) {
-                $relation = $parentModel->{$relationName}();
-
-                if ($relation instanceof \Illuminate\Database\Eloquent\Relations\HasManyThrough) {
-                    // Return the second local key (the key on the final table)
-                    return $relation->getSecondLocalKeyName();
-                }
-            }
-        } catch (\Throwable $e) {
-            // Silently fail
-        }
-
-        return null;
     }
 
     /**

@@ -75,7 +75,7 @@ it('is only shown on detail and only applied to the show query by default', func
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeFalse()
         ->and($field->isShowOnUpdate($request, null))->toBeFalse()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue()
         ->and($field->hasPivotColumns())->toBeFalse()
         ->and($field->getPivotColumns())->toBe([]);
@@ -243,7 +243,7 @@ it('does not add intermediate-table columns to the far table select', function (
     ))->find($school->id);
 
     expect($loaded->studentsByLevel->pluck('name')->all())->toBe(['Seven']);
-})->skip('ISSUE REL-006: getRelatedColumns() adds getSecondLocalKeyName() (an intermediate-table column) to the far table select');
+});
 
 // --- fill / sorting / filters / export ---------------------------------
 
