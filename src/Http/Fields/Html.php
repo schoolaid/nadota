@@ -6,6 +6,8 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class Html extends Field
 {
+    use Traits\SanitizesHtmlTrait;
+
     protected bool $sanitize = true;
     protected ?array $allowedTags = null;
 
@@ -33,7 +35,8 @@ class Html extends Field
     }
 
     /**
-     * Set allowed HTML tags for sanitization.
+     * Set allowed HTML tags for sanitization: with sanitization on, other tags are unwrapped on the
+     * backend (their text is kept). See SanitizesHtmlTrait.
      */
     public function allowedTags(array $tags): static
     {

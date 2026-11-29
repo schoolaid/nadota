@@ -76,4 +76,4 @@ it('strips script tags before storing when sanitization is on', function () {
         ->resolveForStore(createNadotaRequest(), new TestModel(), null, '<p>ok</p><script>alert(1)</script>');
 
     expect($stored)->not->toContain('<script');
-})->skip('ISSUE FLD-012: sanitize() is only a frontend flag, the backend stores and returns raw HTML');
+});

@@ -289,8 +289,7 @@ it('strips script tags from sanitized html fields', function (string $attribute)
         ->assertCreated()->json('data.id');
 
     expect(roundTripRawColumn($id, $attribute))->not->toContain('<script');
-})->with(['Html' => ['html_notes'], 'RichText' => ['rich_bio']])
-    ->skip('ISSUE FLD-012: sanitize() defaults to true but nothing sanitizes on the backend');
+})->with(['Html' => ['html_notes'], 'RichText' => ['rich_bio']]);
 
 it('rejects values outside the options of option fields', function (string $attribute, mixed $value) {
     $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => $value]))
