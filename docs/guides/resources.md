@@ -42,11 +42,13 @@ You do not register resources manually. On boot, Nadota scans the directory conf
 'path_resources' => 'app/Nadota',
 ```
 
-`ResourceManager::registerResource()` walks that directory with Symfony Finder, loads every class whose name ends in `Resource` and that is a subclass of `Resource`, and indexes it by its URI key. Each resource **must** declare a `$model` property — registration throws an exception otherwise.
+`ResourceManager::registerResource()` walks that directory with Symfony Finder, reads the class each file declares (its `namespace` and `class`, so any PSR-4 mapping works), keeps the instantiable subclasses of `Resource`, and indexes them by their URI key. Each resource **must** declare a `$model` property — registration throws an exception otherwise. The path may be relative to `base_path()` or absolute; a directory that does not exist yet registers nothing.
 
 The URI key is derived from the class name (`Helpers::toUri()`), and it is what appears in the route as `{resourceKey}`. You can read it from `PostResource::getKey()`.
 
-> In production, discovery results can be cached. The cache key is `nadota.key_resources_cache`.
+> Discovery runs on every boot; it is not cached.
+
+To keep a discovered resource out of the registry, call `NadotaService::excludeResources([...])` from a service provider's `register()` or `boot()`.
 
 ## The `$model` property
 
@@ -198,7 +200,7 @@ public function queryIndex(NadotaRequest $request, $query)
 
 | Method / property | Purpose |
 |---|---|
-| `title()` | Plural human title. Defaults to the pluralized, title-cased class basename. Override the `$title` property or the method. |
+| `title()` | Plural human title. Defaults to the pluralized, title-cased class basename without the `Resource` suffix (`StudentProfileResource` → `Student Profiles`). Override the `$title` property or the method. |
 | `description()` | Optional subtitle shown in the UI (defaults to `null`). |
 | `$displayIcon` / `displayIcon()` | Icon name shown in menus/headers. |
 | `displayLabel(Model $model)` | How a single record is rendered in relationships/options. Defaults to the first present attribute among `name`, `title`, `label`, `display_name`, `full_name`, `description`, falling back to the primary key. |
@@ -258,7 +260,7 @@ $resource->canSee(fn (NadotaRequest $request) => $request->user()->isAdmin());
 | `tools($request)` | `[]` | Resource tools. |
 | `queryIndex($request, $query)` | passthrough | Scope index/update queries. |
 | `getQuery($request, $model = null)` | new query | Base query builder. |
-| `title()` | pluralized class name | Resource title. |
+| `title()` | pluralized class name without `Resource` | Resource title. |
 | `description()` | `null` | Subtitle. |
 | `displayLabel($model)` | best-guess attribute | Single-record label. |
 | `optionsFormat($item)` | `value`/`label` | Options payload shape. |

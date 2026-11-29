@@ -12,7 +12,7 @@ For response shapes see [responses.md](./responses.md). For filter/search query 
 |--------|------|-----------|---------|
 | GET | `/menu` | `menu` | Build the navigation tree (sections and resource items the user can view). |
 
-See the [menu guide](../guides/menu.md). Menu items are filtered by the `viewAny` policy and the resource's `displayInMenu()`.
+See the [menu guide](../guides/menu.md). Menu items are filtered by the `viewAny` policy, the resource's `displayInMenu()` and its `canSee()`.
 
 ## Resource config
 
