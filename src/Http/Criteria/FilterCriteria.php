@@ -19,8 +19,10 @@ class FilterCriteria
     }
 
     /**
-     * Every filter a resource offers: the filters of its filterable fields (shown on the index
-     * or not), then the filters declared by the resource, with unique keys.
+     * Every filter a resource offers: the filters of its filterable fields the request may see
+     * on the index or on the detail view (a to-many relation hidden from the index counts, a
+     * field showWhen()/hideWhen() hides from this user does not: filtering on it would reveal its
+     * values), then the filters declared by the resource, with unique keys.
      *
      * GET /filters, GET /config, the index and the relation listings all use this one set, so
      * every listed filter is also applied.
@@ -30,7 +32,7 @@ class FilterCriteria
      */
     public static function filtersFor($resource, NadotaRequest $request): array
     {
-        $fieldFilters = $resource->flattenFields($request)
+        $fieldFilters = $resource->flattenFieldsVisibleForAny($request, ['isShowOnIndex', 'isShowOnDetail'])
             ->filter(fn ($field) => $field->isFilterable())
             ->flatMap(fn ($field) => $field->filters())
             ->all();
