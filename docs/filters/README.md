@@ -49,7 +49,7 @@ public function filters(NadotaRequest $request): array
 }
 ```
 
-Both approaches can be combined on the same Resource. Nadota lists and applies one set: the filters of every filterable field (shown on the index or not, so to-many relation fields work too), then the ones returned by `filters()`.
+Both approaches can be combined on the same Resource. Nadota lists and applies one set: the filters of every filterable field the request may see on the index or on the detail view (so to-many relation fields work too; a field `showWhen()` / `hideWhen()` hides from the user gives none), then the ones returned by `filters()`.
 
 Each filter key is unique within the resource. When a `filters()` filter would share the key of an earlier filter (`NumberFilter::make('Age Range', 'age')` next to `Number::make('Age', 'age')->filterable()`), it is renamed `age_2`; a range filter keeps its free `age_from`/`age_to` request keys. Pick the key yourself with `->withKey('age_range')`.
 

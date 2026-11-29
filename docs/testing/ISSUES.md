@@ -10,6 +10,11 @@ below. The other 171 were worked on that branch. Each row of the [Index](#index-
 status, the commit and, where a decision was taken, the reason. The changes that break compatibility
 are listed under «Breaking» in [CHANGELOG.md](../../CHANGELOG.md) [Unreleased].
 
+- The QA review of the branch (2026-11-28) found seven regressions in fixes of this branch (B1–B7); they
+  are fixed and noted in the rows of FLD-001, FLD-021, FLD-023, OPS-018/AUD-015, FLT-004 and REL-015,
+  plus B2 (`b248ed2`, `exclude_*` rules, from FLD-001's `fill()` for every field). Their tests:
+  `tests/ServiceIntegration/QaReviewPersistTest.php`, `tests/Feature/Http/Filters/HiddenFieldFiltersTest.php`,
+  `ResourceExportServiceTest` › QA B3, `NoteMorphToTest` › QA B6.
 - Partly fixed: REL-019 (search by `searchableRelations` is still a doubt), OPS-027 (two low
   leftovers, see the row).
 - Open by decision: TRT-017 (URL shape the panels read; change it together with them).
@@ -154,7 +159,7 @@ cause closes several IDs at once.
 | [CORE-008](findings/core.md) | low | core | ☑️ **Closed by decision** (`ae9360a`) — Several relation fields report another relation's `type` — _`type` stays the UI family (Toggle/Exists `boolean`, through/morph relations their family); `relationType` is on every relation field (added to BelongsTo/MorphTo)_ |  |
 | [CORE-009](findings/core.md) | low | core | ✅ **Fixed** (`176da36`) — `tests/ServiceIntegration/README.md` is stale |  |
 | [CORE-010](findings/core.md) | low | core | ✅ **Fixed** (`83879a3`) — PHP 8.4 implicit-nullable parameters in filters | TRT-020, AUD-008 |
-| [FLD-001](findings/fields.md) | high | fields | ✅ **Fixed** (`795e1a4`) — `Signature::fill()` never runs on store/update: disk mode, `clear` and file replacement are broken through the API |  |
+| [FLD-001](findings/fields.md) | high | fields | ✅ **Fixed** (`795e1a4`) — `Signature::fill()` never runs on store/update: disk mode, `clear` and file replacement are broken through the API · QA B1 `173d829`: in disk mode only the stored path is kept; files outside `storeOnDisk()`'s directory are never deleted |  |
 | [FLD-002](findings/fields.md) | high | fields | ✅ **Fixed** (`785ccae`) — `KeyValue::fill()` never runs: readonly/hidden keys can be overwritten, unknown keys kept, JSON strings double encoded |  |
 | [FLD-003](findings/fields.md) | medium | fields | ✅ **Fixed** (`9e7292c`) — `Json`: a JSON string payload is double encoded; `fill()` is dead and nulls missing keys; no `json` rule |  |
 | [FLD-004](findings/fields.md) | medium | fields | ✅ **Fixed** (`795e1a4`) — `ArrayField::fill()` never runs: no casting, de-duplication or empty-item removal on store/update |  |
@@ -174,9 +179,9 @@ cause closes several IDs at once.
 | [FLD-018](findings/fields.md) | low | fields | ✅ **Fixed** (`dbc0a46`) — Every `ArrayField` reports itself as sortable |  |
 | [FLD-019](findings/fields.md) | low | fields | ✅ **Fixed** (`5bed5c0`) — `CustomComponent` runs its `withData()` callback three times per serialization |  |
 | [FLD-020](findings/fields.md) | low | fields | ✅ **Fixed** (`5bed5c0`) — `CustomComponent::component()` does not change the serialized component |  |
-| [FLD-021](findings/fields.md) | low | fields | ✅ **Fixed** (`b19e434`) — `DateTime` with a custom display format stores the current time of day and rolls invalid dates over |  |
+| [FLD-021](findings/fields.md) | low | fields | ✅ **Fixed** (`b19e434`) — `DateTime` with a custom display format stores the current time of day and rolls invalid dates over · QA B7 `5c806e6`: `normalizeInput()` parses the same strict way, so it holds through store/update |  |
 | [FLD-022](findings/fields.md) | low | fields | ✅ **Fixed** (`c92fa3a`) — `VariableText` validation gaps |  |
-| [FLD-023](findings/fields.md) | low | fields | ✅ **Fixed** (`4c4c547`) — Option fields accept values outside their options |  |
+| [FLD-023](findings/fields.md) | low | fields | ✅ **Fixed** (`4c4c547`) — Option fields accept values outside their options · QA B5 `89e62ba`: a boolean sent back for 0/1 options becomes 0/1 before `in:` |  |
 | [FLD-024](findings/fields.md) | low | fields | ✅ **Fixed** (`dbc0a46`) — `Image::disablePreviewOnIndex()` never has an effect |  |
 | [FLD-025](findings/fields.md) | low | fields | ✅ **Fixed** (`beab475`) — Closure rules are serialized to the frontend as `{}` — _decision: rule objects that can be written as a string are sent as that string; closures are left out_ |  |
 | [FLD-026](findings/fields.md) | low | fields | ✅ **Fixed** (`176da36`, `41c2ddc`) — `toBeFieldType` expectation in `tests/Pest.php` cannot work |  |
@@ -201,7 +206,7 @@ cause closes several IDs at once.
 | [REL-012](findings/relations.md) | low | relations | ✅ **Fixed** (`3e9b1c1`) — Attach/create affordances are not gated consistently across relation fields |  |
 | [REL-013](findings/relations.md) | low | relations | ✅ **Fixed** (`cfca604`) — Collection payloads differ between relation types — _`withoutId()` on every to-many relation; HasMany without a resource keeps `attributes` and item `permissions` stay (decision, documented)_ |  |
 | [REL-014](findings/relations.md) | low | relations | ✅ **Fixed** (`0fa43cf`) — `docs/fields/relation-fields.md` contradicts the code |  |
-| [REL-015](findings/relations.md) | medium | relations | ✅ **Fixed** (`6145ea8`) — Morph maps are ignored | FLT-014 |
+| [REL-015](findings/relations.md) | medium | relations | ✅ **Fixed** (`6145ea8`) — Morph maps are ignored · QA B6 `07835d0`: a stored map alias that differs from the field's reads back | FLT-014 |
 | [REL-016](findings/relations.md) | low | relations | ✅ **Fixed** (`8036dc6`, `bd1e833`) — `MorphTo` assumes `{relation}_type` / `{relation}_id` columns |  |
 | [REL-017](findings/relations.md) | medium | relations | ✅ **Fixed** (`2997d69`) — A to-many relation shown on the index is loaded per row (N+1) |  |
 | [REL-018](findings/relations.md) | low | relations | ✅ **Fixed** (`9262c77`) — `Handlers/RelationHandler` is dead and broken |  |
@@ -211,7 +216,7 @@ cause closes several IDs at once.
 | [FLT-001](findings/filters.md) | high | filters | ✅ **Fixed** (`3098b77`) — A field filter and a resource filter with the same key: duplicate keys, an unreachable range filter, a hijacked exact filter |  |
 | [FLT-002](findings/filters.md) | medium | filters | ✅ **Fixed** (`3098b77`) — The documented nested range format `filters[key][from\|to]` is silently ignored |  |
 | [FLT-003](findings/filters.md) | medium | filters | ✅ **Fixed** (`3098b77`) — A date range "to" bound excludes the end day on datetime columns |  |
-| [FLT-004](findings/filters.md) | high | filters | ✅ **Fixed** (`3098b77`) — Filters of fields hidden from the index are listed but never applied, and that covers every to-many and has-one relation filter by default |  |
+| [FLT-004](findings/filters.md) | high | filters | ✅ **Fixed** (`3098b77`) — Filters of fields hidden from the index are listed but never applied, and that covers every to-many and has-one relation filter by default · QA B4 `782f49d`: only fields shown to the request on index or detail give filters |  |
 | [FLT-005](findings/filters.md) | medium | filters | ✅ **Fixed** (`3098b77`) — DynamicSelectFilter static options in `{value, label}` form lose their label |  |
 | [FLT-006](findings/filters.md) | medium | filters | ✅ **Fixed** (`3098b77`) — Zero and empty-string values are handled differently by each filter |  |
 | [FLT-007](findings/filters.md) | low | filters | ✅ **Fixed** (`3098b77`) — ExistsFilter treats every unrecognised value as "false" |  |
@@ -294,7 +299,7 @@ cause closes several IDs at once.
 | [OPS-015](findings/ops.md) | low | ops | ✅ **Fixed** (`6eb6222`, `6b29e9f`) — Action failures echo the exception message to the client | AUD-022, HTTP-014 |
 | [OPS-016](findings/ops.md) | low | ops | ✅ **Fixed** (`eb3c8fb`, `6eb6222`, `aab1b2a`) — Scalar `resources` / `columns` values are a 500 (TypeError) |  |
 | [OPS-017](findings/ops.md) | medium | ops | ✅ **Fixed** (`1fccd55`) — Action-events endpoints type `{id}` as `int` | CORE-003 |
-| [OPS-018](findings/ops.md) | medium | ops | ✅ **Fixed** (`aab1b2a`) — An `exportable()` field hidden from index is always exported empty | AUD-015 |
+| [OPS-018](findings/ops.md) | medium | ops | ✅ **Fixed** (`aab1b2a`) — An `exportable()` field hidden from index is always exported empty · QA B3 `9933a5f`: `exportable()` keeps `showWhen()`/`hideWhen()` and hidden sections | AUD-015 |
 | [OPS-019](findings/ops.md) | medium | ops | ✅ **Fixed** (`aab1b2a`) — `nadota.export.enabled`, `sync_limit` and `chunk_size` are never read | AUD-014 |
 | [OPS-020](findings/ops.md) | low | ops | ✅ **Fixed** (`aab1b2a`) — Export filename is pasted unescaped into `Content-Disposition` | AUD-018 |
 | [OPS-021](findings/ops.md) | medium | ops | ✅ **Fixed** (`af36502`) — CSV / formula injection in exports | AUD-017 |
@@ -319,7 +324,7 @@ cause closes several IDs at once.
 | [AUD-012](findings/audit.md) | medium | audit | ✅ **Fixed** (`c12db48`) — Default install serves the menu and CRUD to guests | AUD-030 |
 | [AUD-013](findings/audit.md) | high | audit | ✅ **Fixed** (`af36502`) — `/export` ignores the `export` ability that `/export/config` reports | OPS-022 |
 | [AUD-014](findings/audit.md) | medium | audit | ✅ **Fixed** (`aab1b2a`) — `export.enabled`, `export.sync_limit`, `export.chunk_size` are never read | OPS-019 |
-| [AUD-015](findings/audit.md) | medium | audit | ✅ **Fixed** (`aab1b2a`) — Fields hidden from index but `exportable()` are exported empty | OPS-018 |
+| [AUD-015](findings/audit.md) | medium | audit | ✅ **Fixed** (`aab1b2a`) — Fields hidden from index but `exportable()` are exported empty · QA B3 `9933a5f`: `exportable()` keeps `showWhen()`/`hideWhen()` and hidden sections | OPS-018 |
 | [AUD-016](findings/audit.md) | medium | audit | ✅ **Fixed** (`a65d189`) — Export evaluates index visibility without the request | TRT-003 |
 | [AUD-017](findings/audit.md) | medium | audit | ✅ **Fixed** (`af36502`) — Spreadsheet formula injection in XLSX and CSV exports | OPS-021 |
 | [AUD-018](findings/audit.md) | low | audit | ✅ **Fixed** (`aab1b2a`) — `filename` is put into `Content-Disposition` unescaped | OPS-020 |

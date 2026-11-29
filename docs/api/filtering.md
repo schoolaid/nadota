@@ -49,7 +49,7 @@ filter keeps its `_from`/`_to` request keys when nobody else uses them. Choose a
 `->withKey('age_range')`.
 
 Every listed filter is applied: the index, the relation listings and `/filters` use the same set
-(every filterable field, shown on the index or not, plus `filters()`).
+(every filterable field the request may see on the index or on the detail view, plus `filters()`; a field `showWhen()` / `hideWhen()` hides from the user gives no filter).
 
 ### Select filter
 

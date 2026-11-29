@@ -84,7 +84,7 @@ class UserResource extends Resource
 - Non-relationship fields are exportable.
 - Relationship fields are excluded **except** single-value relations: `BelongsTo`, `MorphTo`, `HasOne`, `HasOneThrough` and `MorphOne` (exported as the related record's label, from the field's related resource — for `MorphTo`, from the resource of the target's type).
 - A field explicitly marked exportable is always included. To-many relations (`HasMany`, `HasManyThrough`, `BelongsToMany`, `MorphMany`, `MorphToMany`, `MorphedByMany`) export the related items joined with `exportSeparator()` (default `, `), ordered by the related key, using `exportUsing($attribute)`, the display attribute or a guessed one (`name`, `title`, …), limited per record by `exportLimit($n)`. They are eager-loaded once per chunk, not queried per row.
-- A field hidden from the index but marked `exportable()` gets its column selected and its relation loaded like an index field.
+- A field hidden from the index but marked `exportable()` gets its column selected and its relation loaded like an index field. `exportable()` overrides only the plain `showOnIndex` flag: a field `showWhen()` / `hideWhen()` hides from the user (or inside a section hidden that way), or whose `showOnIndex` is a callback that says no, is not exported.
 
 Override these methods to customize. Row values come from each field's `resolveForExport()` (so, e.g., a `Select` exports its label, not its raw value), then `formatExportValue()` normalizes them: `null` → `''`, arrays/objects → JSON, booleans → `Yes`/`No`.
 

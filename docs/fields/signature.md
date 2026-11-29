@@ -21,7 +21,7 @@ Signature::make('Signature', 'signature')
 
 ## Storage modes
 
-By default the signature is stored as a base64 string (`storeAsBase64()`). In disk mode, base64 data submitted from the frontend is decoded and saved as a file; the model stores the file path and the previous file is deleted once the save commits (a rolled-back save deletes the new file and keeps the old one). A stored path sent back is kept.
+By default the signature is stored as a base64 string (`storeAsBase64()`). In disk mode, base64 data submitted from the frontend is decoded and saved as a file; the model stores the file path and the previous file is deleted once the save commits (a rolled-back save deletes the new file and keeps the old one). A stored path sent back is kept; any other path is ignored, so a client cannot point the column at another file of the disk. Only files inside the `storeOnDisk()` directory are ever deleted.
 
 | Method | Description |
 | ------ | ----------- |

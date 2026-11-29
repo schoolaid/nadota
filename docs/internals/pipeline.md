@@ -113,7 +113,7 @@ $values = FilterCriteria::normalize(FilterCriteria::requestValues($data->request
 (new FilterCriteria($values))->apply($data->request, $data->query, $filters);
 ```
 
-- The filters of every filterable field (shown on the index or not) are merged with explicit resource filters and given unique keys — the same set `/filters` lists.
+- The filters of every filterable field shown to the request on the index or on the detail view are merged with explicit resource filters and given unique keys — the same set `/filters` lists.
 - `requestValues()` rejects a `filters` parameter that is not an array with a 422; `normalize()` converts split range keys (`{attr}_from` / `{attr}_to`, or nested `filters[key][from|to]`) into the `['start' => ..., 'end' => ...]` shape range filters expect, keyed by the filter `key()`. Non-range filters pass through using their own key.
 - `FilterCriteria` matches each request value to a filter by `key()` and calls `apply()`. See [filter internals](./filters.md).
 
