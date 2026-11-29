@@ -3,6 +3,7 @@
 namespace SchoolAid\Nadota\Http\Services\Traits;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
@@ -57,14 +58,19 @@ trait ProcessesFields
      *
      * @param Collection $fields
      * @param Model|null $model For update operations, to replace :id placeholder
+     * @param Request|null $request Lets a field pick its rules from the request (DynamicField)
      * @return array
      */
-    protected function buildValidationRules(Collection $fields, ?Model $model = null): array
+    protected function buildValidationRules(Collection $fields, ?Model $model = null, ?Request $request = null): array
     {
         $isUpdate = $model !== null;
         $rules = [];
 
         foreach ($fields as $field) {
+            if ($request !== null && method_exists($field, 'prepareForValidation')) {
+                $field->prepareForValidation($request, $model);
+            }
+
             if ($field instanceof MorphTo) {
                 $this->addMorphToRules($field, $rules, $model);
             } else {

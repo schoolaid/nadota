@@ -187,7 +187,7 @@ it('validates the dynamic value with the rules of the matched field', function (
     $this->postJson(showcaseUrl(), showcasePayload(['status' => 'draft', 'snippet' => 'not a number']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('snippet');
-})->skip('ISSUE FLD-006: the Number rules of the matched type never reach the validator');
+});
 
 // ---------------------------------------------------------------------------
 // Signature (base64 mode)

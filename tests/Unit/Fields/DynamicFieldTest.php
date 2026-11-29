@@ -469,7 +469,23 @@ it('validates with the rules of the matched field', function () {
     $field->toArray(createNadotaRequest(['status' => 'number']), answerModel('number', null));
 
     expect($field->getRules())->toContain('numeric')->toContain('min:0');
-})->skip('ISSUE FLD-006: DynamicField::getRules() is inside an unterminated docblock, so only the base rules apply');
+});
+
+it('validates with the type sent in the request before the stored one', function () {
+    $field = answerDynamicField();
+
+    $field->prepareForValidation(createNadotaRequest(['status' => 'number']), answerModel('bool', 'yes'));
+    $sent = $field->getRulesFor(true);
+
+    $field->prepareForValidation(createNadotaRequest(), answerModel('number', '1'));
+    $stored = $field->getRulesFor(true);
+
+    $field->prepareForValidation(createNadotaRequest(['status' => 'bool']), answerModel('number', '1'));
+
+    expect($sent)->toContain('numeric')
+        ->and($stored)->toContain('numeric')
+        ->and($field->getRulesFor(true))->not->toContain('numeric');
+});
 
 it('delegates the save hooks to the matched field', function () {
     $model = answerModel('bool', null);

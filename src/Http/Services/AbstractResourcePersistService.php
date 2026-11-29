@@ -50,7 +50,7 @@ abstract class AbstractResourcePersistService
 
         $this->normalizeFieldInputs($fields, $request, $model);
 
-        $rules = $this->buildValidationRules($fields, $this->isUpdate() ? $model : null);
+        $rules = $this->buildValidationRules($fields, $this->isUpdate() ? $model : null, $request);
 
         $validator = Validator::make($request->all(), $rules, $this->buildValidationMessages($fields));
 
