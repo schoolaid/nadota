@@ -212,7 +212,7 @@ describe('composite row on the kitchen-sink resource', function () {
         }
 
         expect($countBuilds())->toBe($withOneRow);
-    })->skip('ISSUE HTTP-016: every index row rebuilds fields() through getPermissionsForResource() -> getFieldPermissions() -> flattenFields()');
+    });
 });
 
 describe('pagination', function () {
