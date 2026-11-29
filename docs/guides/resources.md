@@ -280,7 +280,7 @@ $resource->canSee(fn (NadotaRequest $request) => $request->user()->isAdmin());
 | `$withOnIndex` / `$withOnShow` | `[]` | Relations eager-loaded on index / detail. |
 | `$usesSoftDeletes` | `null` | Force soft-delete support on/off; `null` autodetects from the model. See [soft deletes](soft-deletes.md). |
 | `$canDelete` / `$canForceDelete` / `$canRestore` | `true` | Globally enable each destructive action. |
-| `$availableInGlobalOptions` | `false` | Expose the resource in the global `/options` endpoint. |
+| `$availableInGlobalOptions` | `false` | Expose the resource in the global `/options` endpoint. That endpoint is public (no `nadota.middlewares`): opting in publishes the resource key and its filter keys/labels to guests, and its `fields()`/`filters()` run without a user. |
 | `$showRowCheckbox` / `$showSelectAll` | `false` | Bulk-selection UI. |
 | `$detailCardWidth` | `null` | Detail card width (`sm`…`full` or CSS value). |
 | `$mainCardCollapsible` / `$mainCardDefaultCollapsed` | `true` | Index main-card behavior. |

@@ -211,7 +211,7 @@ For select / relation fields. The `{fieldName}` is the field name.
 | GET | `/{resourceKey}/resource/field/{fieldName}/options/paginated` | `resource.field.options.paginated` | Paginated options. |
 | GET | `/{resourceKey}/resource/field/{fieldName}/morph-options/{morphType}` | `resource.field.morph.options` | Options for a specific morph type of a morph field. |
 | GET | `/{resourceKey}/resource/options` | `resource.options` | Records of the resource itself as options (uses `displayLabel`). |
-| GET | `/options` | `global.options` (public) | All registered resources with their filter keys/labels. No resource key. |
+| GET | `/options` | `global.options` (public) | The resources that opt in with `$availableInGlobalOptions = true`, with their filter keys/labels. No resource key. |
 
 ### Options query parameters
 
@@ -227,6 +227,8 @@ For select / relation fields. The `{fieldName}` is the field name.
 | `page` / `per_page` | int | 1 / 15 | For the paginated endpoint (`perPage` is not read). |
 
 Authorization for field/resource options checks `viewAny`, falling back to `viewOptions`.
+
+`/options` is registered in `routes/public.php` with the `api` middleware only, **not** `nadota.middlewares`: a guest can call it even when every other route requires authentication. It never returns records or filter option values, but it does publish each opted-in resource's key and its filter keys and labels, and it builds those resources' `fields()` / `filters()` without a user. A resource that opts in must therefore tolerate `$request->user() === null` in both methods (use `?->`), or it turns the public endpoint into a 500.
 
 ## Export
 
