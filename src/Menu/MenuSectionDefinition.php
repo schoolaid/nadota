@@ -94,12 +94,14 @@ class MenuSectionDefinition
 
     public function toMenuSection(array $children = []): MenuSection
     {
-        return new MenuSection(
+        return (new MenuSection(
             $this->label,
             $this->icon,
             $children,
             $this->order,
             false
-        );
+        ))
+            ->collapsible($this->collapsible)
+            ->defaultCollapsed($this->defaultCollapsed);
     }
 }

@@ -61,7 +61,7 @@ describe('info', function () {
 
     it('derives a default title without the word Resource', function () {
         $this->getJson($this->apiUrl('student', 'info'))->assertOk()->assertJsonPath('data.title', 'Students');
-    })->skip('ISSUE CORE-006: Resource::title() pluralises the class basename, so StudentResource is titled "Student Resources"');
+    });
 });
 
 describe('config', function () {

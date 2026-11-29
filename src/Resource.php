@@ -148,7 +148,7 @@ abstract class Resource implements Contracts\ResourceInterface
     protected ?string $mainCardTitle = null;
 
     public function __construct(
-        ResourceAuthorizationInterface $resourceAuthorization = null
+        ?ResourceAuthorizationInterface $resourceAuthorization = null
     )
     {
         $this->resourceAuthorization = $resourceAuthorization ?? app(ResourceAuthorizationInterface::class);
@@ -163,7 +163,17 @@ abstract class Resource implements Contracts\ResourceInterface
 
     public function title(): string
     {
-        return $this->title ?? Str::plural(Str::title(Str::snake(class_basename(get_called_class()), ' ')));
+        if (isset($this->title)) {
+            return $this->title;
+        }
+
+        // StudentProfileResource => "Student Profiles", the same convention as the key (Helpers::toUri())
+        $basename = class_basename(get_called_class());
+        if (str_ends_with($basename, 'Resource') && $basename !== 'Resource') {
+            $basename = substr($basename, 0, -strlen('Resource'));
+        }
+
+        return Str::plural(Str::title(Str::snake($basename, ' ')));
     }
 
     /**
@@ -263,7 +273,7 @@ abstract class Resource implements Contracts\ResourceInterface
 
     abstract public function fields(NadotaRequest $request);
 
-    public function getQuery(NadotaRequest $request, Model $modelInstance = null): Builder
+    public function getQuery(NadotaRequest $request, ?Model $modelInstance = null): Builder
     {
         if ($modelInstance) {
             return $modelInstance->newQuery();

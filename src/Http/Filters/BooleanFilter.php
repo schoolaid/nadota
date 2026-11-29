@@ -9,7 +9,7 @@ class BooleanFilter extends Filter
     protected mixed $trueValue = 1;
     protected mixed $falseValue = 0;
 
-    public function __construct(string $name = null, string $field = null, string $type = null, string $component = null, $id = null)
+    public function __construct(?string $name = null, ?string $field = null, ?string $type = null, ?string $component = null, $id = null)
     {
         parent::__construct($name, $field, $type ?? 'boolean', $component ?? 'FilterBoolean', $id);
     }

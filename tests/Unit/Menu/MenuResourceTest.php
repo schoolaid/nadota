@@ -28,12 +28,14 @@ it('serializes a menu item with exactly label, key, icon, urls, children, order 
     ]);
 });
 
-it('serializes a section with isSection, title, icon, enableSearch, nested children and order', function () {
+it('serializes a section with isSection, title, icon, enableSearch, nested children, order and collapsing', function () {
     $section = new MenuSection('Content', 'Boxes', [MenuItem::make('Posts', 'posts')], 3, true);
 
     $payload = json_decode(json_encode((new MenuSectionResource($section))->toArray(new NadotaRequest())), true);
 
-    expect(array_keys($payload))->toBe(['isSection', 'title', 'icon', 'enableSearch', 'children', 'order'])
+    expect(array_keys($payload))->toBe(['isSection', 'title', 'icon', 'enableSearch', 'children', 'order', 'collapsible', 'defaultCollapsed'])
+        ->and($payload['collapsible'])->toBeTrue()
+        ->and($payload['defaultCollapsed'])->toBeFalse()
         ->and($payload['isSection'])->toBeTrue()
         ->and($payload['title'])->toBe('Content')
         ->and($payload['icon'])->toBe('Boxes')
@@ -64,4 +66,4 @@ it('serializes the children of a plain menu item', function () {
 
     expect($payload[0]['children'])->toHaveCount(1)
         ->and($payload[0]['children'][0]['key'])->toBe('child');
-})->skip('ISSUE AUD-004: MenuItemResource hard-codes children => [], so MenuItem children never reach the JSON');
+});

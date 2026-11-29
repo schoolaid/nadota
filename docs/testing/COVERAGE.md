@@ -145,7 +145,7 @@ coverage guard).
 | AuthorizesResources | Unit/Traits/AuthorizesResourcesTest | 7 | full |
 | Makeable | Unit/Traits/MakeableTest | 6 | full |
 | PrepareResource | Unit/Traits/PrepareResourceTest | 7 | full |
-| ResourceExportable | Unit/Export/ResourceExportableTest (not modified) | 13 | partial (audit only, TRT-022) |
+| ResourceExportable | Unit/Traits/ResourceExportableTest | 14 | partial |
 | ResourceMenuOptions | — | — | none here (menu agent) |
 | ResourcePagination | Unit/Traits/ResourcePaginationTest | 9 (5 + 4) | full |
 | ResourceRelatable | Unit/Traits/ResourceRelatableTest | 4 | full |

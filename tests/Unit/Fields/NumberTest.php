@@ -23,19 +23,19 @@ it('has correct type and component', function () {
 it('can set minimum value', function () {
     $field = Number::make('Age', 'age')->min(18);
     
-    expect($field->min)->toBe(18.0);
+    expect(protectedProperty($field, 'min'))->toBe(18.0);
 });
 
 it('can set maximum value', function () {
     $field = Number::make('Age', 'age')->max(120);
     
-    expect($field->max)->toBe(120.0);
+    expect(protectedProperty($field, 'max'))->toBe(120.0);
 });
 
 it('can set step value', function () {
     $field = Number::make('Price', 'price')->step(0.01);
     
-    expect($field->step)->toBe(0.01);
+    expect(protectedProperty($field, 'step'))->toBe(0.01);
 });
 
 it('can set all constraints', function () {
@@ -44,9 +44,9 @@ it('can set all constraints', function () {
         ->max(10)
         ->step(0.5);
     
-    expect($field->min)->toBe(1.0)
-        ->and($field->max)->toBe(10.0)
-        ->and($field->step)->toBe(0.5);
+    expect(protectedProperty($field, 'min'))->toBe(1.0)
+        ->and(protectedProperty($field, 'max'))->toBe(10.0)
+        ->and(protectedProperty($field, 'step'))->toBe(0.5);
 });
 
 it('adds numeric validation rule by default', function () {

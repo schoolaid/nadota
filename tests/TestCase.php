@@ -42,19 +42,13 @@ class TestCase extends Orchestra
             'prefix' => '',
         ]);
 
-        // Disable resource discovery during tests
-        config()->set('nadota.path', 'said');
-        config()->set('nadota.namespace', 'said');
-        config()->set('nadota.key_resources_cache', 'said_nadota_class_file_map');
+        // NadotaServiceProvider is not loaded (see getPackageProviders()), so nothing is discovered
+        // unless a test boots it; tests register resources with ResourceManager::registerResourceClass().
         config()->set('nadota.path_resources', __DIR__ . '/Resources');
         config()->set('nadota.middlewares', ['api']);
+        // Only belongsTo is configured: the other fields exercise their hard-coded component fallback.
         config()->set('nadota.fields', [
-            'text' => [
-                'type' => 'text',
-                'component' => 'FieldText'
-            ],
             'belongsTo' => [
-                'type' => 'belongsTo',
                 'component' => 'FieldBelongsTo'
             ]
         ]);

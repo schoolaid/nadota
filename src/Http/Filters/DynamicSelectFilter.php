@@ -24,10 +24,10 @@ class DynamicSelectFilter extends Filter
     protected ?string $morphFieldName = null;
 
     public function __construct(
-        string $name = null,
-        string $field = null,
-        string $type = null,
-        string $component = null,
+        ?string $name = null,
+        ?string $field = null,
+        ?string $type = null,
+        ?string $component = null,
         $id = null
     ) {
         parent::__construct($name, $field, $type ?? 'dynamicSelect', $component ?? 'FilterDynamicSelect', $id);

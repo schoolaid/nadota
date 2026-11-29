@@ -71,7 +71,7 @@ it('is visible until a canSee callback refuses, and hands the request to the cal
 it('builds an item from a resource with fromResource()', function () {
     $item = MenuItem::fromResource(GradeResource::class);
 
-    expect($item->getLabel())->toBe('Grade Resources') // CORE-006: the default title keeps "Resource"
+    expect($item->getLabel())->toBe('Grades') // CORE-006: the default title drops "Resource"
         ->and($item->getKey())->toBe('grade')
         ->and($item->getIcon())->toBe('LayoutPanelTop')
         ->and($item->getApiUrl())->toBe('nadota-api/grade/resource')
@@ -84,11 +84,17 @@ it('carries the resource order and the isResource flag in fromResource(), like t
 
     expect($item->getOrder())->toBe((new GradeResource())->orderInMenu())
         ->and($item->isResource())->toBeTrue();
-})->skip('ISSUE AUD-007: fromResource() ignores orderInMenu() (order 2) and leaves isResource false');
+});
 
 it('declares label and key as required constructor arguments', function () {
     $parameters = (new ReflectionMethod(MenuItem::class, '__construct'))->getParameters();
 
     expect($parameters[0]->isOptional())->toBeFalse()
         ->and($parameters[1]->isOptional())->toBeFalse();
-})->skip('ISSUE AUD-008: `string $label = null, string $key = null` are implicitly nullable but the properties are not; MenuItem::make() throws a TypeError');
+});
+
+it('types the order setter as an int', function () {
+    $parameter = (new ReflectionMethod(MenuItem::class, 'order'))->getParameters()[0];
+
+    expect((string) $parameter->getType())->toBe('int');
+});

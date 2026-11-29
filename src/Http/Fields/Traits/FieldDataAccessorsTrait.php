@@ -180,18 +180,20 @@ trait FieldDataAccessorsTrait
     }
 
     /**
-     * Magic getter for accessing protected properties in tests.
+     * Read-only access to the field's FieldData ($field->fieldData). Every other protected
+     * property stays protected: use its getter.
      */
     public function __get($name)
     {
         if ($name === 'fieldData') {
             return $this->fieldData;
         }
-        
-        if (property_exists($this, $name)) {
-            return $this->$name;
-        }
-        
+
         throw new \InvalidArgumentException("Property {$name} does not exist on " . static::class);
+    }
+
+    public function __isset($name): bool
+    {
+        return $name === 'fieldData' && isset($this->fieldData);
     }
 }

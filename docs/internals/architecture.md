@@ -72,28 +72,14 @@ Route::group($this->routeConfiguration(), fn () =>
     $this->loadRoutesFrom(__DIR__.'/../../routes/api.php'));       // middleware: config('nadota.middlewares')
 ```
 
-Both groups share `prefix => config('nadota.prefix', 'nadota-api')` and `as => 'nadota.api.'`. Both also **exclude** `SubstituteBindings::class` — Nadota resolves the resource itself from the `{resourceKey}` segment rather than relying on Laravel route-model binding. The protected group applies the middleware stack from `nadota.middlewares` (default `['api']`); the public group is fixed to `['api']` and currently serves only the global options endpoint. See [API routes](../api/routes.md) for the full route table.
+Both groups share `prefix => config('nadota.api.prefix', 'nadota-api')` (the same key every generated URL uses) and `as => 'nadota.api.'`. Both also **exclude** `SubstituteBindings::class` — Nadota resolves the resource itself from the `{resourceKey}` segment rather than relying on Laravel route-model binding. The protected group applies the middleware stack from `nadota.middlewares` (default `['api', 'auth']`); the public group is fixed to `['api']` and currently serves only the global options endpoint. See [API routes](../api/routes.md) for the full route table.
 
-## Resource discovery and caching
+## Resource discovery
 
-`src/Providers/ResourceServiceProvider.php` `boot()`:
-
-1. Registers publishable assets when running in console (`nadota-provider` stub, `nadota-config`).
-2. Merges `config/nadota.php` under the `nadota` key, unless config is cached.
-3. Calls `registerResources()`.
-
-`registerResources()` discovers resources via `ResourceManager`, registers built-in package resources, then applies exclusions:
+`NadotaServiceProvider` merges `config/nadota.php` in `register()` and, when running in console, registers the publishable assets (`nadota-config`, and the `nadota-provider` stub from `stubs/`) in `boot()`. `src/Providers/ResourceServiceProvider.php` `boot()` then loads the migrations (while `action_events.enabled`) and calls `registerResources()`, which discovers resources via `ResourceManager`, registers built-in package resources, then applies exclusions:
 
 ```php
-$path = Config::get('nadota.path_resources');               // default: 'app/Nadota'
-
-if (config('app.env') == 'production') {
-    if (!Cache::has(config('nadota.key_resources_cache'))) {
-        ResourceManager::registerResource($path);
-    }
-}
-
-ResourceManager::registerResource($path);                   // always runs
+ResourceManager::registerResource(Config::get('nadota.path_resources', 'app/Nadota'));
 
 $this->registerBuiltInResources();                          // ActionEventResource if enabled
 
@@ -103,19 +89,19 @@ if (!empty($excluded)) {
 }
 ```
 
-> Note: the production cache branch checks for the cache key but `registerResource($path)` runs unconditionally afterward regardless. The discovery key (`nadota.key_resources_cache`) is read but the map itself lives in a static property, not in the cache store — discovery currently re-runs each boot.
+Discovery runs on every boot; nothing is cached. `NadotaService::excludeResources()` called after this point (an application provider's `boot()`) removes the classes from the registry immediately.
 
 ### ResourceManager
 
 `src/ResourceManager.php` is a static registry. `static ?Collection $resources` holds the map for the lifetime of the process.
 
-`registerResource($path)` uses Symfony `Finder` to scan `base_path($path)` for files matching `*Resource.php`. For each match it:
+`registerResource($path)` uses Symfony `Finder` to scan `$path` (absolute, or under `base_path()`; a missing directory registers nothing) for files matching `*Resource.php`. For each match it:
 
-- Converts the file path into a fully-qualified class name (path separators → `\`, strip `base_path()` prefix and `.php`, `ucfirst`).
-- Skips classes that are not subclasses of `Resource`.
-- Computes the URI key via `Helpers::toUri($resourceClass)`; throws if two resources collide on the same key.
+- Reads the fully-qualified class name from the file's `namespace` and `class` declaration (`token_get_all()`), so any PSR-4 mapping works.
+- Skips classes that are not instantiable subclasses of `Resource`.
+- Computes the URI key via `Helpers::toUri($resourceClass)`; throws if two resources collide on the same key, within the scan or with a class already registered.
 - Instantiates the resource to read its public `model` property; throws if missing.
-- Stores `['class' => ..., 'model' => ...]` keyed by the URI slug.
+- Stores `['class' => ..., 'model' => ...]` keyed by the URI slug, merged into the registry (earlier registrations stay).
 
 Key lookup methods used elsewhere:
 

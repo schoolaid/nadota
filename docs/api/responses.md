@@ -240,22 +240,24 @@ Filter object shape is documented in [filtering.md](./filtering.md).
 
 ## Menu
 
-`GET /menu` returns an array (not wrapped). Resource items and section items have different shapes:
+`GET /menu` returns the list wrapped in `data` — `{"data": [ … ]}` — sorted by `order`. Resource items and section items have different shapes (a section is the one with `isSection: true`):
 
 Resource item:
 
 ```json
 {
   "label": "Users",
-  "key": "users",
+  "key": "user",
   "icon": "user",
-  "apiUrl": "/nadota-api/users/resource",
-  "frontendUrl": "/resources/users",
+  "apiUrl": "nadota-api/user/resource",
+  "frontendUrl": "resources/user",
   "children": [],
   "order": 0,
   "isResource": true
 }
 ```
+
+`children` holds a custom item's own children (same shapes, recursively); it is `[]` for resources.
 
 Section:
 
@@ -266,9 +268,13 @@ Section:
   "icon": "cog",
   "enableSearch": true,
   "children": [ { "...": "resource items" } ],
-  "order": 0
+  "order": 0,
+  "collapsible": true,
+  "defaultCollapsed": false
 }
 ```
+
+See the [menu guide](../guides/menu.md) for how entries are grouped.
 
 ## Relation listing
 

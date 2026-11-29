@@ -90,11 +90,13 @@ it('defaults the alert type to info', function () {
         ->toBe(['text' => 'Heads up', 'type' => 'info']);
 });
 
-it('reads protected properties through the magic getter and rejects unknown ones', function () {
+it('exposes only fieldData through the magic getter (TRT-021)', function () {
     $field = Input::make('Name', 'name')->help('Help');
 
-    expect($field->helpText)->toBe('Help')
-        ->and($field->fieldData->attribute)->toBe('name')
+    expect($field->fieldData->attribute)->toBe('name')
+        ->and(isset($field->fieldData))->toBeTrue()
+        ->and(isset($field->helpText))->toBeFalse()
+        ->and(fn () => $field->helpText)->toThrow(InvalidArgumentException::class)
         ->and(fn () => $field->doesNotExist)->toThrow(InvalidArgumentException::class);
 });
 

@@ -57,4 +57,4 @@ it('leaves a resource hidden with canSee() out of the menu', function () {
     $menu = json_decode(json_encode((new MenuService())->build(new NadotaRequest())->toArray(new NadotaRequest())), true);
 
     expect(array_column($menu, 'key'))->toBe(['menu-beta']);
-})->skip('ISSUE AUD-011: Resource uses VisibleWhen but MenuService never calls isVisible() on resources; only displayInMenu() hides them');
+});

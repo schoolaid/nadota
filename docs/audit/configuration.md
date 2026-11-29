@@ -1,7 +1,8 @@
 # Audit — Configuration and service providers
 
-Functional audit of `config/nadota.php` and of what the package registers at boot (Nadota 1.3.0,
-2026-11-02). For every key: declared default, who reads it, real effect, and whether
+Functional audit of `config/nadota.php` and of what the package registers at boot. First written
+against 1.3.0 (2026-11-02); **updated 2026-11-28** against 1.7.1 plus the `audit/menu` fixes
+(AUD-031…036, CORE-001, CORE-005, CORE-007), so this page describes the current code. For every key: declared default, who reads it, real effect, and whether
 [`docs/getting-started/configuration.md`](../getting-started/configuration.md) documents it correctly.
 Issues are described in full in [`docs/testing/findings/audit.md`](../testing/findings/audit.md).
 This audit extends CORE-001 (prefix keys) and CORE-007 (`fields.*`) from
@@ -9,18 +10,16 @@ This audit extends CORE-001 (prefix keys) and CORE-007 (`fields.*`) from
 
 The key inventory below is enforced by `tests/Unit/Config/ConfigurationKeysTest.php`: it scans `src/`
 for `config()/safeConfig()/Config::get()` calls on `nadota.*` and fails when a new key is declared but
-not read, or read but not declared, beyond the gaps listed here.
+not read, or read but not declared. The only gap left is the three export keys (AUD-014).
 
 ## How the config reaches the code
 
-- `ResourceServiceProvider::boot()` calls `mergeConfigFrom(config/nadota.php, 'nadota')` unless the
-  configuration is cached (`src/Providers/ResourceServiceProvider.php:23-25`).
+- `NadotaServiceProvider::register()` calls `mergeConfigFrom(config/nadota.php, 'nadota')` unless the
+  configuration is cached, before any provider reads it (AUD-030, fixed in `0bb193d`).
 - The merge is **shallow** (Laravel's `array_merge` on the top-level keys): a published file that
   contains `'export' => ['formats' => ['csv']]` loses the package's `export.default_format`, `sync_limit`…
   for that block; readers fall back to their hard-coded defaults. Verified in
   `NadotaServiceProviderTest` › "merges the package defaults under the keys the application did not set".
-- The merge runs in `boot()`, **after** `RouteServiceProvider::boot()` has read `nadota.middlewares`
-  (AUD-030).
 
 ## Key inventory
 
@@ -31,37 +30,33 @@ important caveat; **contradicts** = documented with an effect the code does not 
 
 | Key | Default | Read by | Real effect | Doc |
 |-----|---------|---------|-------------|-----|
-| `path` | `'said'` | — | none (AUD-035) | contradicts ("base path segment used by the panel") |
-| `namespace` | `'said'` | — | none (AUD-035) | contradicts ("panel namespace identifier") |
-| `key_resources_cache` | `'said_nadota_class_file_map'` | `Providers/ResourceServiceProvider.php:68` (`Cache::has` only) | in production with the key absent (always — never written) the directory is scanned twice (AUD-033) | contradicts ("cache key … used in production") |
-| `path_resources` | `'app/Nadota'` | `Providers/ResourceServiceProvider.php:65` | directory scanned for `*Resource.php`, **relative to `base_path()`**, must exist (AUD-031), class names derived from the path (AUD-032) | partial |
-| `middlewares` | `['api']` | `Providers/RouteServiceProvider.php:45` | middleware of the protected route group. No authentication by default (AUD-012); ignored when the config is not published (AUD-030). Public `/options` always uses `['api']` | partial |
-| `prefix` *(undeclared)* | — | `Providers/RouteServiceProvider.php:32, 42` (default `'nadota-api'`) | the prefix the routes are actually mounted on (CORE-001) | no |
+| `path_resources` | `'app/Nadota'` | `Providers/ResourceServiceProvider.php` | directory scanned for `*Resource.php`: relative to `base_path()` or absolute; a missing directory registers nothing (AUD-031); the class is read from the file's `namespace`/`class` declaration, so any PSR-4 mapping works (AUD-032) | yes |
+| `middlewares` | `['api', 'auth']` | `Providers/RouteServiceProvider.php` | middleware of the protected route group (AUD-012). Public `/options` always uses `['api']` | yes |
+
+Removed: `path`, `namespace` (never read, AUD-035) and `key_resources_cache` (checked, never written,
+AUD-033). An application that still has them in a published file is unaffected: nothing reads them.
 
 ### Filters
 
 | Key | Default | Read by | Real effect | Doc |
 |-----|---------|---------|-------------|-----|
-| `filters.boolean.true_label` | `'Sí'` | `Http/Filters/BooleanFilter.php:62` (as `"nadota.filters.boolean.{$key}"`) | label of the true option of boolean/checkbox filters | no |
-| `filters.boolean.false_label` | `'No'` | same | label of the false option | no |
+| `filters.boolean.true_label` | `'Sí'` | `Http/Filters/BooleanFilter.php` (as `"nadota.filters.boolean.{$key}"`) | label of the true option of boolean/checkbox filters | yes |
+| `filters.boolean.false_label` | `'No'` | same | label of the false option | yes |
 
 ### Fields
 
 Every field reads only `nadota.fields.<name>.component` (through `Field::safeConfig()`, which returns
-the fallback when the container is unavailable). `type` values are never read; the `type` sent to the
-frontend comes from the `FieldType` enum (CORE-007).
+the fallback when the container is unavailable), plus `max_size` for the three upload fields. The `type`
+sent to the frontend comes from the `FieldType` enum and is not configurable; the old `fields.*.type`
+entries and `fields.text` (never read: `Input` reads `fields.input`) were removed (CORE-007).
 
 | Key | Default | Read by | Real effect | Doc |
 |-----|---------|---------|-------------|-----|
-| `fields.<name>.type` (31 entries) | e.g. `'toggle'` | — | none (CORE-007) | contradicts ("maps each field type") |
-| `fields.text.component` | `'FieldText'` | — | none: `Input` has no constructor and `Field::__construct` reads `fields.input.component` (CORE-007) | contradicts |
-| `fields.input.component` | `'FieldText'` | `Http/Fields/Field.php:140` | component of `Input` and of any field without its own key | partial |
-| `fields.{number,currency,email,url,password,textarea,hidden,datetime,checkbox,toggle,select,lookup,radio,checkboxList,status,keyvalue,file,image,multi_image}.component` | `Field<Name>` | the matching class in `src/Http/Fields/` | component name sent in the field payload | partial ("consumed by the frontend, not by validation") |
-| `fields.{belongsTo,hasOne,hasMany,belongsToMany,hasManyThrough,morphTo,morphMany,morphOne,morphToMany,morphedByMany}.component` | `Field<Name>` | the matching class in `src/Http/Fields/Relations/` | same | partial |
-| `fields.multi_image.max_size` | `5 * 1024 * 1024` | `Http/Fields/MultiImage.php:32` | default max upload size per image | no |
-| `fields.file.max_size` *(undeclared)* | — | `Http/Fields/File.php:52` (fallback 10 MB) | default max upload size | no |
-| `fields.image.max_size` *(undeclared)* | — | `Http/Fields/Image.php:35` (fallback 5 MB) | default max upload size | no |
-| `fields.{array,code,color,count,date,dynamic,exists,hasOneThrough,html,json,rich_text,signature,time,variableText}.component` *(undeclared)* | — | the matching classes (fallback `Field<Name>`) | component name; customisable only by adding the key yourself | no |
+| `fields.input.component` | `'FieldText'` | `Http/Fields/Field.php` | component of `Input` and of any field without its own key | yes |
+| `fields.<name>.component` (43 more: every scalar field, `count`/`exists`, every relation field) | `Field<Name>` | the matching class in `src/Http/Fields/` or `src/Http/Fields/Relations/` | component name sent in the field payload | yes |
+| `fields.file.max_size` | `10 * 1024 * 1024` | `Http/Fields/File.php` | default max upload size (bytes) | yes |
+| `fields.image.max_size` | `5 * 1024 * 1024` | `Http/Fields/Image.php` | default max upload size (bytes) | yes |
+| `fields.multi_image.max_size` | `5 * 1024 * 1024` | `Http/Fields/MultiImage.php` | default max upload size per image (bytes) | yes |
 
 Every declared component equals the fallback in its class, so publishing the file changes nothing until
 it is edited (`ConfigurationKeysTest` › "ships config component defaults identical…").
@@ -70,15 +65,14 @@ it is edited (`ConfigurationKeysTest` › "ships config component defaults ident
 
 | Key | Default | Read by | Real effect | Doc |
 |-----|---------|---------|-------------|-----|
-| `api.prefix` | `'nadota-api'` | `Resource.php:481`; `Http/Controllers/ResourceController.php:89`; `Http/Fields/Traits/ResourceFrontUtils.php:9` (no default); `Http/Fields/Traits/RelationshipTrait.php:155`; `Http/Filters/DynamicSelectFilter.php:269, 279, 288`; `Http/Filters/RelationFilter.php:87`; relation fields `BelongsToMany.php:668`, `HasMany.php:510, 640`, `HasManyThrough.php:374`, `HasOne.php:290`, `MorphedByMany.php:401`, `MorphMany.php:471`, `MorphOne.php:297`, `MorphTo.php:447, 465, 634`, `MorphToMany.php:515` | prefix of every URL handed to the frontend (menu `apiUrl`, relation/option/action-event URLs). **Not** the prefix the routes are mounted on (CORE-001) | contradicts ("all API endpoints … are served under `nadota-api`" via this key) |
-| `api_prefix` *(undeclared)* | — | `Http/Traits/ResourceExportable.php:216` | prefix of the export URL (CORE-001) | no |
+| `api.prefix` | `'nadota-api'` | `Resource.php:481`; `Http/Controllers/ResourceController.php:89`; `Http/Fields/Traits/ResourceFrontUtils.php:9` (no default); `Http/Fields/Traits/RelationshipTrait.php:155`; `Http/Filters/DynamicSelectFilter.php:269, 279, 288`; `Http/Filters/RelationFilter.php:87`; relation fields `BelongsToMany.php:668`, `HasMany.php:510, 640`, `HasManyThrough.php:374`, `HasOne.php:290`, `MorphedByMany.php:401`, `MorphMany.php:471`, `MorphOne.php:297`, `MorphTo.php:447, 465, 634`, `MorphToMany.php:515` | the prefix the routes are mounted on (`Providers/RouteServiceProvider.php`) **and** of every URL handed to the frontend (menu `apiUrl`, relation/option/action-event URLs, export URL in `Http/Traits/ResourceExportable.php`). The undeclared `nadota.prefix` and `nadota.api_prefix` are no longer read (CORE-001) | yes |
 | `frontend.prefix` | `'resources'` | `ResourceFrontUtils.php:14` (no default); `BelongsToMany.php:695`, `HasMany.php:511`, `HasOne.php:291`, `MorphMany.php:472`, `MorphOne.php:298` | prefix of `frontendUrl` in the menu and of the SPA links of relation items | yes |
 
 ### Action events
 
 | Key | Default | Read by | Real effect | Doc |
 |-----|---------|---------|-------------|-----|
-| `action_events.enabled` | `env('NADOTA_TRACK_ACTIONS', true)` | `Providers/ResourceServiceProvider.php:42` (migrations), `:92` (registers `ActionEventResource`); `Http/Traits/TracksActionEvents.php:121` (CRUD services) | switches migrations, the built-in resource and CRUD logging. **Not** action runs (AUD-024) | partial ("master switch") |
+| `action_events.enabled` | `env('NADOTA_TRACK_ACTIONS', true)` | `Providers/ResourceServiceProvider.php:42` (migrations), `:92` (registers `ActionEventResource`); `Http/Traits/TracksActionEvents.php:121` (CRUD services) | switches migrations, the built-in resource and CRUD logging. **Not** action runs (AUD-024, open at the time of writing) | partial ("master switch") |
 | `action_events.system_user_id` | `env('NADOTA_SYSTEM_USER_ID', null)` | `Http/Services/ActionEventService.php:57` | `user_id` when nobody is authenticated. From `.env` it is a string, coerced to `int` by the `?int` return type (a non-numeric value throws) | yes |
 | `action_events.exclude_fields` | 7 sensitive keys | `ActionEventService.php:319` (cached per service instance) | keys stripped from `fields`/`original`/`changes` | yes |
 | `action_events.track_fields` / `track_original` / `track_changes` | `true` | `ActionEventService.php:310` (as `"…track_{$column}"`) | a disabled column is stored empty | yes |
@@ -101,15 +95,14 @@ it is edited (`ConfigurationKeysTest` › "ships config component defaults ident
 ```mermaid
 flowchart LR
     A[Package discovery<br/>composer.json extra.laravel.providers] --> B[NadotaServiceProvider]
+    B -- register --> B1[mergeConfigFrom config/nadota.php]
     B -- register --> C[ServiceBindingServiceProvider::register<br/>contract → service singletons]
-    B -- boot, 1st --> D[RouteServiceProvider::boot<br/>reads nadota.prefix, nadota.middlewares]
+    B -- boot --> B2[console: publishes nadota-config, nadota-provider]
+    B -- boot, 1st --> D[RouteServiceProvider::boot<br/>reads nadota.api.prefix, nadota.middlewares]
     B -- boot, 2nd --> E[ResourceServiceProvider::boot]
-    E --> E1[console: publishes nadota-config, nadota-provider]
-    E --> E2["mergeConfigFrom (after D, AUD-030)"]
     E --> E3[loadMigrationsFrom database/migrations<br/>if action_events.enabled]
     E --> E4[registerResources]
-    E4 --> F1["production && !Cache::has(key) → scan (never cached, AUD-033)"]
-    E4 --> F2[ResourceManager::registerResource(path_resources) — always]
+    E4 --> F2["ResourceManager::registerResource(path_resources)<br/>missing dir → nothing; merged into the registry"]
     E4 --> F3[registerResourceClass(ActionEventResource) if enabled]
     E4 --> F4[removeResourcesByClass(NadotaService::getExcludedResources())]
 ```
@@ -125,65 +118,57 @@ constructor — safe in a synchronous request, fragile if two checks ever interl
 
 ### `RouteServiceProvider`
 
-- Public group: `routes/public.php` (`GET /options`), prefix `nadota.prefix` (default `nadota-api`),
+- Public group: `routes/public.php` (`GET /options`), prefix `nadota.api.prefix` (default `nadota-api`),
   middleware `['api']`, names `nadota.api.*`.
 - Protected group: `routes/api.php`, same prefix and names, middleware `nadota.middlewares`.
 - Both exclude `SubstituteBindings`.
 
+### Publishing (`NadotaServiceProvider`, console only)
+
+Tag `nadota-config` → `config_path('nadota.php')`; tag `nadota-provider` → `app_path('Providers/NadotaServiceProvider.php')`
+from `stubs/NadotaServiceProvider.stub` (a starter provider with commented `excludeResources()`,
+`configureMenuSections()` and `addMenuItems()` calls). Both are registered by `NadotaServiceProvider`, so
+`vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag=…` and `--tag=…` alone both
+work (AUD-034).
+
 ### `ResourceServiceProvider`
 
-- **Publishing** (console only): tag `nadota-config` → `config_path('nadota.php')`; tag `nadota-provider`
-  → `app_path('Providers/NadotaServiceProvider.php')` from `Console/stubs/NadotaServiceProvider.stub`,
-  which does not exist. Because `publishes()` is called here, `--provider="SchoolAid\Nadota\NadotaServiceProvider"`
-  (README, installation guide) finds nothing; `--tag=nadota-config` alone works; `CLAUDE.md`'s
-  `--tag="config"` is not a tag (AUD-034).
 - **Migrations**: `database/migrations` (create `action_events`, fix `exception` column, make `user_id`
   nullable) loaded only while `action_events.enabled` is true. Disabling tracking after migrating leaves
   the table in place.
-- **Resource discovery** (`src/ResourceManager.php:17-58`):
-  1. `Finder` over `base_path($path)` for `*Resource.php`, recursively — throws when the directory is
-     missing; absolute paths are prefixed with `base_path()` (AUD-031).
-  2. Class name = path minus `base_path()`, slashes → backslashes, `ucfirst` — only `app/…` ↔ `App\…`
-     style mappings work; others are skipped silently (AUD-032).
-  3. Kept when `is_subclass_of(Resource::class)`; key `Helpers::toUri()` (singular, `-resources` stripped);
-     duplicate key → `Exception`; missing `$model` → `Exception`.
-  4. The registry is **replaced** by the scan result (AUD-032), then the built-in resource is added and
-     exclusions applied.
-- **Exclusions**: `NadotaService::excludeResources()` must run before this boot — from an application
-  provider's `register()` (AUD-036).
+- **Resource discovery** (`src/ResourceManager.php`, `registerResource()`), once per boot, in every
+  environment (no cache):
+  1. `$path` is used as is when absolute, otherwise under `base_path()`; a directory that does not exist
+     registers nothing (AUD-031).
+  2. `Finder` lists `*Resource.php` recursively; the class is read from each file's `namespace` and
+     `class` declaration with `token_get_all()` (AUD-032).
+  3. Kept when it extends `Resource` and is instantiable (abstract classes are skipped); key
+     `Helpers::toUri()` (singular, `-resources` stripped); duplicate key within the scan, or a key already
+     registered by another class → `Exception`; missing `$model` → `Exception`.
+  4. The scan is **merged** into the registry (classes registered earlier with `registerResourceClass()`
+     stay, AUD-032), then the built-in resource is added and exclusions applied.
+- **Exclusions**: `NadotaService::excludeResources()` works from an application provider's `register()`
+  (applied here) or `boot()` (removes the classes from the registry right away) (AUD-036).
 
 ## Test coverage
 
 | Behaviour | Test |
 |-----------|------|
-| Declared vs read keys (drift guards), component defaults = fallbacks, boolean labels declared | `tests/Unit/Config/ConfigurationKeysTest.php` |
-| Gaps: export keys (AUD-014), `path`/`namespace` (AUD-035), `fields.*` (CORE-007), prefix keys (CORE-001) | same file, skipped |
-| Shallow merge, route prefix, migrations + built-in resource per `action_events.enabled`, exclusions before/after boot, `nadota-config` tag | `tests/Unit/Config/NadotaServiceProviderTest.php` |
-| Middleware before merge (AUD-030), publishing (AUD-034), production cache (AUD-033), missing directory (AUD-031) | same file, skipped |
-| Discovery: namespace mirrors path, subdirectories, non-matching files/classes, mismatched namespace (pinned), duplicate key, missing model, `registerResourceClass`, `removeResourcesByClass`, 404 key | `tests/Unit/Config/ResourceManagerDiscoveryTest.php` |
-| Missing / absolute path (AUD-031), registry replaced (AUD-032) | same file, skipped |
+| Declared vs read keys (drift guards), component defaults = fallbacks, boolean labels declared, no unread `path`/`namespace`/`key_resources_cache`, every `fields.*` read and declared, one API prefix key | `tests/Unit/Config/ConfigurationKeysTest.php` |
+| Gap: export keys (AUD-014) | same file, skipped |
+| Shallow merge, route prefix, default middleware, migrations + built-in resource per `action_events.enabled`, exclusions before/after boot, publishing through `--provider` and the shipped stub, production boot, missing and absolute `path_resources` | `tests/Unit/Config/NadotaServiceProviderTest.php` |
+| Discovery: namespace mirrors path, subdirectories, non-matching files/classes, any PSR-4 mapping, abstract classes skipped, duplicate key (in the scan and against the registry), rescan, missing model, missing/absolute path, merge with `registerResourceClass`, `removeResourcesByClass`, 404 key | `tests/Unit/Config/ResourceManagerDiscoveryTest.php` |
 
 The discovery tests build a temporary `app/Nadota` tree in the system temp dir and point `base_path()`
 at it; `NadotaServiceProviderTest` boots the real provider after replacing the `nadota` config.
 
 ## Corrected reference for `configuration.md`
 
-Proposed content once the issues are decided (not applied — docs under `docs/getting-started/` are owned
-elsewhere):
-
-- Mark `path`, `namespace` as unused (or remove them) — AUD-035.
-- `key_resources_cache`: "reserved; discovery is not cached" — AUD-033.
-- `path_resources`: relative to `base_path()`, must exist, namespace must mirror the path — AUD-031/032.
-- `middlewares`: add a warning that the default has no authentication and that the routes use the value
-  only when the config file is published — AUD-012/030.
-- Add `filters.boolean.*`, `fields.multi_image.max_size`, and the undeclared `fields.file.max_size`,
-  `fields.image.max_size`.
-- `fields`: "only `component` is read, by the backend, to fill the field payload; `type` is ignored" — CORE-007.
-- `api.prefix`: "prefix of generated URLs; routes are mounted on `nadota.prefix`" — CORE-001.
-- `action_events.enabled`: "does not affect action runs" — AUD-024; move the stray sentence about the
-  table name out of the table.
-- `export.enabled`, `export.sync_limit`, `export.chunk_size`: "not read in 1.3.0" — AUD-014.
-- Replace the `1.1.4` version stamps.
+Applied to [`docs/getting-started/configuration.md`](../getting-started/configuration.md) on 2026-11-28
+(AUD-037): removed keys gone, `path_resources` semantics, `middlewares` warning, `filters.boolean.*`, the
+three `max_size` keys, `fields` = components only, `api.prefix` = routes and URLs, the stray table-name
+sentence moved. Left to the owners of the open issues, so the docs follow whatever fix lands: the export
+keys (AUD-014) and the `action_events.enabled` caveat for action runs (AUD-024).
 
 ## Issues
 
@@ -198,3 +183,6 @@ elsewhere):
 | [AUD-036](../testing/findings/audit.md#aud-036--excluderesources-only-works-if-called-before-the-package-boots) | Exclusion timing | low |
 | [AUD-037](../testing/findings/audit.md#aud-037--configurationmd-is-incomplete-and-partly-wrong) | `configuration.md` incomplete / wrong | low |
 | Also | AUD-012 (insecure default middleware), AUD-014 (export keys), AUD-024 (`enabled` vs actions), AUD-028 (built-in resource), CORE-001, CORE-007 | |
+
+Status as of 2026-11-28: AUD-030 fixed (`0bb193d`), AUD-012 fixed (`c12db48`), AUD-031…037, CORE-001 and
+CORE-007 fixed on `audit/menu`; AUD-014 and AUD-024 belong to the exports/actions work.

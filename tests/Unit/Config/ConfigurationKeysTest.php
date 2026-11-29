@@ -10,24 +10,12 @@
  */
 
 const AUD_CONFIG_KNOWN_UNREAD = [
-    'path',                 // AUD-035
-    'namespace',            // AUD-035
     'export.enabled',       // AUD-014
     'export.sync_limit',    // AUD-014
     'export.chunk_size',    // AUD-014
-    'fields.text.component', // CORE-007 (Input reads fields.input.component)
-    'fields.*.type',        // CORE-007 (types come from the FieldType enum)
 ];
 
-const AUD_CONFIG_KNOWN_UNDECLARED = [
-    'prefix',      // CORE-001 (RouteServiceProvider)
-    'api_prefix',  // CORE-001 (ResourceExportable)
-    'fields.array.component', 'fields.code.component', 'fields.color.component', 'fields.count.component',
-    'fields.date.component', 'fields.dynamic.component', 'fields.exists.component', 'fields.hasOneThrough.component',
-    'fields.html.component', 'fields.json.component', 'fields.rich_text.component', 'fields.signature.component',
-    'fields.time.component', 'fields.variableText.component',
-    'fields.file.max_size', 'fields.image.max_size', // CORE-007
-];
+const AUD_CONFIG_KNOWN_UNDECLARED = [];
 
 /** @return array<int, string> every leaf key of config/nadota.php in dot notation (lists count as leaves) */
 function audDeclaredConfigKeys(): array
@@ -136,7 +124,7 @@ it('ships config component defaults identical to the fallbacks hard-coded in the
     $declared = collect($config['fields'])->map(fn ($entry) => $entry['component'])->intersectByKeys($fallbacks)->sortKeys()->all();
     $expected = collect($fallbacks)->intersectByKeys($declared)->sortKeys()->all();
 
-    expect($declared)->toHaveCount(30)
+    expect($declared)->toHaveCount(44)
         ->and($declared)->toBe($expected);
 });
 
@@ -151,17 +139,17 @@ it('reads the export.enabled, export.sync_limit and export.chunk_size keys it de
 })->skip('ISSUE AUD-014: the three export keys are declared and documented but nothing reads them');
 
 it('reads the path and namespace keys, or stops declaring them', function () {
-    expect(array_intersect(audUnreadDeclaredKeys(), ['path', 'namespace']))->toBe([]);
-})->skip('ISSUE AUD-035: path and namespace are declared and documented with a meaning, but never read');
+    expect(array_intersect(audUnreadDeclaredKeys(), ['path', 'namespace', 'key_resources_cache']))->toBe([]);
+});
 
 it('reads every fields.* entry it declares', function () {
     expect(array_values(array_filter(audUnreadDeclaredKeys(), fn ($key) => str_starts_with($key, 'fields.'))))->toBe([]);
-})->skip('ISSUE CORE-007: fields.*.type and fields.text are declared but never read');
+});
 
 it('declares a default for every field component and size the field classes read', function () {
     expect(array_values(array_filter(audUndeclaredReadKeys(), fn ($key) => str_starts_with($key, 'fields.'))))->toBe([]);
-})->skip('ISSUE CORE-007: 14 components and 2 max sizes are read with a hard-coded fallback but not declared');
+});
 
 it('reads the API prefix from the single key it declares (api.prefix)', function () {
     expect(array_intersect(audUndeclaredReadKeys(), ['prefix', 'api_prefix']))->toBe([]);
-})->skip('ISSUE CORE-001: routes read nadota.prefix and the export URL nadota.api_prefix, neither declared');
+});

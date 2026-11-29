@@ -1,8 +1,10 @@
 # Audit — Menu
 
-Functional audit of the navigation menu (Nadota 1.3.0, 2026-11-02): how `GET /nadota-api/menu`
-is built, every extension point, what the tests cover, and the issues found. Issues are
-described in full in [`docs/testing/findings/audit.md`](../testing/findings/audit.md).
+Functional audit of the navigation menu: how `GET /nadota-api/menu` is built, every extension
+point, what the tests cover, and the issues found. First written against 1.3.0 (2026-11-02);
+**updated 2026-11-28** against 1.7.1 plus the `audit/menu` fixes (AUD-001…011, CORE-006), so this
+page describes the current code. Issues are described in full in
+[`docs/testing/findings/audit.md`](../testing/findings/audit.md).
 
 ## Purpose
 
@@ -32,39 +34,33 @@ flowchart TD
     C -- no --> D[ResourceManager::getResources]
     D --> E[filter: ResourceAuthorizationInterface<br/>setModel(model)->authorizedTo(request, 'viewAny')]
     E --> F[foreach resource: new $class]
-    F --> G{displayInMenu(request)?}
+    F --> G{displayInMenu(request) and isVisible(request)?}
     G -- false --> F
-    G -- true --> H[MenuItem(title, key, displayIcon, apiUrl, frontendUrl,<br/>null, [], orderInMenu, isResource=true)]
-    H --> I{displayInSubMenu() === null?}
-    I -- yes --> J["structure[title()] = item   (AUD-001)"]
-    I -- no --> K[addMenuItemToSection(key)]
-    K --> K1{trim(key) === ''?}
-    K1 -- yes --> KX[resource dropped (AUD-003)]
-    K1 -- no --> K2{MenuSectionDefinition for key?}
-    K2 -- yes --> K3{definition->isVisible(request)?}
-    K3 -- no --> KY[item dropped with its section]
-    K3 -- yes --> K4["structure[key] ??= definition->toMenuSection()"]
-    K2 -- no --> K5["structure[key] ??= MenuSection(key, 'Boxes')<br/>or convert an existing MenuItem into a section"]
-    K4 --> K6[append item to structure[key] children]
-    K5 --> K6
-    J --> L{NadotaService::$addMenuItems set?}
-    K6 --> L
-    L -- yes --> M[foreach custom item: skip if !isVisible(request)<br/>parent? addMenuItemToSection : structure[getKey()] (AUD-002)]
+    G -- true --> H[entry: MenuItem(title, key, displayIcon, apiUrl, frontendUrl,<br/>null, [], orderInMenu, isResource=true), trim(displayInSubMenu()) or null]
+    H --> L{NadotaService::$addMenuItems set?}
+    L -- yes --> M[foreach custom item: skip if !isVisible(request),<br/>drop hidden children at every depth, entry: item, trim(getParent()) or null]
     L -- no --> N
-    M --> N[buildFinalMenu: array_values of structure]
-    N --> O[sortMenuRecursively: usort by getOrder(), stable on ties]
+    M --> N[placeEntries: append top-level entries to a list;<br/>sections created on first use, kept in a separate map]
+    N --> N1{section source}
+    N1 -- definition --> N2[toMenuSection() if visibleWhen allows,<br/>else the section and its entries are dropped]
+    N1 -- top-level resource titled like the key --> N3[that resource hosts the section:<br/>its label, icon, order; listed first]
+    N1 -- neither --> N4["MenuSection(key, 'Boxes'), order 2"]
+    N2 --> O
+    N3 --> O
+    N4 --> O[sortMenuRecursively: usort by getOrder(), stable on ties]
     O --> P[MenuResource → JSON wrapped in data]
 ```
 
 Order of operations that matters:
 
 1. **Authorization first**, through the bound `ResourceAuthorizationInterface` (the real service asks the
-   model's policy; **no policy ⇒ allowed**, see AUD-012).
-2. **`displayInMenu($request)`** second; it receives the `NadotaRequest`, so it can depend on the user
-   or the query string.
-3. Placement keys: top-level resources by **title**, sections by **section key**, top-level custom items
-   by **`getKey()`** — all in one array, which is the root of AUD-001/002/003.
-4. Custom items are added after every resource, so a custom item can turn into / collide with a resource entry.
+   model's policy; no policy ⇒ allowed — the default `auth` middleware keeps guests out, AUD-012).
+2. **`displayInMenu($request)`** and **`isVisible($request)`** (`canSee()`) second; both receive the
+   `NadotaRequest`.
+3. Placement: entries go into a **list**, so nothing is keyed by title or key and no entry overwrites
+   another (AUD-001/002). Sections are tracked in their own map; a section key equal to a resource title
+   never swallows that resource (AUD-003). A blank section key means top level.
+4. Custom items are added after every resource; with the list they can no longer collide with one.
 5. Sorting is by `order` only (PHP 8 `usort` is stable, so ties keep registration order), recursively.
 
 ### Default values that decide the order
@@ -78,28 +74,30 @@ Order of operations that matters:
 | `MenuSection` created by hand | `2` | `MenuSection::__construct` |
 
 So, by default: definition-based sections first, then resources, then custom items and fallback sections.
+A fallback section hosted by a resource takes that resource's order.
 
 ## JSON contract (as served)
 
 ```json
 {
   "data": [
-    { "label": "Student Resources", "key": "student", "icon": "LayoutPanelTop",
+    { "label": "Students", "key": "student", "icon": "LayoutPanelTop",
       "apiUrl": "nadota-api/student/resource", "frontendUrl": "resources/student",
       "children": [], "order": 1, "isResource": true },
     { "isSection": true, "title": "Content", "icon": "Folder", "enableSearch": false,
-      "children": [ { "label": "…", "key": "…", "…": "…" } ], "order": 0 }
+      "children": [ { "label": "…", "key": "…", "…": "…" } ], "order": 0,
+      "collapsible": true, "defaultCollapsed": false }
   ]
 }
 ```
 
-- The tree is wrapped in `data` (the guide says it is a bare array — AUD-010).
-- Item keys are **singular** route keys (`student`, `student-profile`); labels default to
-  "Student Resources" (CORE-006).
-- `apiUrl`/`frontendUrl` have **no leading slash** and use `nadota.api.prefix` / `nadota.frontend.prefix`
-  (the routes themselves are mounted on `nadota.prefix`, CORE-001).
-- Items always serialize `children: []` (AUD-004); sections never carry `key`, `collapsible` or
-  `defaultCollapsed` (AUD-006).
+- The tree is wrapped in `data` (the guide now says so — AUD-010).
+- Item keys are **singular** route keys (`student`, `student-profile`); labels default to the plural
+  class name without `Resource`: "Students", "Student Profiles" (CORE-006).
+- `apiUrl`/`frontendUrl` have **no leading slash** and use `nadota.api.prefix` / `nadota.frontend.prefix`;
+  the routes are mounted on `nadota.api.prefix` too (CORE-001).
+- Items serialize their own `children` (AUD-004; `[]` for resources); sections carry `collapsible` and
+  `defaultCollapsed` (AUD-006) but no `key`.
 
 ## Extension points
 
@@ -108,7 +106,7 @@ So, by default: definition-based sections first, then resources, then custom ite
 ```php
 class PostResource extends Resource
 {
-    protected ?string $title = 'Posts';          // label (default "Post Resources")
+    protected ?string $title = 'Articles';       // label (default "Posts")
     protected ?string $displayIcon = 'FileText';  // icon (default LayoutPanelTop)
 
     public function displayInMenu(NadotaRequest $request): bool
@@ -118,7 +116,7 @@ class PostResource extends Resource
 
     public function displayInSubMenu(): ?string
     {
-        return 'content';   // section key; null = top level; '' drops the item (AUD-003)
+        return 'content';   // section key; null or blank = top level
     }
 
     public function orderInMenu(): int
@@ -128,7 +126,9 @@ class PostResource extends Resource
 }
 ```
 
-`Resource::canSee()` exists (trait `VisibleWhen`) but the menu ignores it (AUD-011) — use `displayInMenu()`.
+`Resource::canSee()` (trait `VisibleWhen`) also hides a resource from the menu (AUD-011), but the menu
+instantiates the resource with no arguments, so the callback has to be set in its constructor;
+`displayInMenu()` is the simpler hook.
 
 ### 2. Section definitions (`NadotaService::configureMenuSections`)
 
@@ -141,11 +141,14 @@ NadotaService::configureMenuSections(fn () => [
 ]);
 ```
 
-- Evaluated lazily on the first lookup, then cached in a static for the process lifetime (AUD-009).
+- Evaluated lazily on the first lookup and kept in a static; calling `configureMenuSections()` again drops
+  the cached definitions (AUD-009). A process that needs per-request sections (tenants under Octane)
+  re-registers the callback per request.
 - A hidden definition (`visibleWhen` false) drops every resource and custom item placed in it.
-- `collapsible()` / `defaultCollapsed()` are accepted but not emitted (AUD-006).
-- A key that has no definition creates a fallback section labelled with the key, icon `Boxes`, order 2.
-- Do not reuse a resource **title** as a section key (AUD-003).
+- `collapsible()` / `defaultCollapsed()` are emitted on the section (AUD-006).
+- A key that has no definition creates a fallback section labelled with the key, icon `Boxes`, order 2 —
+  or, when a top-level resource is titled exactly like the key, a section hosted by that resource (its
+  label, icon and order, the resource listed first), whatever the registration order (AUD-003).
 
 ### 3. Custom items (`NadotaService::addMenuItems`)
 
@@ -158,12 +161,11 @@ NadotaService::addMenuItems(fn (NadotaRequest $request) => [
 ]);
 ```
 
-- The callback receives the request; each top-level item's `canSee()` is honoured.
-- A `MenuItem` with children serializes `children: []` (AUD-004); use a `MenuSection` for nesting —
-  but nested children are **not** visibility-checked (AUD-005), and only one top-level custom
-  `MenuSection` survives (AUD-002).
-- `MenuItem::make()` needs at least label and key (AUD-008). `MenuItem::fromResource()` exists but
-  builds an item with order 2 and `isResource = false` (AUD-007).
+- The callback receives the request; `canSee()` is honoured at every depth, including the children of a
+  custom `MenuSection` or `MenuItem` (AUD-005).
+- A `MenuItem`'s children are serialized (AUD-004); every top-level custom `MenuSection` survives (AUD-002).
+- `MenuItem` requires label and key (AUD-008); `order()` takes an int. `MenuItem::fromResource()` builds
+  the same item the service builds — order `orderInMenu()`, `isResource = true` (AUD-007).
 
 ### 4. Replace the whole builder (`NadotaService::prepareMenuUsing`)
 
@@ -181,8 +183,8 @@ provider registers; the controller resolves it from the container.
 ### 6. Excluding resources
 
 `NadotaService::excludeResources([...])` removes resources from the registry (so from the menu and the
-API) — but only if called before the package boots, i.e. from an application provider's `register()`
-(AUD-036).
+API). Called before the package boots (an application provider's `register()`) it is applied when the
+package registers the resources; called later (`boot()`) it removes them right away (AUD-036).
 
 ## Authorization and visibility summary
 
@@ -190,13 +192,14 @@ API) — but only if called before the package boots, i.e. from an application p
 |------|-------|----------|
 | Policy `viewAny` on the model | `MenuService::build()` | yes (no policy ⇒ visible, AUD-012) |
 | `displayInMenu($request)` | per resource | yes |
-| `Resource::canSee()` | per resource | **no** (AUD-011) |
+| `Resource::canSee()` | per resource | yes (AUD-011; set it in the constructor) |
 | `MenuSectionDefinition::visibleWhen()` | per section | yes |
 | `MenuItem/MenuSection::canSee()` top-level custom | per item | yes |
-| `canSee()` on children of a custom section | nested | **no** (AUD-005) |
-| Route middleware | `nadota.middlewares` | default `['api']` has no auth (AUD-012); dropped entirely when the config is not published (AUD-030) |
+| `canSee()` on children of a custom section | nested | yes (AUD-005) |
+| Route middleware | `nadota.middlewares` | default `['api', 'auth']` (AUD-012), applied whether or not the config is published (AUD-030) |
 
-Built-in `ActionEventResource` is hidden (`displayInMenu()` returns false) but routable (AUD-028).
+Built-in `ActionEventResource` is hidden (`displayInMenu()` returns false); its routes answer only read
+abilities, and only with a registered `ActionEvent` policy (AUD-028).
 
 ## Test coverage
 
@@ -206,19 +209,20 @@ Built-in `ActionEventResource` is hidden (`displayInMenu()` returns false) but r
 | `MenuSection` defaults, container semantics, `canSee()` | `tests/Unit/Menu/MenuSectionTest.php` |
 | `MenuSectionDefinition` builder, `visibleWhen` receives the request, `toMenuSection()` | `tests/Unit/Menu/MenuSectionDefinitionTest.php` |
 | JSON shapes of item/section, type dispatch, recursive nesting | `tests/Unit/Menu/MenuResourceTest.php` |
-| Build: item fields, prefixes, `viewAny` filtering, `displayInMenu`, ordering + stable ties, fallback and defined sections, hidden sections, trimming, custom items (top level, in sections, `canSee`), `prepareMenuUsing` bypass | `tests/Unit/Menu/MenuServiceTest.php` |
-| Static registry: callbacks, lazy single evaluation, exclusions | `tests/Unit/Menu/NadotaServiceTest.php` |
-| Trait defaults, `$displayIcon` | `tests/Unit/Menu/ResourceMenuOptionsTest.php` |
+| Build: item fields, prefixes, `viewAny` filtering, `displayInMenu`, ordering + stable ties, fallback, hosted and defined sections, hidden sections, trimming and blank keys, shared titles, several custom sections, custom items (top level, in sections, `canSee` at every depth), collapsing flags, `prepareMenuUsing` bypass | `tests/Unit/Menu/MenuServiceTest.php` |
+| Static registry: callbacks, lazy evaluation reset by a new callback, exclusions | `tests/Unit/Menu/NadotaServiceTest.php` |
+| Trait defaults, `$displayIcon`, `Resource::canSee()` | `tests/Unit/Menu/ResourceMenuOptionsTest.php` |
 | HTTP: fixture domain, wrapper, singular keys, real policy denial, ActionEventResource hidden, request reaches `displayInMenu`, sections + custom items, `prepareMenuUsing` response, guest access | `tests/Feature/Http/Menu/MenuEndpointTest.php` |
 
 Fixtures: `tests/Fixtures/Menu/` — `AbstractMenuFixture` (menu options from a static map, reset with
 `MenuState::reset()`), `MenuAlpha|Beta|Gamma|DeltaResource`, `DenyViewAnyPolicy`, `MenuState`
 (resets every `NadotaService` static and, with `resetRegistry()`, the `ResourceManager`).
 
-Not covered: a custom `MenuServiceInterface` binding (trivial container swap); Octane-style reuse
-across requests beyond AUD-009.
+Not covered: a custom `MenuServiceInterface` binding (trivial container swap).
 
 ## Issues
+
+Status as of 2026-11-28 (`audit/menu`): AUD-001…011 fixed, AUD-012 fixed in `c12db48`.
 
 | ID | Summary | Severity |
 |----|---------|----------|
@@ -234,4 +238,4 @@ across requests beyond AUD-009.
 | [AUD-010](../testing/findings/audit.md#aud-010--menu-docs-contradict-the-endpoint) | Menu docs contradict the endpoint | low |
 | [AUD-011](../testing/findings/audit.md#aud-011--resourcecansee-has-no-effect-on-the-menu) | `Resource::canSee()` ignored | low |
 | [AUD-012](../testing/findings/audit.md#aud-012--default-install-serves-the-menu-and-crud-to-guests) | Guests get the menu and CRUD by default | medium |
-| Related | CORE-001 (prefix keys), CORE-006 (titles keep "Resource"), AUD-028, AUD-030, AUD-036 | |
+| Related | CORE-001 (one prefix key), CORE-006 (titles drop "Resource"), AUD-028, AUD-030, AUD-036 — all fixed | |

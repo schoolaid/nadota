@@ -10,12 +10,12 @@ Nadota assembles a single navigation tree from the resources it discovers. Each 
 
 1. Load all registered resources.
 2. Drop resources the current user is not authorized to `viewAny`.
-3. Drop resources whose `displayInMenu($request)` returns `false`.
-4. Place each remaining resource as a top-level item, or nest it under a section (when `displayInSubMenu()` returns a section key).
-5. Append any custom items registered with `NadotaService::addMenuItems()`.
-6. Sort everything by `order`, recursively.
+3. Drop resources whose `displayInMenu($request)` returns `false`, or whose `canSee()` callback refuses (`isVisible($request)`).
+4. Place each remaining resource as a top-level item, or nest it under a section (when `displayInSubMenu()` returns a non-blank section key).
+5. Append any custom items registered with `NadotaService::addMenuItems()`, dropping — at every depth — the ones whose `canSee()` refuses.
+6. Sort everything by `order`, recursively (ties keep their registration order).
 
-The result is serialized by `MenuResource` into a flat array where each entry is either a menu item or a section (with nested children).
+No entry replaces another: two resources with the same title, two custom sections, or a custom item whose key equals a resource title all appear. The result is serialized by `MenuResource` into a list where each entry is either a menu item or a section (with nested children).
 
 ## Controlling a resource's menu entry
 
@@ -26,10 +26,10 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 class PostResource extends Resource
 {
-    // Hide this resource from the menu entirely
+    // Return false to hide this resource from the menu entirely
     public function displayInMenu(NadotaRequest $request): bool
     {
-        return true;
+        return $request->user()?->isEditor() ?? false;
     }
 
     // Place under a section; return null for a top-level item
@@ -55,11 +55,13 @@ class PostResource extends Resource
 | Method | Default | Purpose |
 |--------|---------|---------|
 | `displayInMenu(NadotaRequest)` | `true` | Whether the resource appears at all |
-| `displayInSubMenu()` | `null` | Section key to nest under, or `null` for top level |
+| `displayInSubMenu()` | `null` | Section key to nest under; `null` or a blank string for top level |
 | `displayIcon()` | `null` | Icon name (item default is `LayoutPanelTop`) |
 | `orderInMenu()` | `1` | Sort order |
 
-The item's label is the resource `title()`, its key is the resource key, and its `apiUrl` / `frontendUrl` are derived from the configured prefixes (e.g. `nadota-api/posts/resource` and `resources/posts`).
+The item's label is the resource `title()` (by default the plural of the class name without `Resource`: `PostResource` → `Posts`), its key is the resource key (`post`), and its `apiUrl` / `frontendUrl` are derived from the configured prefixes (`api.prefix`, `frontend.prefix`): `nadota-api/post/resource` and `resources/post`.
+
+A resource can also be hidden from the menu with `canSee()` set in its constructor (the menu instantiates each resource with no arguments).
 
 ## Defining sections
 
@@ -85,11 +87,13 @@ NadotaService::configureMenuSections(fn () => [
 | `make(string $key, string $label)` | — | Create a definition |
 | `icon(string)` | `null` | Section icon |
 | `order(int)` | `0` | Sort order |
-| `collapsible(bool)` | `true` | Whether the section can collapse |
-| `defaultCollapsed(bool)` | `false` | Initial collapsed state |
-| `visibleWhen(callable)` | always visible | Visibility predicate (receives the request) |
+| `collapsible(bool)` | `true` | Whether the section can collapse (sent as `collapsible`) |
+| `defaultCollapsed(bool)` | `false` | Initial collapsed state (sent as `defaultCollapsed`) |
+| `visibleWhen(callable)` | always visible | Visibility predicate (receives the request); a hidden section drops the entries in it |
 
-If a resource references a section key that has no definition, the service falls back to creating a section using the key as its label with a `Boxes` icon (backwards compatible).
+The callback runs once, the first time a section is looked up; calling `configureMenuSections()` again replaces the definitions.
+
+If a resource references a section key that has no definition, the service falls back to creating a section using the key as its label, the `Boxes` icon and order `2`. When a top-level resource is titled exactly like that key, the section takes that resource's label, icon and order instead and lists the resource itself first, whatever the registration order. A configured section never absorbs a resource: sections and items are separate even when a section key equals a resource title.
 
 ## Adding custom menu items
 
@@ -100,12 +104,13 @@ use SchoolAid\Nadota\NadotaService;
 use SchoolAid\Nadota\Menu\MenuItem;
 
 NadotaService::addMenuItems(fn ($request) => [
-    MenuItem::make('Reports', 'reports', 'BarChart', '/reports', '/reports')
+    // label, key, icon, apiUrl, frontendUrl, parent section key, children, order, isResource
+    MenuItem::make('Reports', 'reports', 'BarChart', null, '/reports')
         ->order(5),
 ]);
 ```
 
-Custom items respect their own visibility (`isVisible($request)`), can be nested by setting a parent section, and are sorted alongside resource items. A `MenuItem` can also be created directly from a resource with `MenuItem::fromResource(PostResource::class)`.
+`label` and `key` are required. Custom items respect their own visibility (`canSee()` / `isVisible($request)`, checked at every depth, including the children of a custom `MenuSection`), can be nested by setting a parent section key, can carry their own `children` (serialized like a section's), and are sorted alongside resource items. A `MenuItem` can also be created directly from a resource with `MenuItem::fromResource(PostResource::class)`: it gets the same label, key, icon, URLs, order and `isResource: true` as the item the service builds, with `displayInSubMenu()` as its parent.
 
 ## Fully replacing the menu
 
@@ -128,15 +133,17 @@ Menu item:
 ```json
 {
   "label": "Posts",
-  "key": "posts",
+  "key": "post",
   "icon": "FileText",
-  "apiUrl": "nadota-api/posts/resource",
-  "frontendUrl": "resources/posts",
+  "apiUrl": "nadota-api/post/resource",
+  "frontendUrl": "resources/post",
   "children": [],
   "order": 1,
   "isResource": true
 }
 ```
+
+`children` holds the item's own children (same shapes, recursively); it is `[]` for resources.
 
 Section (identified by `isSection: true`, with nested `children`):
 
@@ -147,13 +154,15 @@ Section (identified by `isSection: true`, with nested `children`):
   "icon": "Boxes",
   "enableSearch": false,
   "children": [
-    { "label": "Posts", "key": "posts", "icon": "FileText", "apiUrl": "...", "frontendUrl": "...", "children": [], "order": 1, "isResource": true }
+    { "label": "Posts", "key": "post", "icon": "FileText", "apiUrl": "...", "frontendUrl": "...", "children": [], "order": 1, "isResource": true }
   ],
-  "order": 1
+  "order": 1,
+  "collapsible": true,
+  "defaultCollapsed": false
 }
 ```
 
-The top-level response is an array of these objects, already sorted by `order`. See [API routes](../api/routes.md) and [API responses](../api/responses.md).
+The response wraps the list in a `data` key — `{"data": [ … ]}` — already sorted by `order`. (A `prepareMenuUsing()` callback's result is returned as is.) See [API routes](../api/routes.md) and [API responses](../api/responses.md).
 
 ## Internals
 

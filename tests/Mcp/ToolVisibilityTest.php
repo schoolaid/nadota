@@ -56,8 +56,8 @@ it('lists the visible resources with their title and search flag', function () {
 
     expect(mcpTool(McpUser::granted(['batch', 'owner']), ListAdminResourcesTool::class)->toolJson())->toBe([
         'resources' => [
-            ['key' => 'mcp-batch', 'title' => 'Mcp Batch Resources', 'searchable' => true],
-            ['key' => 'mcp-owner', 'title' => 'Mcp Owner Resources', 'searchable' => false],
+            ['key' => 'mcp-batch', 'title' => 'Mcp Batches', 'searchable' => true],
+            ['key' => 'mcp-owner', 'title' => 'Mcp Owners', 'searchable' => false],
         ],
     ]);
 });

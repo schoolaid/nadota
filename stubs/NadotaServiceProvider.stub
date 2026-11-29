@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Menu\MenuItem;
+use SchoolAid\Nadota\Menu\MenuSectionDefinition;
+use SchoolAid\Nadota\NadotaService;
+
+/**
+ * Application-side Nadota setup. Register it in bootstrap/providers.php
+ * (Laravel 11+) or config/app.php.
+ */
+class NadotaServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        // Resource classes discovered under nadota.path_resources that must not be registered.
+        // NadotaService::excludeResources([
+        //     \App\Nadota\InternalResource::class,
+        // ]);
+    }
+
+    public function boot(): void
+    {
+        // Sections a resource joins through displayInSubMenu() returning the section key.
+        // NadotaService::configureMenuSections(fn () => [
+        //     MenuSectionDefinition::make('content', 'Content')->icon('Folder')->order(1),
+        // ]);
+
+        // Extra links that are not resources.
+        // NadotaService::addMenuItems(fn (NadotaRequest $request) => [
+        //     MenuItem::make('Reports', 'reports', 'BarChart', null, '/reports'),
+        // ]);
+    }
+}

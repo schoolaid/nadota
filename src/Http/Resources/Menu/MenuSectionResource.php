@@ -21,6 +21,8 @@ class MenuSectionResource extends JsonResource
             'enableSearch' => $this->resource->isSearchEnabled(),
             'children' => new MenuResource($this->resource->getChildren()),
             'order' => $this->resource->getOrder(),
+            'collapsible' => $this->resource->isCollapsible(),
+            'defaultCollapsed' => $this->resource->isDefaultCollapsed(),
         ];
     }
 }

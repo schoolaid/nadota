@@ -17,7 +17,7 @@ abstract class Filter implements FilterInterface
     protected string $id;
     public string $key;
 
-    public function __construct(string $name = null, string $field = null, string $type = null, string $component =  null, $id = null)
+    public function __construct(?string $name = null, ?string $field = null, ?string $type = null, ?string $component =  null, $id = null)
     {
         if ($name) {
             $this->name = $name;

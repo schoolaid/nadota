@@ -25,7 +25,7 @@ The default prefix is `nadota-api`, so the base URL is:
 /nadota-api
 ```
 
-> Note: the route group prefix is read with `config('nadota.prefix', 'nadota-api')` while URLs built inside responses (permissions, export) use `config('nadota.api.prefix', 'nadota-api')`. Both fall back to `nadota-api`, which is the effective default. If you change the prefix, set it consistently.
+> The prefix is `config('nadota.api.prefix')`: the routes are mounted on it and every URL built inside responses (menu, relations, permissions, export) uses it.
 
 ### Authentication / middleware
 

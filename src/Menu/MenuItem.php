@@ -22,8 +22,8 @@ class MenuItem implements MenuItemInterface
 
 
     public function __construct(
-        string $label = null,
-        string $key = null,
+        string $label,
+        string $key,
         ?string $icon = null,
         ?string $apiUrl = null,
         ?string $frontendUrl = null,
@@ -53,7 +53,10 @@ class MenuItem implements MenuItemInterface
             $resourceInstance->displayIcon(),
             $resourceInstance->apiUrl(),
             $resourceInstance->frontendUrl(),
-            $resourceInstance->displayInSubMenu()
+            $resourceInstance->displayInSubMenu(),
+            [],
+            $resourceInstance->orderInMenu(),
+            true
         );
     }
     public function addChild(MenuItemInterface $child): void
@@ -61,7 +64,7 @@ class MenuItem implements MenuItemInterface
         $this->children[] = $child;
     }
 
-    public function order($order): static
+    public function order(int $order): static
     {
         $this->order = $order;
         return $this;

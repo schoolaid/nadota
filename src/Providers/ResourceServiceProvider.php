@@ -3,7 +3,6 @@
 namespace SchoolAid\Nadota\Providers;
 
 use Exception;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use SchoolAid\Nadota\NadotaService;
@@ -16,10 +15,6 @@ class ResourceServiceProvider extends ServiceProvider
 	 */
 	public function boot(): void
 	{
-		if ($this->app->runningInConsole()) {
-			$this->registerPublishing();
-		}
-
 		$this->registerMigrations();
 
 		$this->registerResources();
@@ -42,31 +37,12 @@ class ResourceServiceProvider extends ServiceProvider
 		$this->loadMigrationsFrom(__DIR__ . '/../../database/migrations');
 	}
 
-	protected function registerPublishing(): void
-	{
-		$this->publishes([
-			__DIR__ . '/../../Console/stubs/NadotaServiceProvider.stub' => app_path('Providers/NadotaServiceProvider.php'),
-		], 'nadota-provider');
-
-		$this->publishes([
-			__DIR__ . '/../../config/nadota.php' => config_path('nadota.php'),
-		], 'nadota-config');
-	}
-
 	/**
 	 * @throws Exception
 	 */
 	protected function registerResources(): void
 	{
-		$path = Config::get('nadota.path_resources');
-
-		if (config('app.env') == 'production') {
-			if (!Cache::has(config('nadota.key_resources_cache'))) {
-				ResourceManager::registerResource($path);
-			}
-		}
-
-		ResourceManager::registerResource($path);
+		ResourceManager::registerResource(Config::get('nadota.path_resources', 'app/Nadota'));
 
 		// Register built-in resources
 		$this->registerBuiltInResources();

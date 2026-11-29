@@ -77,13 +77,13 @@ it('is shown on detail and forms but not on index by default', function () {
 it('has no pivot configuration, limit or pagination by default', function () {
     $field = BelongsToMany::make('Tags', 'simpleTags');
 
-    expect($field->pivotFields)->toBeEmpty()
+    expect(protectedProperty($field, 'pivotFields'))->toBeEmpty()
         ->and($field->getPivotColumns())->toBe([])
         ->and($field->hasPivotColumns())->toBeFalse()
         ->and($field->hasPivotDefaults())->toBeFalse()
         ->and($field->getLimit())->toBeNull()
         ->and($field->isPaginated())->toBeFalse()
-        ->and($field->searchable)->toBeFalse();
+        ->and(protectedProperty($field, 'searchable'))->toBeFalse();
 });
 
 it('can be made searchable and not searchable again', function () {

@@ -37,7 +37,7 @@ composer install
 composer dump-autoload
 
 # Publish package configuration (for testing in a Laravel app)
-php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="config"
+php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="nadota-config"
 ```
 
 ## Architecture

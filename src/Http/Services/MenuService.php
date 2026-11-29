@@ -2,7 +2,6 @@
 
 namespace SchoolAid\Nadota\Http\Services;
 
-use Illuminate\Support\Facades\Cache;
 use SchoolAid\Nadota\Contracts\MenuServiceInterface;
 use SchoolAid\Nadota\Contracts\ResourceAuthorizationInterface;
 use SchoolAid\Nadota\NadotaService;
@@ -10,7 +9,6 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\ResourceManager;
 use SchoolAid\Nadota\Menu\MenuItem;
 use SchoolAid\Nadota\Menu\MenuSection;
-use SchoolAid\Nadota\Menu\MenuSectionDefinition;
 use SchoolAid\Nadota\Http\Resources\Menu\MenuResource;
 use SchoolAid\Nadota\Contracts\MenuItemInterface;
 
@@ -33,13 +31,13 @@ class MenuService implements MenuServiceInterface
                 ->authorizedTo($request, 'viewAny');
         });
 
-        // Build menu structure
-        $menuStructure = [];
+        // Every entry to place: [MenuItemInterface, section key or null for the top level]
+        $entries = [];
 
         foreach ($resources as $resource) {
             $resourceInstance = new $resource['class'];
 
-            if (!$resourceInstance->displayInMenu($request)) {
+            if (!$resourceInstance->displayInMenu($request) || !$resourceInstance->isVisible($request)) {
                 continue;
             }
 
@@ -49,44 +47,31 @@ class MenuService implements MenuServiceInterface
                 $resourceInstance->displayIcon(),
                 $resourceInstance->apiUrl(),
                 $resourceInstance->frontendUrl(),
-                null, // Remove parent from the constructor
+                null,
                 [],
                 $resourceInstance->orderInMenu(),
                 true
             );
 
-            $sectionKey = $resourceInstance->displayInSubMenu();
-            if ($sectionKey === null) {
-                // Top-level menu item
-                $menuStructure[$resourceInstance->title()] = $menuItem;
-            } else {
-                // Add to configured section
-                $this->addToMenuPath($menuStructure, $sectionKey, $menuItem, $request);
-            }
+            $entries[] = [$menuItem, $this->normalizeSectionKey($resourceInstance->displayInSubMenu())];
         }
 
-        // Add additional menu items if configured (before building final menu)
+        // Additional menu items, placed after the resources
         if (NadotaService::$addMenuItems) {
             $additionalMenuItems = call_user_func(NadotaService::$addMenuItems, $request);
 
             foreach ($additionalMenuItems as $additionalMenuItem) {
-                if (!$additionalMenuItem->isVisible($request)) {
+                if (!$this->isItemVisible($additionalMenuItem, $request)) {
                     continue;
                 }
 
-                $parent = $additionalMenuItem->getParent();
-                if ($parent !== null) {
-                    // Add to configured section
-                    $this->addMenuItemToSection($menuStructure, $parent, $additionalMenuItem, $request);
-                } else {
-                    // Top-level menu item
-                    $menuStructure[$additionalMenuItem->getKey()] = $additionalMenuItem;
-                }
+                $this->filterHiddenChildren($additionalMenuItem, $request);
+
+                $entries[] = [$additionalMenuItem, $this->normalizeSectionKey($additionalMenuItem->getParent())];
             }
         }
 
-        // Convert structure to final menu
-        $finalMenu = $this->buildFinalMenu($menuStructure);
+        $finalMenu = $this->placeEntries($entries, $request);
 
         // Sort menu items
         $this->sortMenuRecursively($finalMenu);
@@ -95,75 +80,126 @@ class MenuService implements MenuServiceInterface
     }
 
     /**
-     * Add a menu item to the structure using section key (for resources)
+     * Place every entry at the top level or in its section.
+     *
+     * Items and sections live in separate namespaces: an entry never replaces another one, whatever
+     * its title or key. A section key with no configured definition becomes a fallback section
+     * labelled with the key; when a top-level resource is titled like that key, the fallback section
+     * takes the resource's label, icon and order and lists the resource first, whichever of them was
+     * registered first. A section hidden by its definition's visibleWhen() drops the entries in it.
+     *
+     * @param array<int, array{0: MenuItemInterface, 1: string|null}> $entries
+     * @return array<int, MenuItemInterface>
      */
-    private function addToMenuPath(array &$menuStructure, string $sectionKey, MenuItem $menuItem, NadotaRequest $request): void
+    private function placeEntries(array $entries, NadotaRequest $request): array
     {
-        $this->addMenuItemToSection($menuStructure, $sectionKey, $menuItem, $request);
+        // Top-level resources that host the fallback section of the same name
+        $hosts = [];
+        foreach ($entries as [$item, $sectionKey]) {
+            if ($sectionKey === null || isset($hosts[$sectionKey]) || NadotaService::getMenuSection($sectionKey) !== null) {
+                continue;
+            }
+
+            foreach ($entries as [$candidate, $candidateSection]) {
+                if ($candidateSection === null && $candidate->isResource() && $candidate->getLabel() === $sectionKey) {
+                    $hosts[$sectionKey] = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $menu = [];
+        /** @var array<string, MenuSection|null> $sections null when the definition hides the section */
+        $sections = [];
+
+        foreach ($entries as [$item, $sectionKey]) {
+            if ($sectionKey === null) {
+                $hostedKey = array_search($item, $hosts, true);
+
+                if ($hostedKey === false) {
+                    $menu[] = $item;
+                } elseif (!array_key_exists($hostedKey, $sections)) {
+                    $menu[] = $sections[$hostedKey] = $this->sectionFromHost($item);
+                }
+
+                continue;
+            }
+
+            if (!array_key_exists($sectionKey, $sections)) {
+                $section = $this->makeSection($sectionKey, $hosts[$sectionKey] ?? null, $request);
+                $sections[$sectionKey] = $section;
+
+                if ($section !== null) {
+                    $menu[] = $section;
+                }
+            }
+
+            if ($sections[$sectionKey] !== null) {
+                $children = $sections[$sectionKey]->getChildren();
+                $children[] = $item;
+                $sections[$sectionKey]->setChildren($children);
+            }
+        }
+
+        return $menu;
     }
 
     /**
-     * Add any menu item to a section
+     * Build the section for a key: from its definition, from the resource that hosts it, or a
+     * fallback labelled with the key. Null when the definition hides it.
      */
-    private function addMenuItemToSection(array &$menuStructure, string $sectionKey, MenuItemInterface $menuItem, NadotaRequest $request): void
+    private function makeSection(string $sectionKey, ?MenuItemInterface $host, NadotaRequest $request): ?MenuSection
     {
-        $sectionKey = trim($sectionKey);
-        if ($sectionKey === '') {
-            return;
-        }
-
-        // Try to get configured section definition
         $sectionDefinition = NadotaService::getMenuSection($sectionKey);
 
         if ($sectionDefinition !== null) {
-            // Check visibility
-            if (!$sectionDefinition->isVisible($request)) {
-                return;
-            }
-
-            // Create section from definition if not exists
-            if (!isset($menuStructure[$sectionKey])) {
-                $menuStructure[$sectionKey] = $sectionDefinition->toMenuSection();
-            }
-        } else {
-            // Fallback: create section with key as label (backwards compatibility)
-            if (!isset($menuStructure[$sectionKey])) {
-                $menuStructure[$sectionKey] = new MenuSection($sectionKey, 'Boxes');
-            } elseif ($menuStructure[$sectionKey] instanceof MenuItem) {
-                // Convert existing MenuItem into a MenuSection
-                $existingItem = $menuStructure[$sectionKey];
-                $menuStructure[$sectionKey] = new MenuSection(
-                    $existingItem->getLabel(),
-                    $existingItem->getIcon(),
-                    [$existingItem],
-                    $existingItem->getOrder(),
-                    false
-                );
-            }
+            return $sectionDefinition->isVisible($request) ? $sectionDefinition->toMenuSection() : null;
         }
 
-        $section = $menuStructure[$sectionKey];
+        if ($host !== null) {
+            return $this->sectionFromHost($host);
+        }
 
-        // Append the menu item as a child of this section
-        $children = $section->getChildren();
-        $children[] = $menuItem;
-        $section->setChildren($children);
+        return new MenuSection($sectionKey, 'Boxes');
     }
 
-    /**
-     * Build the final menu array from the structure
-     */
-    private function buildFinalMenu(array $menuStructure): array
+    private function sectionFromHost(MenuItemInterface $host): MenuSection
     {
-        $finalMenu = [];
+        return new MenuSection($host->getLabel(), $host->getIcon(), [$host], $host->getOrder(), false);
+    }
 
-        foreach ($menuStructure as $key => $item) {
-            if ($item instanceof MenuItemInterface) {
-                $finalMenu[] = $item;
-            }
+    /** A blank section key means the top level. */
+    private function normalizeSectionKey(?string $sectionKey): ?string
+    {
+        if ($sectionKey === null) {
+            return null;
         }
 
-        return $finalMenu;
+        $sectionKey = trim($sectionKey);
+
+        return $sectionKey === '' ? null : $sectionKey;
+    }
+
+    private function isItemVisible(MenuItemInterface $item, NadotaRequest $request): bool
+    {
+        return !method_exists($item, 'isVisible') || $item->isVisible($request);
+    }
+
+    /** Drop, at every depth, the children whose canSee() refuses. */
+    private function filterHiddenChildren(MenuItemInterface $item, NadotaRequest $request): void
+    {
+        $children = [];
+
+        foreach ($item->getChildren() as $child) {
+            if (!$this->isItemVisible($child, $request)) {
+                continue;
+            }
+
+            $this->filterHiddenChildren($child, $request);
+            $children[] = $child;
+        }
+
+        $item->setChildren($children);
     }
 
     /**

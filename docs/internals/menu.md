@@ -1,6 +1,6 @@
 # Menu System (Internals)
 
-How Nadota assembles the admin navigation menu at request time from discovered resources, host-app callbacks, and configured sections. Version 1.1.4, namespace `SchoolAid\Nadota`. For the user-facing configuration guide, see [menu guide](../guides/menu.md).
+How Nadota assembles the admin navigation menu at request time from discovered resources, host-app callbacks, and configured sections. Namespace `SchoolAid\Nadota`. For the user-facing configuration guide, see [menu guide](../guides/menu.md).
 
 > The menu is built **in-memory per request** from the resource registry. There is no `menus` database table, Eloquent `Menu` model, or Blade component layer — any earlier documentation describing a DB-backed/Blade menu is obsolete (see [discrepancies](#discrepancies-with-old-docs)).
 
@@ -12,10 +12,10 @@ GET /menu
         └─ MenuServiceInterface::build()        (bound → MenuService)
              ├─ host callback override?         NadotaService::$prepareMenuUsing
              ├─ ResourceManager::getResources() filtered by viewAny authorization
-             ├─ build MenuItem per resource, placed top-level or into a section
-             ├─ host extra items                NadotaService::$addMenuItems
-             ├─ flatten structure → array of MenuItemInterface
-             └─ recursive sort by order → MenuResource (JSON)
+             ├─ one entry per visible resource   [MenuItem, section key|null]
+             ├─ host extra items                NadotaService::$addMenuItems (canSee at every depth)
+             ├─ placeEntries() → list of MenuItemInterface (items and sections)
+             └─ recursive sort by order → MenuResource (JSON, wrapped in "data")
 ```
 
 ## Entry point
@@ -59,9 +59,9 @@ $resources = $resources->filter(fn ($resource) =>
 
 Every registered resource is tested against the `viewAny` policy ability; unauthorized resources never enter the menu.
 
-### 3. Build a MenuItem per resource
+### 3. One entry per resource
 
-For each remaining resource the service instantiates it and skips it if `displayInMenu($request)` is false. Otherwise it builds a `MenuItem` from resource metadata:
+For each remaining resource the service instantiates it and skips it if `displayInMenu($request)` is false or `isVisible($request)` (the `VisibleWhen` trait, i.e. a `canSee()` callback set in the constructor) refuses. Otherwise it builds a `MenuItem` from resource metadata:
 
 ```php
 $menuItem = new MenuItem(
@@ -77,57 +77,41 @@ $menuItem = new MenuItem(
 );
 ```
 
-Placement depends on `displayInSubMenu()`:
+and records it as an entry `[$menuItem, $sectionKey]`, where the section key is `displayInSubMenu()` trimmed, and `null` (top level) when it is `null` or blank.
 
-- `null` → top-level: `$menuStructure[$resource->title()] = $menuItem`.
-- a section key → `addToMenuPath()` → `addMenuItemToSection()`.
+### 4. Host-supplied extra items
 
-### 4. Section placement (`addMenuItemToSection`)
+Extra items (registered via `NadotaService::addMenuItems(...)`) are skipped when `isVisible($request)` refuses; their children are filtered the same way at every depth. Each becomes an entry `[$item, trimmed getParent()]`, after the resources.
 
-Given a non-empty section key:
+### 5. Placement (`placeEntries()`)
 
-- Looks up a configured definition via `NadotaService::getMenuSection($key)` (registered through `NadotaService::configureMenuSections(...)`, returning `MenuSectionDefinition` objects).
-- If a definition exists: it is skipped when `isVisible($request)` is false; otherwise a `MenuSection` is created from it on first use (`toMenuSection()`).
-- If no definition exists (backwards-compatibility fallback): a `MenuSection` is created with the key as its label and `'Boxes'` icon. If a plain `MenuItem` already occupied that key, it is converted into a `MenuSection` containing the existing item.
-- The new item is appended to the section's children via `getChildren()` / `setChildren()`.
+Entries are placed in order into a **list** (nothing is keyed by title or key, so no entry overwrites another), with sections tracked by key in a separate map:
 
-### 5. Host-supplied extra items
+- Top-level entries are appended.
+- An entry with a section key goes into that section, created on first use:
+  - a configured definition (`NadotaService::getMenuSection($key)`, registered through `configureMenuSections(...)`): `toMenuSection()` when `isVisible($request)`; otherwise the section is dropped with every entry in it;
+  - no definition, but a top-level **resource** titled exactly like the key: that resource *hosts* the section — the section takes its label, icon and order and lists it first. This is decided before placement, so the result does not depend on registration order;
+  - otherwise a fallback `MenuSection($key, 'Boxes')` (order 2).
+- A configured section never absorbs a resource of the same title: sections and items are separate namespaces.
 
-```php
-if (NadotaService::$addMenuItems) {
-    foreach (call_user_func(NadotaService::$addMenuItems, $request) as $item) {
-        if (!$item->isVisible($request)) continue;
-        $parent = $item->getParent();
-        $parent !== null
-            ? $this->addMenuItemToSection($menuStructure, $parent, $item, $request)
-            : $menuStructure[$item->getKey()] = $item;        // top-level
-    }
-}
-```
+### 6. Sort
 
-Extra items (registered via `NadotaService::addMenuItems(...)`) are visibility-filtered and placed top-level or into a section based on their `getParent()`.
-
-### 6. Flatten and sort
-
-- `buildFinalMenu()` reduces the keyed structure to a flat array of `MenuItemInterface`.
-- `sortMenuRecursively()` `usort`s by `getOrder()` ascending and recurses into children.
+- `sortMenuRecursively()` `usort`s by `getOrder()` ascending (stable, so ties keep registration order) and recurses into children.
 - Returns `new MenuResource($finalMenu)`.
 
 ## Menu model objects (`src/Menu/`)
 
 ### MenuItem
 
-`src/Menu/MenuItem.php` implements `MenuItemInterface`, uses `Makeable` and `VisibleWhen`. Properties: `label`, `key`, `icon` (default `'LayoutPanelTop'`), `apiUrl`, `frontendUrl`, `parent`, `children`, `order` (default `2`), `isResource` (default `false`). `fromResource($resource)` builds an item from a resource's metadata. Exposes the full `MenuItemInterface` getter surface plus `addChild()`, `order()`, and `setChildren()`.
+`src/Menu/MenuItem.php` implements `MenuItemInterface`, uses `Makeable` and `VisibleWhen`. Properties: `label` and `key` (required), `icon` (default `'LayoutPanelTop'`), `apiUrl`, `frontendUrl`, `parent`, `children`, `order` (default `2`), `isResource` (default `false`). `fromResource($resource)` builds the same item the service builds (order `orderInMenu()`, `isResource = true`), with `displayInSubMenu()` as its parent. Exposes the full `MenuItemInterface` getter surface plus `addChild()`, `order()`, and `setChildren()`.
 
 ### MenuSection
 
-`src/Menu/MenuSection.php` also implements `MenuItemInterface` (uses `VisibleWhen`). It represents a grouping: `title`, `icon`, `children`, `enableSearch`, `order` (default `2`). `getKey()` returns `''`, `getApiUrl()`/`getFrontendUrl()`/`getParent()` return `null` — a section is a container, not a navigable target. `isSearchEnabled()` exposes `enableSearch`.
+`src/Menu/MenuSection.php` also implements `MenuItemInterface` (uses `VisibleWhen`). It represents a grouping: `title`, `icon`, `children`, `enableSearch`, `order` (default `2`), plus `collapsible` (default `true`) and `defaultCollapsed` (default `false`) with fluent setters `collapsible()` / `defaultCollapsed()`. `getKey()` returns `''`, `getApiUrl()`/`getFrontendUrl()`/`getParent()` return `null` — a section is a container, not a navigable target. `isSearchEnabled()` exposes `enableSearch`.
 
 ### MenuSectionDefinition
 
-`src/Menu/MenuSectionDefinition.php` is the host-facing builder for sections (registered via `NadotaService::configureMenuSections()`), separate from the runtime `MenuSection`. Fluent setters: `make(key, label)`, `icon()`, `order()`, `collapsible()`, `defaultCollapsed()`, `visibleWhen(callable)`. `isVisible($request)` evaluates the `visibleWhen` callback (true if none set). `toMenuSection($children = [])` materializes a runtime `MenuSection` (label, icon, children, order, `enableSearch = false`).
-
-> `collapsible` / `defaultCollapsed` are stored on the definition but are **not** carried onto the `MenuSection` produced by `toMenuSection()` and therefore are not emitted in the menu JSON in 1.1.4.
+`src/Menu/MenuSectionDefinition.php` is the host-facing builder for sections (registered via `NadotaService::configureMenuSections()`), separate from the runtime `MenuSection`. Fluent setters: `make(key, label)`, `icon()`, `order()`, `collapsible()`, `defaultCollapsed()`, `visibleWhen(callable)`. `isVisible($request)` evaluates the `visibleWhen` callback (true if none set). `toMenuSection($children = [])` materializes a runtime `MenuSection` (label, icon, children, order, `enableSearch = false`, `collapsible`, `defaultCollapsed`).
 
 ## JSON serialization (`src/Http/Resources/Menu/`)
 
@@ -149,7 +133,7 @@ return $this->collection->map(fn (MenuItemInterface $item) =>
   "icon": "...",
   "apiUrl": "...",
   "frontendUrl": "...",
-  "children": [],
+  "children": [ /* the item's children, serialized like a MenuResource */ ],
   "order": 2,
   "isResource": true
 }
@@ -164,11 +148,13 @@ return $this->collection->map(fn (MenuItemInterface $item) =>
   "icon": "...",
   "enableSearch": false,
   "children": [ /* MenuResource */ ],
-  "order": 2
+  "order": 2,
+  "collapsible": true,
+  "defaultCollapsed": false
 }
 ```
 
-Note `MenuItemResource` always emits `"children": []` (children are only attached to sections, which use `MenuSectionResource`).
+The endpoint wraps the list in `{"data": [ … ]}` (a `ResourceCollection` is wrapped by default).
 
 ## Extension points (NadotaService)
 
@@ -176,7 +162,7 @@ Configured from the host app (typically in a service provider). All live in `src
 
 - `prepareMenuUsing(callable)` — replace the entire builder.
 - `addMenuItems(callable)` — append extra `MenuItem`/`MenuSection` objects.
-- `configureMenuSections(callable)` — register `MenuSectionDefinition[]`; consumed lazily by `getMenuSections()` / `getMenuSection($key)`.
+- `configureMenuSections(callable)` — register `MenuSectionDefinition[]`; evaluated lazily, once, by `getMenuSections()` / `getMenuSection($key)`. Registering a new callback drops the definitions read from the previous one.
 
 ## Discrepancies with old docs
 

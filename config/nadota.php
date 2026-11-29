@@ -1,9 +1,8 @@
 <?php
 
 return [
-    'path' => 'said',
-    'namespace' => 'said',
-    'key_resources_cache' => 'said_nadota_class_file_map',
+    // Directory scanned for *Resource.php classes: relative to base_path(), or absolute.
+    // A directory that does not exist yet registers nothing.
     'path_resources' => 'app/Nadota',
     // Middleware for every API route. `auth` (the app's default guard) keeps guests out: without it
     // the menu and the CRUD of every resource without a policy are served to anyone. Replace it with
@@ -21,141 +20,158 @@ return [
             'false_label' => 'No',
         ],
     ],
+    // Frontend component each field reports in its `component` key. The field `type` comes from
+    // SchoolAid\Nadota\Http\Fields\Enums\FieldType and is not configurable.
     'fields' => [
-        // Basic Input Fields
-        'text' => [
-            'type' => 'text',
-            'component' => 'FieldText'
-        ],
+        // Basic input fields
         'input' => [
-            'type' => 'input',
-            'component' => 'FieldText'
+            'component' => 'FieldText',
         ],
         'number' => [
-            'type' => 'number',
-            'component' => 'FieldNumber'
+            'component' => 'FieldNumber',
         ],
         'currency' => [
-            'type' => 'currency',
-            'component' => 'FieldCurrency'
+            'component' => 'FieldCurrency',
         ],
         'email' => [
-            'type' => 'email',
-            'component' => 'FieldEmail'
+            'component' => 'FieldEmail',
         ],
         'url' => [
-            'type' => 'url',
-            'component' => 'FieldUrl'
+            'component' => 'FieldUrl',
         ],
         'password' => [
-            'type' => 'password',
-            'component' => 'FieldPassword'
+            'component' => 'FieldPassword',
         ],
         'textarea' => [
-            'type' => 'textarea',
-            'component' => 'FieldTextarea'
+            'component' => 'FieldTextarea',
         ],
         'hidden' => [
-            'type' => 'hidden',
-            'component' => 'FieldHidden'
+            'component' => 'FieldHidden',
         ],
-        
-        // Date and Time Fields
+        'color' => [
+            'component' => 'FieldColor',
+        ],
+
+        // Rich content
+        'code' => [
+            'component' => 'FieldCode',
+        ],
+        'json' => [
+            'component' => 'FieldJson',
+        ],
+        'html' => [
+            'component' => 'FieldHtml',
+        ],
+        'rich_text' => [
+            'component' => 'FieldRichText',
+        ],
+        'array' => [
+            'component' => 'FieldArray',
+        ],
+        'variableText' => [
+            'component' => 'FieldVariableText',
+        ],
+        'dynamic' => [
+            'component' => 'FieldDynamic',
+        ],
+        'signature' => [
+            'component' => 'FieldSignature',
+        ],
+
+        // Date and time fields
+        'date' => [
+            'component' => 'FieldDate',
+        ],
         'datetime' => [
-            'type' => 'datetime',
-            'component' => 'FieldDateTime'
+            'component' => 'FieldDateTime',
         ],
-        
-        // Boolean Fields
+        'time' => [
+            'component' => 'FieldTime',
+        ],
+
+        // Boolean fields
         'checkbox' => [
-            'type' => 'checkbox',
-            'component' => 'FieldCheckbox'
+            'component' => 'FieldCheckbox',
         ],
         'toggle' => [
-            'type' => 'toggle',
-            'component' => 'FieldToggle'
+            'component' => 'FieldToggle',
         ],
-        
-        // Selection Fields
+
+        // Selection fields
         'select' => [
-            'type' => 'select',
-            'component' => 'FieldSelect'
+            'component' => 'FieldSelect',
         ],
         'lookup' => [
-            'type' => 'lookup',
-            'component' => 'FieldLookup'
+            'component' => 'FieldLookup',
         ],
         'radio' => [
-            'type' => 'radio',
-            'component' => 'FieldRadio'
+            'component' => 'FieldRadio',
         ],
         'checkboxList' => [
-            'type' => 'checkboxList',
-            'component' => 'FieldCheckboxList'
+            'component' => 'FieldCheckboxList',
         ],
         'status' => [
-            'type' => 'status',
-            'component' => 'FieldStatus'
+            'component' => 'FieldStatus',
         ],
         'keyvalue' => [
-            'type' => 'keyvalue',
-            'component' => 'FieldKeyValue'
+            'component' => 'FieldKeyValue',
         ],
-        // File Fields
+
+        // File fields (max_size in bytes)
         'file' => [
-            'type' => 'file',
-            'component' => 'FieldFile'
+            'component' => 'FieldFile',
+            'max_size' => 10 * 1024 * 1024,
         ],
         'image' => [
-            'type' => 'image',
-            'component' => 'FieldImage'
+            'component' => 'FieldImage',
+            'max_size' => 5 * 1024 * 1024,
         ],
         'multi_image' => [
-            'type' => 'multiImage',
             'component' => 'FieldMultiImage',
             'max_size' => 5 * 1024 * 1024,
         ],
 
-        // Relationship Fields
+        // Aggregates
+        'count' => [
+            'component' => 'FieldCount',
+        ],
+        'exists' => [
+            'component' => 'FieldExists',
+        ],
+
+        // Relationship fields
         'belongsTo' => [
-            'type' => 'belongsTo',
-            'component' => 'FieldBelongsTo'
+            'component' => 'FieldBelongsTo',
         ],
         'hasOne' => [
-            'type' => 'hasOne',
-            'component' => 'FieldHasOne'
+            'component' => 'FieldHasOne',
+        ],
+        'hasOneThrough' => [
+            'component' => 'FieldHasOneThrough',
         ],
         'hasMany' => [
-            'type' => 'hasMany',
-            'component' => 'FieldHasMany'
-        ],
-        'belongsToMany' => [
-            'type' => 'belongsToMany',
-            'component' => 'FieldBelongsToMany'
+            'component' => 'FieldHasMany',
         ],
         'hasManyThrough' => [
-            'type' => 'hasManyThrough',
-            'component' => 'FieldHasManyThrough'
+            'component' => 'FieldHasManyThrough',
+        ],
+        'belongsToMany' => [
+            'component' => 'FieldBelongsToMany',
         ],
         'morphTo' => [
-            'type' => 'morphTo',
-            'component' => 'FieldMorphTo'
-        ],
-        'morphMany' => [
-            'type' => 'morphMany',
-            'component' => 'FieldMorphMany'
+            'component' => 'FieldMorphTo',
         ],
         'morphOne' => [
-            'type' => 'morphOne',
-            'component' => 'FieldMorphOne'
+            'component' => 'FieldMorphOne',
+        ],
+        'morphMany' => [
+            'component' => 'FieldMorphMany',
         ],
         'morphToMany' => [
-            'type' => 'morphToMany',
-            'component' => 'FieldMorphToMany'
+            'component' => 'FieldMorphToMany',
         ],
         'morphedByMany' => [
-            'type' => 'morphedByMany',
-            'component' => 'FieldMorphedByMany'
+            'component' => 'FieldMorphedByMany',
         ],
     ],
     'api' => [
