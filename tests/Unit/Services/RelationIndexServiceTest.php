@@ -148,11 +148,23 @@ it('ignores search without a related resource or searchable attributes', functio
 
 it('sorts by the request sort field and direction', function () {
     $parent = relationIndexParentWithTitles(['b', 'c', 'a']);
-    $field = HasMany::make('Related Models', 'relatedModels');
+    $field = HasMany::make('Related Models', 'relatedModels')->fields([Input::make('Title', 'title')->sortable()]);
     $request = createNadotaRequest(['sort_field' => 'title', 'sort_direction' => 'asc']);
 
     expect(($this->invoke)('applySorting', $request, $parent->relatedModels(), $field)->pluck('title')->all())
         ->toBe(['a', 'b', 'c']);
+});
+
+it('ignores a request sort field that is not a sortable field (REL-004)', function () {
+    $parent = relationIndexParentWithTitles(['b', 'c', 'a']);
+    $field = HasMany::make('Related Models', 'relatedModels')->orderBy('title', 'asc');
+    $request = createNadotaRequest(['sort_field' => 'title']);
+
+    // title is a field of the related resource, but not ->sortable(): the field's orderBy() applies
+    $query = ($this->invoke)('applySorting', $request, $parent->relatedModels(), $field, $this->relatedResource);
+
+    expect($query->pluck('title')->all())->toBe(['a', 'b', 'c'])
+        ->and($query->toSql())->toContain('order by "related_models"."title" asc');
 });
 
 it('falls back to the field orderBy() column without a request sort', function () {
@@ -169,7 +181,7 @@ it('falls back to the field orderBy() direction without a request sort', functio
 
     expect(($this->invoke)('applySorting', createNadotaRequest(), $parent->relatedModels(), $field)->pluck('title')->all())
         ->toBe(['a', 'b', 'c']);
-})->skip('ISSUE REL-003: sort_direction defaults to "desc", so the field orderBy() direction is never used');
+});
 
 // --- filters ------------------------------------------------------------
 

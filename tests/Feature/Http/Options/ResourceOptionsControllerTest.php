@@ -93,7 +93,7 @@ it('never returns more than 100 options, whatever the limit', function () {
     $response = $this->getJson($this->apiUrl('grade', 'options?limit=-1'))->assertOk();
 
     expect(count($response->json('options')))->toBeLessThanOrEqual(100);
-})->skip('ISSUE OPS-011: limit=-1 becomes LIMIT -1, which the query builder drops, so every row is returned');
+});
 
 it('leaves out soft-deleted records', function () {
     Student::create(['name' => 'Ana']);

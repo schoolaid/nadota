@@ -95,7 +95,7 @@ describe('belongsTo options', function () {
         $this->getJson($this->apiUrl('student', 'field/grade/options?limit=500'))
             ->assertOk()
             ->assertJsonPath('meta.limit', 100);
-    })->skip('ISSUE OPS-012: meta.limit echoes the raw request value ("500") while 100 options are returned');
+    });
 
     it('never returns more than 100 options, whatever the limit', function (string $limit) {
         DB::table('fx_grades')->insert(array_map(fn ($i) => ['name' => "G{$i}", 'level' => 1], range(1, 105)));
@@ -103,7 +103,7 @@ describe('belongsTo options', function () {
         $response = $this->getJson($this->apiUrl('student', "field/grade/options?limit={$limit}"))->assertOk();
 
         expect(count($response->json('options')))->toBeLessThanOrEqual(100);
-    })->with(['-1', ''])->skip('ISSUE OPS-011: limit=-1 or an empty limit skips the 100 cap and returns every row');
+    })->with(['-1', '']);
 
     it('excludes ids given as an array or as a comma separated string', function (string $query) {
         Grade::create(['name' => 'First']);
@@ -125,12 +125,23 @@ describe('belongsTo options', function () {
         expect(collect($response->json('options'))->pluck('label')->all())->toBe(['Alpha', 'Gamma', 'Beta']);
     });
 
-    it('answers 422, not 500, for an invalid order direction', function () {
-        Grade::create(['name' => 'First']);
+    it('falls back to asc, not a 500, for an invalid order direction', function () {
+        Grade::create(['name' => 'Beta']);
+        Grade::create(['name' => 'Alpha']);
 
-        $this->getJson($this->apiUrl('student', 'field/grade/options?orderBy=name&orderDirection=sideways'))
-            ->assertStatus(422);
-    })->skip('ISSUE OPS-013: an orderDirection other than asc/desc reaches orderBy() and throws (500)');
+        $response = $this->getJson($this->apiUrl('student', 'field/grade/options?orderBy=name&orderDirection=sideways'))->assertOk();
+
+        expect(collect($response->json('options'))->pluck('label')->all())->toBe(['Alpha', 'Beta']);
+    });
+
+    it('falls back to asc for an invalid order direction on the paginated options', function () {
+        Grade::create(['name' => 'Beta']);
+        Grade::create(['name' => 'Alpha']);
+
+        $response = $this->getJson($this->apiUrl('student', 'field/grade/options/paginated?orderBy=name&orderDirection=sideways'))->assertOk();
+
+        expect(collect($response->json('data'))->pluck('label')->all())->toBe(['Alpha', 'Beta']);
+    });
 });
 
 describe('to-many options', function () {
@@ -225,9 +236,9 @@ describe('morph-options', function () {
 });
 
 describe('fields without options', function () {
-    it('answers success false for an unknown field', function (string $path, string $key) {
+    it('answers 404 with success false for an unknown field', function (string $path, string $key) {
         $this->getJson($this->apiUrl('student', $path))
-            ->assertOk()
+            ->assertNotFound()
             ->assertJsonPath('success', false)
             ->assertJsonPath('message', 'Field not found')
             ->assertJsonPath($key, []);
@@ -238,7 +249,7 @@ describe('fields without options', function () {
 
     it('answers 404 for an unknown field, like the attachment endpoints', function () {
         $this->getJson($this->apiUrl('student', 'field/nope/options'))->assertNotFound();
-    })->skip('ISSUE OPS-014: field options answer 200 {success:false} for an unknown field, attachments answer 404');
+    });
 
     it('answers success false for a field that has no related resource', function (string $fieldName) {
         $this->getJson($this->apiUrl('student', "field/{$fieldName}/options"))
@@ -329,7 +340,7 @@ describe('paginated options', function () {
         $this->getJson($this->apiUrl('student', 'field/grade/options/paginated?per_page=-1'))
             ->assertOk()
             ->assertJsonPath('meta.per_page', 15);
-    })->skip('ISSUE OPS-011: per_page=-1 is not clamped and the paginated options endpoint answers 500');
+    });
 
     it('reads the page size from per_page, not from the perPage documented in docs/api/routes.md', function () {
         foreach (range(1, 20) as $i) {

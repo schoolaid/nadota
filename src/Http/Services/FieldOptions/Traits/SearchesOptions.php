@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Services\FieldOptions\Traits;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Illuminate\Database\Eloquent\Builder;
 use SchoolAid\Nadota\Http\Services\FieldOptions\OptionsColumnGuard;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
@@ -131,7 +132,7 @@ trait SearchesOptions
     protected function applyOrdering(Builder $query, ?string $orderBy = null, string $direction = 'asc'): Builder
     {
         if ($orderBy && OptionsColumnGuard::isSortable($query, $orderBy)) {
-            $query->orderBy($orderBy, $direction);
+            $query->orderBy($orderBy, Helpers::sortDirection($direction, OptionsConfig::DEFAULT_ORDER_DIRECTION));
         }
 
         return $query;
@@ -292,20 +293,22 @@ trait SearchesOptions
      */
     protected function getCommonParams($request, array $params = []): array
     {
-        // Get limit - null means no limit
-        $limit = $params['limit'] ?? $request->get('limit', OptionsConfig::DEFAULT_LIMIT);
-
-        // Only apply MAX_LIMIT constraint if limit is not null
-        if ($limit !== null) {
-            $limit = min((int) $limit, OptionsConfig::MAX_LIMIT);
-        }
+        // 1..MAX_LIMIT: a missing, empty, non-numeric or non-positive limit is the default
+        $limit = Helpers::pageSize(
+            $params['limit'] ?? $request->get('limit'),
+            OptionsConfig::DEFAULT_LIMIT,
+            OptionsConfig::MAX_LIMIT
+        );
 
         return [
             'search' => $params['search'] ?? $request->get('search', ''),
             'limit' => $limit,
             'exclude' => $params['exclude'] ?? $request->get('exclude', []),
             'orderBy' => $params['orderBy'] ?? $request->get('orderBy'),
-            'orderDirection' => $params['orderDirection'] ?? $request->get('orderDirection', OptionsConfig::DEFAULT_ORDER_DIRECTION),
+            'orderDirection' => Helpers::sortDirection(
+                $params['orderDirection'] ?? $request->get('orderDirection'),
+                OptionsConfig::DEFAULT_ORDER_DIRECTION
+            ),
             'filters' => $params['filters'] ?? $request->get('filters', []),
             'scope' => $params['scope'] ?? $request->get('scope', []),
         ];

@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Controllers;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -19,8 +20,8 @@ class ActionEventController extends Controller
     {
         $model = $this->resolveAuthorizedModel($request, $id);
 
-        $perPage = min($request->input('per_page', 15), 100);
-        $page = $request->input('page', 1);
+        $perPage = Helpers::pageSize($request->input('per_page'), 15, 100);
+        $page = max(1, (int) $request->input('page', 1));
 
         $query = $this->eventsOf($model)
             ->with('user')

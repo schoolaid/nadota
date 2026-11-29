@@ -13,11 +13,17 @@ use SchoolAid\Nadota\Http\Fields\Relations\HasManyThrough;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphMany;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphToMany;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphedByMany;
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
 
 class RelationIndexService
 {
+    /**
+     * Largest per_page the endpoint serves (the options endpoints cap at 100 too).
+     */
+    public const MAX_PER_PAGE = 100;
+
     /**
      * Multi-record relation types that support pagination.
      */
@@ -71,7 +77,7 @@ class RelationIndexService
         $query = $this->buildQuery($request, $query, $field, $relatedResource);
         $query = $this->applySearch($request, $query, $field, $relatedResource);
         $query = $this->applyFilters($request, $query, $field, $relatedResource);
-        $query = $this->applySorting($request, $query, $field);
+        $query = $this->applySorting($request, $query, $field, $relatedResource);
 
         // Paginate and format response
         return $this->paginateAndFormat($request, $query, $field, $relatedResource, $resource);
@@ -243,27 +249,57 @@ class RelationIndexService
 
     /**
      * Apply sorting to the query.
+     *
+     * A request sort_field is honoured only when it names a sortable field of the related
+     * resource (or of the relation's own fields()), like the index; otherwise the field's
+     * orderBy() applies. The direction falls back to orderBy()'s (default sort) or desc,
+     * and the column is qualified with the related table (pivot relations share columns).
      */
-    protected function applySorting(NadotaRequest $request, $query, Field $field)
+    protected function applySorting(NadotaRequest $request, $query, Field $field, ?ResourceInterface $resource = null)
     {
-        // Get sort parameters from request or field defaults
-        $sortField = $request->get('sort_field');
-        $sortDirection = $request->get('sort_direction', 'desc');
+        $requestedDirection = $request->get('sort_direction');
+        $sortColumn = $this->requestedSortColumn($request, $field, $resource);
+        $defaultDirection = 'desc';
 
-        // Use field's default ordering if no request sort
-        if (!$sortField && method_exists($field, 'getOrderBy')) {
-            $sortField = $field->getOrderBy();
+        if ($sortColumn === null && method_exists($field, 'getOrderBy')) {
+            $sortColumn = $field->getOrderBy();
+
+            if (method_exists($field, 'getOrderDirection')) {
+                $defaultDirection = Helpers::sortDirection($field->getOrderDirection());
+            }
         }
 
-        if (!$sortDirection && method_exists($field, 'getOrderDirection')) {
-            $sortDirection = $field->getOrderDirection();
-        }
-
-        if ($sortField) {
-            $query->orderBy($sortField, $sortDirection);
+        if ($sortColumn) {
+            $column = str_contains($sortColumn, '.') ? $sortColumn : $query->getRelated()->qualifyColumn($sortColumn);
+            $query->orderBy($column, Helpers::sortDirection($requestedDirection, $defaultDirection));
         }
 
         return $query;
+    }
+
+    /**
+     * The column of the sortable field the request's sort_field names, or null.
+     */
+    protected function requestedSortColumn(NadotaRequest $request, Field $field, ?ResourceInterface $resource): ?string
+    {
+        $sortField = $request->get('sort_field');
+
+        if (!is_string($sortField) || $sortField === '') {
+            return null;
+        }
+
+        $candidates = collect(method_exists($field, 'getCustomFields') ? ($field->getCustomFields() ?? []) : []);
+
+        if ($resource) {
+            $candidates = $candidates->merge($resource->fieldsForIndex($request));
+        }
+
+        $match = $candidates->first(fn ($candidate) => $candidate instanceof Field
+            && $candidate->key() === $sortField
+            && $candidate->isSortable()
+            && !$candidate->isRelationship());
+
+        return $match?->getAttribute();
     }
 
     /**
@@ -276,7 +312,7 @@ class RelationIndexService
         ?ResourceInterface $relatedResource,
         ResourceInterface $parentResource
     ): JsonResponse {
-        $perPage = (int) $request->get('per_page', 15);
+        $perPage = Helpers::pageSize($request->get('per_page'), 15, static::MAX_PER_PAGE);
         $paginated = $query->paginate($perPage);
 
         // Format items

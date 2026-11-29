@@ -108,7 +108,7 @@ describe('attachable', function () {
         $this->getJson($this->apiUrl('student', "{$this->ana->id}/attachable/courses?per_page=-1"))
             ->assertOk()
             ->assertJsonPath('meta.per_page', 25);
-    })->skip('ISSUE OPS-011: per_page=-1 is not clamped and attachable answers 500');
+    });
 });
 
 describe('attach', function () {

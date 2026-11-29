@@ -27,6 +27,21 @@ class Helpers
         return in_array($direction, ['asc', 'desc'], true) ? $direction : $default;
     }
 
+    /**
+     * A page size or limit from the request: $default when it is missing, empty, not an
+     * integer or below one; capped at $max.
+     */
+    public static function pageSize(mixed $value, int $default, int $max): int
+    {
+        $size = is_int($value) ? $value : filter_var(is_string($value) ? trim($value) : $value, FILTER_VALIDATE_INT);
+
+        if (!is_int($size) || $size < 1) {
+            return min($default, $max);
+        }
+
+        return min($size, $max);
+    }
+
     public static function make(...$arguments): static
     {
         return new static(...$arguments);

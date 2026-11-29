@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Services;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Illuminate\Database\Eloquent\Builder;
 use SchoolAid\Nadota\Http\Services\FieldOptions\OptionsColumnGuard;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
@@ -24,12 +25,14 @@ class ResourceOptionsService
         array $params = []
     ): array {
         $search = $params['search'] ?? $request->get('search', '');
-        $limit = $params['limit'] ?? $request->get('limit', OptionsConfig::DEFAULT_LIMIT);
-        $limit = min((int) $limit, OptionsConfig::MAX_LIMIT);
+        $limit = Helpers::pageSize($params['limit'] ?? $request->get('limit'), OptionsConfig::DEFAULT_LIMIT, OptionsConfig::MAX_LIMIT);
         $exclude = $params['exclude'] ?? $request->get('exclude', []);
         $keys = $params['keys'] ?? $request->get('keys', []);
         $orderBy = $params['orderBy'] ?? $request->get('orderBy');
-        $orderDirection = $params['orderDirection'] ?? $request->get('orderDirection', OptionsConfig::DEFAULT_ORDER_DIRECTION);
+        $orderDirection = Helpers::sortDirection(
+            $params['orderDirection'] ?? $request->get('orderDirection'),
+            OptionsConfig::DEFAULT_ORDER_DIRECTION
+        );
         $filters = $params['filters'] ?? $request->get('filters', []);
 
         // Normalize exclude
