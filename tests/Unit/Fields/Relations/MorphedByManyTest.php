@@ -100,7 +100,7 @@ it('carries morphType on items rendered with a resource too, as documented', fun
     $value = MorphedByMany::make('Students', 'students', StudentResource::class)->resolve(createNadotaRequest(), $label, null);
 
     expect($value['data'][0])->toHaveKey('morphType', Student::class);
-})->skip('ISSUE REL-014: docs say MorphedByMany items carry morphType; only the resource-less format does');
+});
 
 it('resolves pivot timestamps per item when configured and eager loaded', function () {
     $label = morphedByManyLabelWithStudents(['Ana']);

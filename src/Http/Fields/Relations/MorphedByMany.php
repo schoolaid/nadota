@@ -272,11 +272,20 @@ class MorphedByMany extends Field
             $relationResource->withPivotColumns($this->pivotColumns);
         }
 
-        return $relationResource->formatCollection($items, $request, [
+        $result = $relationResource->formatCollection($items, $request, [
             'hasMore' => $this->hasMoreItems,
             'pivotColumns' => $this->withPivot ? $this->pivotColumns : [],
             'isPolymorphic' => true,
         ]);
+
+        // Like the resource-less format, every item names its model class
+        $result['data'] = array_map(
+            fn (array $row, Model $item) => $row + ['morphType' => get_class($item)],
+            $result['data'],
+            $items->values()->all()
+        );
+
+        return $result;
     }
 
     /**
