@@ -327,12 +327,12 @@ class Image extends File
     }
 
     /**
-     * Check if the file is a valid image.
+     * Whether the request is the index listing: GET {api-prefix}/{resourceKey}/resource.
      */
-    protected function isValidImage(string $path): bool
+    protected function isIndexRequest(Request $request): bool
     {
-        $dimensions = $this->getImageDimensions($path);
-        return $dimensions !== null;
+        return $request->routeIs('*resource.index')
+            || ($request->isMethod('GET') && $request->is('*/resource'));
     }
 
     protected function getProps(Request $request, ?Model $model, ?ResourceInterface $resource): array
@@ -341,7 +341,7 @@ class Image extends File
 
         // Determine if preview should be shown based on context
         $showPreview = $this->showPreview;
-        if ($request->is('*/index') && !$this->showOnIndexPreview) {
+        if (!$this->showOnIndexPreview && $this->isIndexRequest($request)) {
             $showPreview = false;
         }
 

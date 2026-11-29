@@ -362,5 +362,13 @@ it('hides the preview on the index listing when asked to', function () {
     $props = Image::make('Avatar', 'avatar')->disablePreviewOnIndex()->toArray($request)['props'];
 
     expect($props['showPreview'])->toBeFalse();
-})->skip('ISSUE FLD-024: Image::getProps() checks $request->is("*/index") but the index route has no /index segment');
+});
+
+it('keeps the preview on the detail view when it is only disabled on the index', function () {
+    $request = NadotaRequest::create('/nadota-api/student-media/resource/1', 'GET');
+
+    $props = Image::make('Avatar', 'avatar')->disablePreviewOnIndex()->toArray($request)['props'];
+
+    expect($props['showPreview'])->toBeTrue();
+});
 

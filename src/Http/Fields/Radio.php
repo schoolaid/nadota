@@ -38,7 +38,7 @@ class Radio extends Field
     {
         return collect($this->options)
             ->map(fn($label, $value) => [
-                'value' => is_numeric($value) ? $value : $value,
+                'value' => $value,
                 'label' => $label
             ])
             ->values()

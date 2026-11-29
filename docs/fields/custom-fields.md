@@ -112,4 +112,4 @@ These are the main extension points on the base `Field` (see [README.md](README.
 
 If a custom field maps to a frontend component, prefer setting the component name in the constructor (as above) or use `componentPath()` for path-based dynamic imports. To skip persistence entirely, call `skipFill()` in the constructor and handle data in `afterSave()`.
 
-Existing built-in fields are good references — see `Currency`, `Status`, and `Signature` for examples of custom `getProps()`, `getRules()`, `resolve()`, and `fill()` implementations.
+Existing built-in fields are good references — see `Currency`, `Status`, `ArrayField` and `Signature` for examples of custom `getProps()`, `getRules()`, `resolve()`, and `fill()` implementations.

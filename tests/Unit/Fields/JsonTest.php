@@ -44,6 +44,14 @@ it('can set editable', function () {
     expect($array['props']['editable'])->toBeFalse();
 });
 
+it('is read-only when not editable, so the persist services do not write it (FLD-031)', function () {
+    $field = Json::make('Value', 'value')->editable(false);
+
+    expect($field->isReadonly())->toBeTrue()
+        ->and($field->toArray(NadotaRequest::create('/'))['readonly'])->toBeTrue()
+        ->and(Json::make('Value', 'value')->isReadonly())->toBeFalse();
+});
+
 it('can set indent size', function () {
     $field = Json::make('Settings', 'settings')
         ->indentSize(4);

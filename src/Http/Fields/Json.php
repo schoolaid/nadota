@@ -38,6 +38,14 @@ class Json extends Field
         return $this;
     }
 
+    /**
+     * A non-editable field is read-only: the persist services do not write it.
+     */
+    public function isReadonly(): bool
+    {
+        return !$this->editable || parent::isReadonly();
+    }
+
     public function indentSize(int $indentSize): static
     {
         $this->indentSize = $indentSize;

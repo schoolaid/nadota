@@ -53,6 +53,14 @@ it('can set editable', function () {
     expect($array['props']['editable'])->toBeFalse();
 });
 
+it('is read-only when not editable, so the persist services do not write it (FLD-031)', function () {
+    $field = Code::make('Value', 'value')->editable(false);
+
+    expect($field->isReadonly())->toBeTrue()
+        ->and($field->toArray(NadotaRequest::create('/'))['readonly'])->toBeTrue()
+        ->and(Code::make('Value', 'value')->isReadonly())->toBeFalse();
+});
+
 it('can set max height', function () {
     $field = Code::make('Script', 'script')
         ->maxHeight(500);
