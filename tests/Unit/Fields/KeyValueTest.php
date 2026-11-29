@@ -191,10 +191,28 @@ it('validates each key against the rules declared in the schema', function () {
     }
 
     expect(Validator::make(['settings' => ['age' => 'old']], $rules)->fails())->toBeTrue();
-})->skip('ISSUE FLD-017: KeyValue schema/keyRules() rules are stored but never turned into validation rules');
+});
 
 it('sends the frontend only rules it can read', function () {
     $rules = KeyValue::make('Settings', 'settings')->nullable()->toArray(createNadotaRequest())['rules'];
 
     expect(json_encode($rules))->not->toContain('{}');
-})->skip('ISSUE FLD-025: closure rules (KeyValue, MultiImage, VariableText) end up in toArray()["rules"] and reach the frontend as {}');
+});
+
+it('validates the keys of a JSON object sent as text and accepts an emptied key', function () {
+    $field = keyValueSchemaField('settings');
+    $rules = ['settings' => $field->getRules()] + $field->getNestedRules();
+
+    expect($field->getNestedRules())->toBe(['settings.age' => ['nullable', 'integer', 'min:0']])
+        ->and(Validator::make(['settings' => $field->normalizeInput('{"age":"old"}')], $rules)->fails())->toBeTrue()
+        ->and(Validator::make(['settings' => ['age' => null, 'nickname' => 'x']], $rules)->passes())->toBeTrue()
+        ->and($field->normalizeInput('{}'))->toBe('{}');
+});
+
+it('sends rule objects that can be written as a string as that string', function () {
+    $rules = KeyValue::make('Settings', 'settings')
+        ->rules([\Illuminate\Validation\Rule::in(['a', 'b'])])
+        ->toArray(createNadotaRequest())['rules'];
+
+    expect($rules)->toBe(['in:"a","b"']);
+});

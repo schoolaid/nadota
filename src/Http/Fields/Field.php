@@ -184,7 +184,7 @@ abstract class Field implements FieldInterface
             'showOnUpdate' => $this->isShowOnUpdate($request, $model),
             'exportable' => $this->isExportable(),
             'props' => $this->getProps($request, $model, $resource),
-            'rules' => $hasContext ? $this->getRulesFor($isUpdate) : $this->getRules(),
+            'rules' => $this->rulesForFrontend($hasContext ? $this->getRulesFor($isUpdate) : $this->getRules()),
             'optionsUrl' => $this->getOptionsUrl($resource),
             'dependencies' => $this->getDependencyConfig(),
         ]);
@@ -194,6 +194,30 @@ abstract class Field implements FieldInterface
         }
 
         return $data;
+    }
+
+    /**
+     * The rules as the frontend can read them: strings as they are, rule objects that can be
+     * written as a string (Rule::in(), Rule::unique(), ...) as that string. Closures and other rule
+     * objects are left out: they only run on the backend and would arrive as `{}`.
+     */
+    protected function rulesForFrontend(array $rules): array
+    {
+        $readable = [];
+
+        foreach ($rules as $key => $rule) {
+            if (is_array($rule)) {
+                $rule = $this->rulesForFrontend($rule);
+            } elseif ($rule instanceof \Stringable) {
+                $rule = (string) $rule;
+            } elseif (!is_string($rule)) {
+                continue;
+            }
+
+            $readable[$key] = $rule;
+        }
+
+        return array_is_list($rules) ? array_values($readable) : $readable;
     }
 
     /**
