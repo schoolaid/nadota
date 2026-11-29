@@ -250,16 +250,46 @@ class Select extends Field
     }
 
     /**
-     * A multiple selection is JSON text for a column without an array/json cast (resolve() decodes
-     * it back); the cast encodes it on its own.
+     * A multiple selection is a list: its multipart '[]' (an empty selection) is read as the empty
+     * value before validation, like CheckboxList (AbstractResourcePersistService::normalizeEmptyArrayInputs()).
+     */
+    public function expectsArrayInput(): bool
+    {
+        return $this->multiple;
+    }
+
+    /**
+     * An empty multiple selection: null when the field is nullable (`required` still rejects it),
+     * an empty list otherwise.
+     */
+    public function emptyArrayInputValue(): mixed
+    {
+        return in_array('nullable', $this->getRules(), true) ? null : [];
+    }
+
+    /**
+     * A multiple selection is stored as a list: an array for a column with an array/json cast (the
+     * cast encodes it), JSON text otherwise (resolve() decodes it back). A JSON list sent as text
+     * is decoded and a single value is wrapped. A single selection is stored as is.
      */
     protected function toStoredValue(\Illuminate\Database\Eloquent\Model $model, mixed $value): mixed
     {
-        if (!$this->multiple || !is_array($value) || $this->modelCastsAttributeToJson($model)) {
+        if (!$this->multiple || $value === null) {
             return $value;
         }
 
-        return json_encode(array_values($value), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (is_string($value)) {
+            $decoded = json_decode($value, true);
+            $value = is_array($decoded) ? $decoded : [$value];
+        }
+
+        $value = is_array($value) ? array_values($value) : [$value];
+
+        if ($this->modelCastsAttributeToJson($model)) {
+            return $value;
+        }
+
+        return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**

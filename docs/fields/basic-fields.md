@@ -284,7 +284,7 @@ Radio::make('Plan', 'plan')->options(['free' => 'Free', 'pro' => 'Pro'])->inline
 | Method | Description |
 | ------ | ----------- |
 | `options(array $options)` | The option list. |
-| `multiple(bool $multiple = true)` | Allow multiple selection: JSON-encoded on save for a column without an array/json cast, decoded on resolve. |
+| `multiple(bool $multiple = true)` | Allow multiple selection, stored as a list: an array for a column with an array/json cast, JSON text otherwise (decoded on resolve). The multipart `'[]'` of an empty selection becomes `[]` (`null` when the field is `nullable()`). |
 | `clearable(bool $clearable = true)` | Allow clearing the selection. |
 | `placeholder(string $placeholder)` | Placeholder text. |
 | `translateLabels(bool $translate = true)` | Frontend label translation (default `true`). |
