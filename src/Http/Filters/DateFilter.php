@@ -8,7 +8,7 @@ class DateFilter extends Filter
 {
     protected bool $isRange = false;
 
-    public function __construct(string $name = null, string $field = null, string $type = null, string $component = null, $id = null, bool $isRange = false)
+    public function __construct(?string $name = null, ?string $field = null, ?string $type = null, ?string $component = null, $id = null, bool $isRange = false)
     {
         $this->isRange = $isRange;
         $componentName = $isRange ? 'FilterDateRange' : 'FilterDate';

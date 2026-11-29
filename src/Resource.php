@@ -148,7 +148,7 @@ abstract class Resource implements Contracts\ResourceInterface
     protected ?string $mainCardTitle = null;
 
     public function __construct(
-        ResourceAuthorizationInterface $resourceAuthorization = null
+        ?ResourceAuthorizationInterface $resourceAuthorization = null
     )
     {
         $this->resourceAuthorization = $resourceAuthorization ?? app(ResourceAuthorizationInterface::class);
@@ -263,7 +263,7 @@ abstract class Resource implements Contracts\ResourceInterface
 
     abstract public function fields(NadotaRequest $request);
 
-    public function getQuery(NadotaRequest $request, Model $modelInstance = null): Builder
+    public function getQuery(NadotaRequest $request, ?Model $modelInstance = null): Builder
     {
         if ($modelInstance) {
             return $modelInstance->newQuery();

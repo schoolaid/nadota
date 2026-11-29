@@ -9,7 +9,7 @@ class SelectFilter extends Filter
     protected array $options = [];
     protected bool $translateLabels = false;
 
-    public function __construct(string $name = null, string $field = null, string $type = null, string $component = null, $id = null)
+    public function __construct(?string $name = null, ?string $field = null, ?string $type = null, ?string $component = null, $id = null)
     {
         parent::__construct($name, $field, $type ?? 'select', $component ?? 'FilterSelect', $id);
     }

@@ -41,7 +41,7 @@ trait TracksActionEvents
     /**
      * Track an update action
      */
-    protected function trackUpdate(Model $model, NadotaRequest $request, array $fields = [], array $originalData = null): void
+    protected function trackUpdate(Model $model, NadotaRequest $request, array $fields = [], ?array $originalData = null): void
     {
         if (!$this->shouldTrackActions()) {
             return;
