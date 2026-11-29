@@ -9,6 +9,8 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-11-29
+
 Closes the open issues of the 2026-11-02 audit ([docs/testing/ISSUES.md](docs/testing/ISSUES.md)): P1, P2 and P3, 171 issues; 195 of the 198 are now closed, 2 partly fixed and 1 open by decision. The suite has no `ISSUE` skip left. The SQL fixes were reproduced and checked on MariaDB 12.3; PostgreSQL was not run.
 
 ### Breaking
