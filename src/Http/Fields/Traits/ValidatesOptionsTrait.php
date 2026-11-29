@@ -84,4 +84,30 @@ trait ValidatesOptionsTrait
 
         return [...$rules, $rule];
     }
+
+    /**
+     * Before validation: a boolean, which is what resolve() gives for a column cast to boolean,
+     * becomes 0/1 when the options are 0 and 1. The `in:` rule compares strings, and false is
+     * "", so an untouched edit of a `[0 => 'No', 1 => 'Yes']` field was a 422. Fields without
+     * their own normalizeInput() get it here; CheckboxList applies it to each item.
+     */
+    public function normalizeInput(mixed $value): mixed
+    {
+        return $this->normalizeOptionValue($value);
+    }
+
+    protected function normalizeOptionValue(mixed $value): mixed
+    {
+        if (is_array($value)) {
+            return array_map(fn ($item) => $this->normalizeOptionValue($item), $value);
+        }
+
+        if (!is_bool($value) || !$this->validatesOptions) {
+            return $value;
+        }
+
+        $strings = array_map(fn ($option) => (string) ($option instanceof \BackedEnum ? $option->value : $option), $this->optionValues());
+
+        return in_array((string) (int) $value, $strings, true) ? (int) $value : $value;
+    }
 }

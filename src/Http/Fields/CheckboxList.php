@@ -198,12 +198,12 @@ class CheckboxList extends Field
     public function normalizeInput(mixed $value): mixed
     {
         if (!is_string($value) || $value === '') {
-            return $value;
+            return $this->normalizeOptionValue($value);
         }
 
         $decoded = json_decode($value, true);
 
-        return is_array($decoded) ? $decoded : [$value];
+        return $this->normalizeOptionValue(is_array($decoded) ? $decoded : [$value]);
     }
 
     protected function optionValues(): array
