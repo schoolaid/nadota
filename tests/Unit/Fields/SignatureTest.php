@@ -478,13 +478,28 @@ it('clears the signature and deletes its file', function (string $clear) {
     Storage::disk('fld-signatures')->assertMissing('signatures/old.png');
 })->with(['empty string' => [''], 'clear keyword' => ['clear']]);
 
-it('keeps an existing path sent back in disk mode', function () {
+it('keeps the stored path sent back in disk mode and ignores any other path (QA B1)', function () {
     $model = signatureModel('signatures/old.png');
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures');
 
-    Signature::make('Signature', 'description')->storeOnDisk('fld-signatures')
-        ->fill(new Request(['description' => 'signatures/other.png']), $model);
+    $field->fill(new Request(['description' => 'signatures/old.png']), $model);
+    expect($model->description)->toBe('signatures/old.png');
 
-    expect($model->description)->toBe('signatures/other.png');
+    $field->fill(new Request(['description' => 'signatures/other.png']), $model);
+    expect($model->description)->toBe('signatures/old.png');
+});
+
+it('never queues a stored file outside its directory for deletion (QA B1)', function () {
+    Storage::fake('fld-signatures');
+    Storage::disk('fld-signatures')->put('other-school/secret.pdf', 'secret');
+    $model = signatureModel('other-school/secret.pdf');
+    $field = Signature::make('Signature', 'description')->storeOnDisk('fld-signatures', 'signatures');
+
+    $field->fill(new Request(['description' => 'clear']), $model);
+    $field->commitPendingFiles($model);
+
+    expect($model->description)->toBeNull()
+        ->and(Storage::disk('fld-signatures')->exists('other-school/secret.pdf'))->toBeTrue();
 });
 
 it('deletes the file it wrote when the save is rolled back, and keeps the old one', function () {

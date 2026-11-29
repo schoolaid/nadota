@@ -500,7 +500,8 @@ class Signature extends Field
      * Fill the model with signature data.
      *
      * '' or 'clear' empties the column; a data URL is stored as is (base64 mode) or written to the
-     * disk (disk mode); in disk mode a path sent back is kept. A missing value changes nothing.
+     * disk (disk mode); in disk mode only the path already stored is kept when sent back, any other
+     * path is ignored. A missing value changes nothing.
      * Files replaced or cleared are deleted once the save commits (commitPendingFiles()).
      */
     public function fill(Request $request, Model $model): void
@@ -536,7 +537,13 @@ class Signature extends Field
             return;
         }
 
-        // An existing path sent back
+        // A path is kept only when it is the one already stored (the form sending its value back).
+        // Any other path is ignored: the client could point the column at another file of the disk,
+        // which show would then serve and a later clear would delete.
+        if ($value !== $model->getOriginal($attribute)) {
+            return;
+        }
+
         $model->{$attribute} = $value;
     }
 
@@ -639,9 +646,25 @@ class Signature extends Field
     {
         $oldValue = $model->getOriginal($this->getAttribute());
 
-        if (is_string($oldValue) && $oldValue !== '' && $this->storageMode === 'disk' && !$this->isBase64($oldValue)) {
+        if (is_string($oldValue) && $oldValue !== '' && $this->storageMode === 'disk' && !$this->isBase64($oldValue)
+            && $this->isInStorageDirectory($oldValue)) {
             $this->pendingReplacedFiles[] = [$this->disk ?? config('filesystems.default'), $oldValue];
         }
+    }
+
+    /**
+     * Whether a stored path lies in the directory this field writes to (storeOnDisk()'s path), so
+     * only files the field wrote are ever deleted. A field without a directory writes anywhere.
+     */
+    protected function isInStorageDirectory(string $path): bool
+    {
+        $directory = trim((string) $this->path, '/');
+
+        if ($directory === '') {
+            return true;
+        }
+
+        return str_starts_with(ltrim($path, '/'), $directory . '/') && !str_contains($path, '..');
     }
 
     /**
