@@ -8,28 +8,25 @@ use SchoolAid\Nadota\Tests\Fixtures\Models\Student;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\AdHocResource;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\StudentResource;
 
-it('defaults to 20 per page out of 10/20/50/100, page 1', function () {
+it('defaults to 20 per page out of 10/20/50/100', function () {
     $resource = new StudentResource();
 
     expect($resource->getPerPage())->toBe(20)
-        ->and($resource->getAllowedPerPage())->toBe([10, 20, 50, 100])
-        ->and($resource->getPage())->toBe(1)
-        ->and($resource->getPagination())->toBe(['per_page' => 20, 'page' => 1]);
+        ->and($resource->getAllowedPerPage())->toBe([10, 20, 50, 100]);
 });
 
 it('reads back what the setters write', function () {
     $resource = new StudentResource();
     $resource->setPerPage(50);
     $resource->setAllowedPerPage([25, 50]);
-    $resource->setPage(3);
 
-    expect($resource->getPagination())->toBe(['per_page' => 50, 'page' => 3])
+    expect($resource->getPerPage())->toBe(50)
         ->and($resource->getAllowedPerPage())->toBe([25, 50]);
+});
 
-    $resource->setPagination(['per_page' => 10, 'page' => 2]);
-
-    expect($resource->getPerPage())->toBe(10)
-        ->and($resource->getPage())->toBe(2);
+it('keeps no page state of its own: the page comes from the paginator (TRT-019)', function () {
+    expect(method_exists(StudentResource::class, 'getPage'))->toBeFalse()
+        ->and(method_exists(StudentResource::class, 'setPagination'))->toBeFalse();
 });
 
 it('advertises perPage and allowedPerPage to the frontend', function () {

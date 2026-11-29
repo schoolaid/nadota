@@ -69,7 +69,7 @@ it('is shown on detail and forms but not on index by default', function () {
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeTrue()
         ->and($field->isShowOnUpdate($request, null))->toBeTrue()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue()
         ->and($field->supportsAfterSave())->toBeTrue();
 });

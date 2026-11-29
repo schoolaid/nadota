@@ -77,7 +77,7 @@ it('is only shown on detail and only applied to the show query by default', func
         ->and($field->isShowOnDetail($request, null))->toBeTrue()
         ->and($field->isShowOnCreation($request, null))->toBeFalse()
         ->and($field->isShowOnUpdate($request, null))->toBeFalse()
-        ->and($field->isAppliedInIndexQuery())->toBeFalse()
+        ->and($field->isAppliedInIndexQuery())->toBeTrue()
         ->and($field->isAppliedInShowQuery())->toBeTrue();
 });
 

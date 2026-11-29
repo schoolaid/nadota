@@ -16,7 +16,6 @@ use SchoolAid\Nadota\Http\Filters\SelectFilter;
 trait FilterableTrait
 {
     protected bool $filterable = false;
-    protected string $filterableType = 'text';
     protected bool $filterAsRange = false;
 
     /**
@@ -33,7 +32,6 @@ trait FilterableTrait
     public function filterable(): static
     {
         $this->filterable = true;
-        $this->filterableType = $this->fieldData->type;
         return $this;
     }
 

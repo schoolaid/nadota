@@ -76,8 +76,8 @@ A submitted value with no matching filter is silently ignored; a matching filter
 
 State:
 
-- `filterable` (bool), `filterableType` (defaults to the field's type), `filterAsRange` (bool).
-- `filterable()` enables filtering and copies `fieldData->type` as the filter type.
+- `filterable` (bool), `filterAsRange` (bool).
+- `filterable()` enables filtering; the filter type comes from `fieldData->type`.
 - `filterableRange()` enables filtering and marks the field as a range.
 - `getFilterKeys()` returns `['value' => attribute]` normally, or `['from' => "{attr}_from", 'to' => "{attr}_to"]` for range fields — this is what `ApplyFiltersPipe::normalizeRangeFilters()` keys on.
 

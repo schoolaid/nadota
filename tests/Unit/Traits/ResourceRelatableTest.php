@@ -33,7 +33,6 @@ it('lets a resource redeclare its key without affecting the others', function ()
         ->and($uuidKeyed->optionsFormat(new Student(['uuid' => 'u-1', 'name' => 'Ana'])))->toBe(['value' => 'u-1', 'label' => 'Ana']);
 });
 
-it('starts with an empty public $with list', function () {
-    // Nothing in src/ reads $with; eager loading uses $withOnIndex / $withOnShow (TRT-019).
-    expect((new StudentResource())->with)->toBe([]);
+it('has no public $with list: eager loading uses $withOnIndex / $withOnShow (TRT-019)', function () {
+    expect(property_exists(StudentResource::class, 'with'))->toBeFalse();
 });

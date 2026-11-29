@@ -294,7 +294,30 @@ it('eager loads a to-many relation shown on the index instead of querying it per
     $studentQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'from "fx_students"'));
 
     expect($studentQueries)->toHaveCount(1);
-})->skip('ISSUE REL-017: to-many fields default to applyInIndexQuery = false, so showOnIndex() loads them lazily per row (N+1)');
+});
+
+it('applies limit() and orderBy() per row to a to-many relation eager loaded on the index', function () {
+    RelGradeResource::using(fn () => [
+        Input::make('Name', 'name'),
+        HasMany::make('Students', 'students', StudentResource::class)->showOnIndex()->limit(1)->orderBy('name', 'asc'),
+    ]);
+    foreach (range(1, 3) as $i) {
+        $grade = Grade::create(['name' => "G{$i}"]);
+        Student::create(['name' => "B{$i}", 'grade_id' => $grade->id]);
+        Student::create(['name' => "A{$i}", 'grade_id' => $grade->id]);
+    }
+
+    DB::enableQueryLog();
+    $rows = collect($this->getJson($this->apiUrl('rel-grade'))->assertOk()->json('data'));
+    $studentQueries = collect(DB::getQueryLog())->pluck('query')->filter(fn ($sql) => str_contains($sql, 'from "fx_students"'));
+
+    $values = $rows->map(fn ($row) => collect($row['attributes'])->firstWhere('key', 'students')['value']);
+
+    expect($studentQueries)->toHaveCount(1)
+        ->and($values->map(fn ($value) => collect($value['data'])->pluck('label')->all())->sort()->values()->all())
+        ->toBe([['A1'], ['A2'], ['A3']])
+        ->and($values->every(fn ($value) => $value['meta']['hasMore'] === true))->toBeTrue();
+});
 
 it('filters the index by the BelongsTo foreign key', function () {
     $student = studentRelationsSeed();
