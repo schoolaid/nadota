@@ -14,6 +14,7 @@ use SchoolAid\Nadota\Http\Fields\File;
 use SchoolAid\Nadota\Http\Fields\Relations\BelongsTo;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
 use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
@@ -25,6 +26,7 @@ use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
  */
 abstract class AbstractResourcePersistService
 {
+    use HandlesServiceExceptions;
     use ProcessesFields;
     use TracksActionEvents;
 
@@ -90,14 +92,14 @@ abstract class AbstractResourcePersistService
             $this->trackAction($model, $request, $validatedData, $originalData);
 
             DB::commit();
-        } catch (ValidationException $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             $this->discardPendingFiles($fields);
 
-            throw $e;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            $this->discardPendingFiles($fields);
+            // abort(403), a ValidationException (422)... keep their status
+            if ($this->carriesHttpResponse($e)) {
+                throw $e;
+            }
 
             return $this->errorResponse($e);
         }
@@ -420,14 +422,11 @@ abstract class AbstractResourcePersistService
     /**
      * Build the error response.
      *
-     * @param \Exception $e
+     * @param \Throwable $e
      * @return JsonResponse
      */
-    protected function errorResponse(\Exception $e): JsonResponse
+    protected function errorResponse(\Throwable $e): JsonResponse
     {
-        return response()->json([
-            'message' => $this->getErrorMessage(),
-            'error' => $e->getMessage(),
-        ], 500);
+        return $this->serverErrorResponse($this->getErrorMessage(), $e);
     }
 }
