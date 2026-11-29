@@ -224,6 +224,17 @@ class BelongsToMany extends Field
     }
 
     /**
+     * The pivot fields set with pivotFields(); attach and sync validate the pivot values
+     * against their rules.
+     *
+     * @return array
+     */
+    public function getPivotFields(): array
+    {
+        return $this->pivotFields;
+    }
+
+    /**
      * Include timestamps from pivot table.
      *
      * @param bool $withTimestamps

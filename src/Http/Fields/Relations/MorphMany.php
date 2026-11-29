@@ -34,6 +34,12 @@ class MorphMany extends Field
     protected bool $paginated = false;
 
     /**
+     * Whether the detail view may create related items inline (createContext). Off by default,
+     * like HasMany; the related resource's `create` ability is also required.
+     */
+    protected bool $canCreate = false;
+
+    /**
      * Order by field for the relation.
      */
     protected ?string $orderBy = null;
@@ -124,6 +130,33 @@ class MorphMany extends Field
     {
         $this->paginated = $paginated;
         return $this;
+    }
+
+    /**
+     * Enable or disable creation of new related items from the parent's detail view.
+     */
+    public function canCreate(bool $canCreate = true): static
+    {
+        $this->canCreate = $canCreate;
+        return $this;
+    }
+
+    /**
+     * Whether the current user can create related items: the canCreate() flag and the related
+     * resource's `create` ability (same rule as HasMany).
+     */
+    protected function resolveCanCreate(Request $request): bool
+    {
+        if (!$this->canCreate) {
+            return false;
+        }
+
+        $relatedResourceClass = $this->getResource();
+        if (!$relatedResourceClass || !is_subclass_of($relatedResourceClass, ResourceInterface::class) || !$request instanceof NadotaRequest) {
+            return true;
+        }
+
+        return (new $relatedResourceClass)->authorizedTo($request, 'create');
     }
 
     /**
@@ -398,6 +431,7 @@ class MorphMany extends Field
     {
         $props = parent::getProps($request, $model, $resource);
 
+        $canCreate = $this->resolveCanCreate($request);
         $canAttach = $this->resolveCanAttach($request, $resource, $model);
         $canDetach = $this->resolveCanDetach($request, $resource, $model);
 
@@ -409,6 +443,7 @@ class MorphMany extends Field
             'relationType' => 'morphMany',
             'resource' => $this->getResource() ? $this->getResource()::getKey() : null,
             'isPolymorphic' => true,
+            'canCreate' => $canCreate,
             'canAttach' => $canAttach,
             'canDetach' => $canDetach,
         ]);
@@ -453,7 +488,7 @@ class MorphMany extends Field
 
                 // Add createContext for frontend to handle polymorphic relation creation
                 $relatedResourceClass = $this->getResource();
-                if ($relatedResourceClass) {
+                if ($relatedResourceClass && $canCreate) {
                     $relatedResourceKey = $relatedResourceClass::getKey();
                     $morphKeys = $this->resolveMorphKeysFromModel($resource->model);
                     $morphType = $morphKeys['type'] ?? null;

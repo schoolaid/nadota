@@ -164,10 +164,12 @@ it('serializes pivot props and attach, detach and sync urls for an existing pare
     ])
         ->and($props['urls'])->toBe([
             'options' => "/nadota-api/label/resource/field/students/options?resourceId={$label->id}",
+            'attachable' => "/nadota-api/label/resource/{$label->id}/attachable/students",
             'attach' => "/nadota-api/label/resource/{$label->id}/attach/students",
-            'detach' => "/nadota-api/label/resource/{$label->id}/detach/students",
             'sync' => "/nadota-api/label/resource/{$label->id}/sync/students",
-        ]);
+            'detach' => "/nadota-api/label/resource/{$label->id}/detach/students",
+        ])
+        ->and($props)->toMatchArray(['canAttach' => true, 'canDetach' => true]);
 });
 
 it('adds the pagination url when paginated', function () {
@@ -186,7 +188,7 @@ it('drops attach, detach and sync urls when attachable(false)', function () {
         ->toArray(createNadotaRequest(), $label, new LabelResource())['props'];
 
     expect(array_keys($props['urls']))->toBe(['options']);
-})->skip('ISSUE REL-012: MorphedByMany always emits attach/detach/sync urls regardless of attachable() or policy');
+});
 
 // --- eager loading ------------------------------------------------------
 

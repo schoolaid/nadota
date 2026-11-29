@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany as BelongsToManyRelation;
 use Illuminate\Database\Eloquent\Relations\MorphToMany as MorphToManyRelation;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Fields\Relations\BelongsToMany;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
@@ -102,6 +104,11 @@ class BelongsToManyAttachmentService extends AbstractAttachmentService
             }
         }
 
+        // The field's own attachableQuery(), as BelongsToMany::candidatesQuery() applies it
+        if (method_exists($field, 'getAttachableQueryCallback') && ($callback = $field->getAttachableQueryCallback())) {
+            $callback($query);
+        }
+
         return $query;
     }
 
@@ -120,6 +127,8 @@ class BelongsToManyAttachmentService extends AbstractAttachmentService
         if (empty($items)) {
             return $this->errorResponse('No items to attach');
         }
+
+        $this->validatePivotRequest($request, $field);
 
         $relationName = $field->getRelation();
         $relation = $parentModel->{$relationName}();
@@ -259,6 +268,8 @@ class BelongsToManyAttachmentService extends AbstractAttachmentService
             return $this->errorResponse('Invalid items format');
         }
 
+        $this->validatePivotRequest($request, $field);
+
         $relationName = $field->getRelation();
         $relation = $parentModel->{$relationName}();
 
@@ -343,15 +354,94 @@ class BelongsToManyAttachmentService extends AbstractAttachmentService
      */
     protected function rejectedResponse(NadotaRequest $request, Model $parentModel, Field $field, array $items): ?JsonResponse
     {
-        if (!$field instanceof BelongsToMany) {
-            return null;
-        }
-
-        $rejected = $field->rejectedIds($request, $parentModel, $items);
+        $rejected = $field instanceof BelongsToMany
+            ? $field->rejectedIds($request, $parentModel, $items)
+            : $this->rejectedMorphIds($request, $parentModel, $field, $items);
 
         return empty($rejected)
             ? null
             : $this->errorResponse('Some items cannot be attached: they are not available', 422, ['rejected' => $rejected]);
+    }
+
+    /**
+     * The same check as BelongsToMany::rejectedIds() for MorphToMany / MorphedByMany: ids that are
+     * neither candidates (related getQuery() + optionsQuery() + attachableQuery()) nor attached
+     * already (as stored). Ids that do not exist are rejected too.
+     *
+     * @param array<int, mixed> $items
+     * @return array<int, mixed>
+     */
+    protected function rejectedMorphIds(NadotaRequest $request, Model $parentModel, Field $field, array $items): array
+    {
+        $ids = array_values(array_unique(array_map('strval', $items)));
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        $relation = $parentModel->{$field->getRelation()}();
+        $relatedModel = $relation->getRelated();
+        $relatedKey = $relatedModel->qualifyColumn($relatedModel->getKeyName());
+
+        $attached = $relation->withoutGlobalScopes()->whereIn($relatedKey, $ids)->pluck($relatedKey)->map(fn ($id) => (string) $id)->all();
+        $candidates = $this->relatedOptionsQuery($request, $relatedModel, $field)
+            ->whereIn($relatedKey, $ids)
+            ->pluck($relatedKey)
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $rejected = array_diff($ids, $attached, $candidates);
+
+        // Returned as the client sent them (an int stays an int)
+        return collect($items)
+            ->filter(fn ($id) => in_array((string) $id, $rejected, true))
+            ->unique(fn ($id) => (string) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Validate the attach/sync request shape and the pivot values against the rules of the
+     * field's pivotFields() (422 with `errors`). `pivot` is either one row for every item
+     * (`{"pivot": {"score": 5}}`, errors under `pivot.score`) or rows keyed by item id
+     * (`{"pivot": {"3": {"score": 5}}}`, errors under `pivot.3.score`).
+     *
+     * @throws ValidationException
+     */
+    protected function validatePivotRequest(NadotaRequest $request, Field $field): void
+    {
+        $rules = ['pivot' => ['nullable', 'array']];
+        $messages = [];
+        $pivot = $request->input('pivot');
+        $keyedById = is_array($pivot) && $this->isPivotKeyedById($pivot);
+        $prefix = $keyedById ? 'pivot.*.' : 'pivot.';
+
+        $pivotFields = method_exists($field, 'getPivotFields') ? $field->getPivotFields() : [];
+
+        foreach ($pivotFields as $pivotField) {
+            if (!is_object($pivotField) || !method_exists($pivotField, 'getRules')) {
+                continue;
+            }
+
+            $attribute = $pivotField->getAttribute();
+            $fieldRules = $pivotField->getRules();
+
+            if ($keyedById) {
+                $rules['pivot.*'] = ['array'];
+            }
+
+            if (!empty($fieldRules)) {
+                $rules[$prefix . $attribute] = $fieldRules;
+            }
+
+            if (method_exists($pivotField, 'getValidationMessages')) {
+                foreach ($pivotField->getValidationMessages() as $key => $message) {
+                    $messages[$prefix . $key] = $message;
+                }
+            }
+        }
+
+        Validator::make($request->all(), $rules, $messages)->validate();
     }
 
     /**

@@ -1,6 +1,6 @@
 # Roadmap: Attachment System for Relations
 
-> **Status (v1.2.6+): Delivered except Phase 5.** The core attach / detach / sync system is implemented
+> **Status: Delivered** (Phase 5 in 1.8). The core attach / detach / sync system is implemented
 > across [`src/Http/Services/Attachments/`](../../src/Http/Services/Attachments/)
 > (`AbstractAttachmentService`, `BelongsToManyAttachmentService`,
 > `MorphToManyAttachmentService`, `HasManyAttachmentService`, `MorphManyAttachmentService`),
@@ -8,11 +8,13 @@
 > `attach` / `detach` / `sync` / `attachable` routes in `routes/api.php`. For day-to-day
 > usage see the feature guide: [../guides/attachments.md](../guides/attachments.md).
 >
-> **Remaining:** Phase 5 — there is no dedicated `AttachmentRequest` and pivot values are
-> not validated against the pivot fields' rules; pivot data is only filtered to the declared
-> pivot columns, and that filter has gaps. This overlaps item A6/A7 of the security audit
-> (`security-audit.md`), so it is left to that work. The resource hooks (Phase 6.1) and the
-> action events (Phase 6.2, see [attachment-events.md](./attachment-events.md)) are delivered.
+> **Phase 5** is delivered without a dedicated `AttachmentRequest`: attach and sync validate
+> `pivot` inline in `BelongsToManyAttachmentService::validatePivotRequest()` against the rules
+> of the field's `pivotFields()`, then filter it to the declared pivot columns and drop the
+> reserved ones (keys, morph type, timestamps). MorphToMany / MorphedByMany candidates follow
+> the related `getQuery()` / `optionsQuery()` and the field's `attachableQuery()` like
+> BelongsToMany (security audit A6/A7). The resource hooks (Phase 6.1) and the action events
+> (Phase 6.2, see [attachment-events.md](./attachment-events.md)) are delivered.
 
 This document describes the implementation plan for the full attach/detach/sync system
 across all relations.
@@ -107,22 +109,23 @@ across all relations.
 
 ---
 
-## Phase 5: Validation and Pivot Data — Partial
+## Phase 5: Validation and Pivot Data — Done
 
-> Pivot handling is implemented inside the attachment services, but the standalone
-> `AttachmentRequest` class proposed below was not created. Pivot data is read and
-> applied directly in `BelongsToManyAttachmentService` / `MorphToManyAttachmentService`.
+> Smallest design: inline validation in the service, no `AttachmentRequest` class (the request
+> shape depends on the field, which the controller resolves after the route binds the request).
 
 ### 5.1 Pivot Field Validation
-- [ ] Validate pivot data against the `pivotFields()` defined on the field
-- [ ] Use each pivot field's validation rules
+- [x] Validate pivot data against the `pivotFields()` defined on the field (`getPivotFields()`)
+- [x] Use each pivot field's validation rules and custom messages; 422 with `errors` keyed
+      `pivot.<attribute>` (one row for all items) or `pivot.<id>.<attribute>` (rows keyed by id)
 
 ### 5.2 Request for Attachments
-- [ ] Create `AttachmentRequest` with dynamic validation
-- [ ] Support the structure: `{ items: [id], pivot: { field: value } }`
+- [x] Validate the structure `{ items: [id], pivot: { field: value } }` / `{ items: [id], pivot: { id: { field: value } } }`
+      (`pivot` must be an object; `items` was already checked by the services)
+- [x] MorphToMany / MorphedByMany reject ids outside their candidates (`attachableQuery()` included), like BelongsToMany
 
 **Files:**
-- `src/Http/Requests/AttachmentRequest.php` (not created)
+- `src/Http/Services/Attachments/BelongsToManyAttachmentService.php` (`validatePivotRequest()`, `rejectedMorphIds()`)
 
 ---
 

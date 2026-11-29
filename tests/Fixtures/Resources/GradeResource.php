@@ -27,7 +27,7 @@ class GradeResource extends Resource
             BelongsTo::make('School', 'school', SchoolResource::class)->filterable(),
             HasMany::make('Students', 'students', StudentResource::class)->attachable(),
             HasOneThrough::make('First Student Profile', 'firstStudentProfile', StudentProfileResource::class),
-            MorphMany::make('Notes', 'notes', NoteResource::class)->attachable(),
+            MorphMany::make('Notes', 'notes', NoteResource::class)->attachable()->canCreate(),
         ];
     }
 }

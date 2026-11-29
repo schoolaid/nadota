@@ -386,7 +386,7 @@ MorphMany::make('Comments', 'comments', CommentResource::class)
     ->paginated();
 ```
 
-Props mirror `HasMany` plus `isPolymorphic: true`. `urls.options` is always present (gaining `?resourceId=` with a model); with a model it adds `attachable`, `attach`, `detach` (with the same rules as `HasMany`: `attachable()`, the `attach`/`detach` abilities, nullable morph columns for detach), optional `paginationUrl`, and a polymorphic `createContext`. `canAttach`/`canDetach` are included.
+Props mirror `HasMany` plus `isPolymorphic: true`. `urls.options` is always present (gaining `?resourceId=` with a model); with a model it adds `attachable`, `attach`, `detach` (with the same rules as `HasMany`: `attachable()`, the `attach`/`detach` abilities, nullable morph columns for detach), optional `paginationUrl`, and a polymorphic `createContext` only with `->canCreate()` and the related resource's `create` ability (off by default, like `HasMany`; before 1.8 it was always emitted). `canCreate`/`canAttach`/`canDetach` are included.
 
 ### MorphToMany
 
@@ -400,7 +400,7 @@ MorphToMany::make('Tags', 'tags', TagResource::class)
     ->limit(20);
 ```
 
-Props add `pivotColumns`, `withPivot`, `withTimestamps`, `isPolymorphic: true`. The `urls` object always carries `options`; with a model it adds `attach`, `detach`, `sync`, and optional `paginationUrl`. `toArray()` adds a top-level `pivotFields` array. Note: `MorphToMany` does **not** emit a `createContext`.
+Props add `pivotColumns`, `withPivot`, `withTimestamps`, `isPolymorphic: true`, `canAttach`/`canDetach` (and `attachment` when attachable). The `urls` object always carries `options`; with a model it adds `attachable`, `attach` and `sync` (when it can attach), `detach` (when it can detach) — gated by `attachable()` and the `attach`/`detach` abilities like `BelongsToMany` — and optional `paginationUrl`. `toArray()` adds a top-level `pivotFields` array. Note: `MorphToMany` does **not** emit a `createContext`.
 
 ### MorphedByMany
 
@@ -412,7 +412,7 @@ MorphedByMany::make('Posts', 'posts', PostResource::class)
     ->limit(10);
 ```
 
-Props: `relationType: "morphedByMany"`, pivot props, `isPolymorphic: true`, and a `urls` object (`options`, plus `attach`/`detach`/`sync` and optional `paginationUrl` with a model). Response items include `morphType` (related model class).
+Props: `relationType: "morphedByMany"`, pivot props, `isPolymorphic: true`, `canAttach`/`canDetach`, and a `urls` object (`options`, plus — with a model, gated like `MorphToMany` — `attachable`/`attach`/`sync`/`detach` and optional `paginationUrl`). Response items include `morphType` (related model class).
 
 ### HasManyThrough
 

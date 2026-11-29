@@ -162,10 +162,12 @@ it('serializes pivot props and attach, detach and sync urls for an existing pare
     ])
         ->and($props['urls'])->toBe([
             'options' => "/nadota-api/student/resource/field/labels/options?resourceId={$student->id}",
+            'attachable' => "/nadota-api/student/resource/{$student->id}/attachable/labels",
             'attach' => "/nadota-api/student/resource/{$student->id}/attach/labels",
-            'detach' => "/nadota-api/student/resource/{$student->id}/detach/labels",
             'sync' => "/nadota-api/student/resource/{$student->id}/sync/labels",
+            'detach' => "/nadota-api/student/resource/{$student->id}/detach/labels",
         ])
+        ->and($props)->toMatchArray(['canAttach' => true, 'canDetach' => true])
         ->and($props)->not->toHaveKey('createContext');
 });
 
@@ -186,7 +188,7 @@ it('drops attach, detach and sync urls when attachable(false)', function () {
         ->toArray(createNadotaRequest(), $student, new StudentResource())['props'];
 
     expect(array_keys($props['urls']))->toBe(['options']);
-})->skip('ISSUE REL-012: MorphToMany always emits attach/detach/sync urls regardless of attachable() or policy');
+});
 
 // --- eager loading ------------------------------------------------------
 
@@ -268,4 +270,25 @@ it('exports the related labels joined with the separator', function () {
     expect(explode(' / ', $value))->toEqualCanonicalizing(['VIP', 'New'])
         ->and(MorphToMany::make('Labels', 'labels')->resolveForExport(createNadotaRequest(), Student::create(['name' => 'B']), null))
         ->toBe('');
+});
+
+it('drops attach, sync and detach urls when the policy denies them (REL-012)', function () {
+    $this->app->instance(\SchoolAid\Nadota\Contracts\ResourceAuthorizationInterface::class, new class implements \SchoolAid\Nadota\Contracts\ResourceAuthorizationInterface {
+        public function setModel($model): self
+        {
+            return $this;
+        }
+
+        public function authorizedTo(\SchoolAid\Nadota\Http\Requests\NadotaRequest $request, string $action, array $context = []): bool
+        {
+            return !in_array($action, ['attach', 'detach'], true);
+        }
+    });
+    $student = Student::create(['name' => 'Ana']);
+
+    $props = MorphToMany::make('Labels', 'labels', LabelResource::class)
+        ->toArray(createNadotaRequest(), $student, new StudentResource())['props'];
+
+    expect(array_keys($props['urls']))->toBe(['options'])
+        ->and($props)->toMatchArray(['canAttach' => false, 'canDetach' => false]);
 });

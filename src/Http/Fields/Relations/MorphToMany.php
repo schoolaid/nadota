@@ -14,10 +14,12 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Resources\RelationResource;
 use SchoolAid\Nadota\Http\Fields\Traits\ExportsRelatedItems;
 use SchoolAid\Nadota\Http\Fields\Traits\LimitsInlineRelation;
+use SchoolAid\Nadota\Http\Fields\Traits\ResolvesPivotAttachmentAbilities;
 
 class MorphToMany extends Field
 {
     use ManagesAttachments, LimitsInlineRelation;
+    use ResolvesPivotAttachmentAbilities;
     use ExportsRelatedItems;
     /**
      * Maximum number of related items to show (when not paginated); null shows all.
@@ -196,6 +198,17 @@ class MorphToMany extends Field
 
         $this->withPivot = true;
         return $this;
+    }
+
+    /**
+     * The pivot fields set with pivotFields(); attach and sync validate the pivot values
+     * against their rules.
+     *
+     * @return array
+     */
+    public function getPivotFields(): array
+    {
+        return $this->pivotFields;
     }
 
     /**
@@ -465,9 +478,6 @@ class MorphToMany extends Field
             if ($model) {
                 $modelId = $model->getKey();
                 $props['urls']['options'] = "/{$apiPrefix}/{$resourceKey}/resource/field/{$fieldKey}/options?resourceId={$modelId}";
-                $props['urls']['attach'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/attach/{$fieldKey}";
-                $props['urls']['detach'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/detach/{$fieldKey}";
-                $props['urls']['sync'] = "/{$apiPrefix}/{$resourceKey}/resource/{$modelId}/sync/{$fieldKey}";
 
                 // Add pagination URL if paginated
                 if ($this->paginated) {
@@ -475,6 +485,9 @@ class MorphToMany extends Field
                 }
             }
         }
+
+        // attach/detach/sync only when attachable() and the policy allow them (like BelongsToMany)
+        $props = $this->applyPivotAttachmentProps($props, $request, $model, $resource);
 
         return $props;
     }

@@ -72,7 +72,7 @@ GET /nadota-api/posts/resource/1/attachable/tags?search=laravel&per_page=25&page
 | `per_page` | int | 25 | Capped at 100 |
 | `page` | int | 1 | |
 
-The query excludes already-attached items, applies the related resource's `optionsQuery()` if defined, applies search, the field's `attachableQuery()` callback (HasMany/MorphMany), and ordering.
+The query excludes already-attached items, starts from the related resource's `getQuery()`, applies its `optionsQuery()` if defined, the field's `attachableQuery()` callback (every relation type), search, and ordering.
 
 ```json
 {
@@ -120,7 +120,16 @@ Content-Type: application/json
 }
 ```
 
-Pivot data is filtered to the field's declared pivot columns (`getPivotColumns()`) when defined. Whatever is declared, the payload can never set the columns that identify the row — the parent and related pivot keys and the morph type, which come from the URL and `items` — nor the timestamps, which Eloquent manages.
+When the field declares `pivotFields()`, the pivot values are validated against those fields' rules first (`rules()`, `required()`, custom `validationMessages()`): one row for every item is validated under `pivot.<attribute>`, rows keyed by item id under `pivot.<id>.<attribute>`. A failure answers `422 { "message": "...", "errors": { "pivot.score": ["..."] } }` and nothing is written; a `pivot` that is not an object is a 422 too. Detach does not read `pivot`.
+
+```php
+BelongsToMany::make('Courses', 'courses', CourseResource::class)
+    ->pivotFields([
+        Number::make('Score', 'score')->rules(['required', 'integer', 'between:0,10']),
+    ]);
+```
+
+Pivot data is then filtered to the field's declared pivot columns (`getPivotColumns()`) when defined. Whatever is declared, the payload can never set the columns that identify the row — the parent and related pivot keys and the morph type, which come from the URL and `items` — nor the timestamps, which Eloquent manages.
 
 The records offered by `attachable` and accepted by `attach`/`sync` start from the related resource's `getQuery()`, so rows it hides (tenant, ownership) can be neither listed nor attached.
 
@@ -130,7 +139,7 @@ Behavior by type:
 - **MorphMany** — sets the foreign key and morph-type columns (same rule).
 - **BelongsToMany / MorphToMany / MorphedByMany** — inserts pivot rows (with pivot data).
 
-Already-attached items are skipped. An id that is not a candidate rejects the request (`422`, `rejected`) and nothing is written: on HasMany/MorphMany the candidates are described above; on BelongsToMany they are the related resource's `optionsQuery()` plus the field's `attachableQuery()` (sync uses the same check, and keeps ids that are already attached). Response:
+Already-attached items are skipped. An id that is not a candidate rejects the request (`422`, `rejected`) and nothing is written: on HasMany/MorphMany the candidates are described above; on BelongsToMany, MorphToMany and MorphedByMany they are the related resource's `getQuery()` and `optionsQuery()` plus the field's `attachableQuery()`, and an id that matches no record is rejected too (sync uses the same check, and keeps ids that are already attached). Response:
 
 ```json
 {
@@ -261,7 +270,7 @@ class RoleResource extends Resource
 }
 ```
 
-For `HasMany` and `MorphMany`, the field may also provide an `attachableQuery()` callback that runs against the attachable query.
+Every attachable field may also provide an `attachableQuery()` callback that runs against the attachable query and limits the ids attach and sync accept.
 
 ## Error responses summary
 
@@ -273,6 +282,8 @@ For `HasMany` and `MorphMany`, the field may also provide an `attachableQuery()`
 | 422 | `{ "success": false, "message": "No items to attach" }` / `"No items to detach"` | Empty `items` |
 | 422 | `{ "success": false, "message": "Sync operation not supported for this relation type" }` | Sync on HasMany/MorphMany |
 | 422 | Attachment limit body (above) | Limit exceeded |
+| 422 | `{ "message": "...", "errors": { "pivot.<attribute>": [...] } }` | Pivot values fail the `pivotFields()` rules, or `pivot` is not an object |
+| 422 | `{ "success": false, "message": "Some items cannot be attached: they are not available", "rejected": [ids] }` | An id outside the candidates |
 | 403 | `{ "success": false, "message": "Unauthorized" }` | Ability denied |
 
 ## Hooks
