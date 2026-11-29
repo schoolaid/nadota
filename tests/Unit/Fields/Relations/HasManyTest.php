@@ -56,7 +56,7 @@ it('uses the relation name as key and leaves the attribute empty', function () {
 
 it('reports its relation type like every other relation field', function () {
     expect(HasMany::make('Students', 'students')->relationType())->toBe('hasMany');
-})->skip('ISSUE REL-021: HasMany is the only relation field without a relationType() method');
+});
 
 it('is only shown on detail and only applied to the show query by default', function () {
     $field = HasMany::make('Students', 'students');

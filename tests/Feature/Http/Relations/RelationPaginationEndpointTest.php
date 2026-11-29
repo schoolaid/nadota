@@ -109,7 +109,7 @@ it('reports relation_type "hasMany" for a HasMany field', function () {
     $this->getJson($this->apiUrl('grade', "{$grade->id}/relation/students"))
         ->assertOk()
         ->assertJsonPath('meta.relation_type', 'hasMany');
-})->skip('ISSUE REL-021: HasMany has no relationType() method, so meta.relation_type is null');
+});
 
 // --- pagination ---------------------------------------------------------
 

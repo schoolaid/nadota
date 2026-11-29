@@ -636,11 +636,22 @@ class MorphTo extends Field
         }
 
         return array_merge(parent::getProps($request, $model, $resource), [
+            'relationType' => $this->relationType(),
             'morphTypes' => $this->getMorphTypes($resource),
             'morphTypeAttribute' => $this->morphTypeAttribute,
             'morphIdAttribute' => $this->morphIdAttribute,
             'isPolymorphic' => true,
             'baseOptionsUrl' => $baseOptionsUrl  // Base URL for morph options
         ]);
+    }
+
+    /**
+     * Get the relation type.
+     *
+     * @return string
+     */
+    public function relationType(): string
+    {
+        return 'morphTo';
     }
 }

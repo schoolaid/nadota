@@ -243,7 +243,7 @@ it('does not add intermediate-table columns to the far table select', function (
     ))->find($school->id);
 
     expect($loaded->studentsByLevel->pluck('name')->all())->toBe(['Seven']);
-})->skip('ISSUE REL-006: getRelatedColumns() adds getSecondLocalKeyName() (an intermediate-table column) to the far table select');
+});
 
 // --- fill / sorting / filters / export ---------------------------------
 

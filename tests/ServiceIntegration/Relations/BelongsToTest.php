@@ -159,4 +159,4 @@ it('keeps Count fields when the index is sorted by a BelongsTo', function () {
 
     expect(collect($unsorted['attributes'])->firstWhere('key', 'courses_count')['value'])->toBe(1)
         ->and(collect($sorted['attributes'])->firstWhere('key', 'courses_count')['value'])->toBe(1);
-})->skip('ISSUE REL-010: BelongsTo::applySorting() replaces the select list with "table.*", dropping withCount/withExists columns');
+});

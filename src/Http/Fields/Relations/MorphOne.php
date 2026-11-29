@@ -36,6 +36,9 @@ class MorphOne extends Field
         $this->relation($relation);
         $this->isRelationship = true;
 
+        // Set key to relation name for URL generation (attribute stays empty to avoid column selection)
+        $this->fieldData->key = $relation;
+
         // MorphOne should not show on index by default
         $this->showOnIndex = false;
         $this->showOnDetail = true;

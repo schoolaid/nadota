@@ -36,6 +36,9 @@ class HasOneThrough extends Field
         $this->relation($relation);
         $this->isRelationship = true;
 
+        // Set key to relation name for URL generation (attribute stays empty to avoid column selection)
+        $this->fieldData->key = $relation;
+
         // HasOneThrough should not show on index by default
         $this->showOnIndex = false;
         $this->showOnDetail = true;
@@ -177,62 +180,6 @@ class HasOneThrough extends Field
     public function applySorting(Builder $query, $sortDirection, $modelInstance): Builder
     {
         return $query;
-    }
-
-    /**
-     * Get columns to select for the related model in eager loading.
-     * HasOneThrough is complex - the FK is on the intermediate table.
-     *
-     * @param Request $request
-     * @return array|null
-     */
-    public function getRelatedColumns(Request $request): ?array
-    {
-        $columns = parent::getRelatedColumns($request);
-
-        if ($columns === null) {
-            return null;
-        }
-
-        $throughKey = $this->resolveThroughKey($request);
-
-        if ($throughKey && !in_array($throughKey, $columns)) {
-            $columns[] = $throughKey;
-        }
-
-        return $columns;
-    }
-
-    /**
-     * Resolve the through key from the Eloquent relationship.
-     *
-     * @param Request $request
-     * @return string|null
-     */
-    protected function resolveThroughKey(Request $request): ?string
-    {
-        try {
-            if (!method_exists($request, 'getResource')) {
-                return null;
-            }
-
-            $parentResource = $request->getResource();
-            $parentModelClass = $parentResource->model;
-            $parentModel = new $parentModelClass;
-            $relationName = $this->getRelation();
-
-            if (method_exists($parentModel, $relationName)) {
-                $relation = $parentModel->{$relationName}();
-
-                if ($relation instanceof \Illuminate\Database\Eloquent\Relations\HasOneThrough) {
-                    return $relation->getSecondLocalKeyName();
-                }
-            }
-        } catch (\Throwable $e) {
-            // Silently fail
-        }
-
-        return null;
     }
 
     /**

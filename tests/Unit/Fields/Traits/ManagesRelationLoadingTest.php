@@ -154,7 +154,7 @@ describe('getWithCountRelations() / getWithExistsRelations()', function () {
             ->find($student->id);
 
         expect($loaded->notes_count)->toBe(1);
-    })->skip('ISSUE TRT-002: constrained Count is returned as [[relation => closure]], withCount/withExists throw "Method name must be a string"');
+    });
 
     it('produces a constrained exists check Eloquent accepts', function () {
         $student = relationLoadingStudent();
@@ -167,5 +167,27 @@ describe('getWithCountRelations() / getWithExistsRelations()', function () {
             ->find($student->id);
 
         expect((bool) $loaded->notes_exists)->toBeTrue();
-    })->skip('ISSUE TRT-002: constrained Exists is returned as [[relation => closure]], withCount/withExists throw "Method name must be a string"');
+    });
+
+    it('keys constrained relations by name next to the plain ones (TRT-002)', function () {
+        $pinned = fn ($query) => $query->where('pinned', true);
+        $resource = AdHocResource::withFields([
+            Count::make('Courses', 'courses'),
+            Count::make('Pinned notes', 'notes')->constraint($pinned),
+            Exists::make('Has courses', 'courses'),
+            Exists::make('Has pinned notes', 'notes')->constraint($pinned),
+        ]);
+        $request = createNadotaRequest();
+
+        expect($resource->getWithCountRelations($request))->toBe(['courses', 'notes' => $pinned])
+            ->and($resource->getWithExistsRelations($request))->toBe(['courses', 'notes' => $pinned]);
+
+        $sql = Student::query()
+            ->withCount($resource->getWithCountRelations($request))
+            ->withExists($resource->getWithExistsRelations($request))
+            ->toSql();
+
+        expect($sql)->toContain('as "courses_count"', 'as "notes_count"', 'as "courses_exists"', 'as "notes_exists"')
+            ->and(substr_count($sql, '"pinned" = ?'))->toBe(2);
+    });
 });

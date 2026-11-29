@@ -114,6 +114,8 @@ it('serializes the morph configuration in props', function () {
     $props = morphToNotable()->toArray(createNadotaRequest(), null, new NoteResource())['props'];
 
     expect($props['morphTypes'])->toHaveCount(2)
+        ->and($props['relationType'])->toBe('morphTo')
+        ->and(morphToNotable()->relationType())->toBe('morphTo')
         ->and($props['morphTypeAttribute'])->toBe('notable_type')
         ->and($props['morphIdAttribute'])->toBe('notable_id')
         ->and($props['isPolymorphic'])->toBeTrue()

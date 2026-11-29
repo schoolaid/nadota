@@ -295,65 +295,6 @@ class HasManyThrough extends Field
     }
 
     /**
-     * Get columns to select for the related model in eager loading.
-     * HasManyThrough is complex - the FK is on the intermediate table.
-     *
-     * @param Request $request
-     * @return array|null
-     */
-    public function getRelatedColumns(Request $request): ?array
-    {
-        $columns = parent::getRelatedColumns($request);
-
-        if ($columns === null) {
-            return null;
-        }
-
-        // For HasManyThrough, try to include the laravel_through_key
-        // which Laravel automatically adds during eager loading
-        $throughKey = $this->resolveThroughKey($request);
-
-        if ($throughKey && !in_array($throughKey, $columns)) {
-            $columns[] = $throughKey;
-        }
-
-        return $columns;
-    }
-
-    /**
-     * Resolve the through key from the Eloquent relationship.
-     *
-     * @param Request $request
-     * @return string|null
-     */
-    protected function resolveThroughKey(Request $request): ?string
-    {
-        try {
-            if (!method_exists($request, 'getResource')) {
-                return null;
-            }
-
-            $parentResource = $request->getResource();
-            $parentModelClass = $parentResource->model;
-            $parentModel = new $parentModelClass;
-            $relationName = $this->getRelation();
-
-            if (method_exists($parentModel, $relationName)) {
-                $relation = $parentModel->{$relationName}();
-
-                if ($relation instanceof \Illuminate\Database\Eloquent\Relations\HasManyThrough) {
-                    // Return the second local key (the key on the final table)
-                    return $relation->getSecondLocalKeyName();
-                }
-            }
-        } catch (\Throwable $e) {
-            // Silently fail
-        }
-
-        return null;
-    }
-
-    /**
      * Get props for frontend component.
      */
     protected function getProps(Request $request, ?Model $model, ?ResourceInterface $resource): array

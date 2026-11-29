@@ -288,12 +288,20 @@ class BelongsTo extends Field
         $foreignKey = $relation->getForeignKeyName();
         $relatedKey = $relation->getOwnerKeyName();
         $displayField = $this->getAttributeForDisplay() ?? $relatedKey;
-        $query->join($relatedTable, "$modelTable.$foreignKey", '=', "$relatedTable.$relatedKey");
 
+        // Order by a correlated subquery instead of joining: a join would make the
+        // unqualified SELECT columns and WHERE clauses of the index ambiguous, and
+        // replacing the SELECT with "table.*" dropped withCount/withExists columns.
+        // The alias keeps a self-referencing BelongsTo apart from the parent table.
+        // Like the join it replaces, it ignores the related model's global scopes.
+        $alias = 'nadota_sort_' . $relatedTable;
+        $sortValue = $query->getQuery()->newQuery()
+            ->from("$relatedTable as $alias")
+            ->select("$alias.$displayField")
+            ->whereColumn("$alias.$relatedKey", "$modelTable.$foreignKey")
+            ->limit(1);
 
-        return $query
-            ->orderBy("$relatedTable.$displayField", $sortDirection)
-            ->select("$modelTable.*");
+        return $query->orderBy($sortValue, $sortDirection);
     }
 
     /**
@@ -336,6 +344,16 @@ class BelongsTo extends Field
     public function relationType(): string
     {
         return 'belongsTo';
+    }
+
+    /**
+     * Every relation field names its exact relation in props.relationType (`type` is the UI family).
+     */
+    protected function getProps(Request $request, ?Model $model, ?ResourceInterface $resource): array
+    {
+        return array_merge(parent::getProps($request, $model, $resource), [
+            'relationType' => $this->relationType(),
+        ]);
     }
 
     /**

@@ -719,4 +719,14 @@ class HasMany extends Field
         // HasMany relations are not filled directly in create/update
         // They are managed separately through their own CRUD operations
     }
+
+    /**
+     * Get the relation type.
+     *
+     * @return string
+     */
+    public function relationType(): string
+    {
+        return 'hasMany';
+    }
 }

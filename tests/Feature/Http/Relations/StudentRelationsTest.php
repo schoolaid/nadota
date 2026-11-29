@@ -154,14 +154,36 @@ it('renders the MorphToMany labels as a polymorphic collection', function () {
         ->and($field['props']['urls']['sync'])->toBe("/nadota-api/student/resource/{$student->id}/sync/labels");
 });
 
+it('keeps the relation family in type and names the exact relation in props.relationType (CORE-008)', function () {
+    $student = studentRelationsSeed();
+
+    $fields = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))
+        ->filter(fn ($field) => isset($field['props']['relationType']))
+        ->mapWithKeys(fn ($field) => [$field['key'] => [$field['type'], $field['props']['relationType']]])
+        ->all();
+
+    expect($fields)->toMatchArray([
+        'grade_id' => ['belongsTo', 'belongsTo'],
+        'profile' => ['hasOne', 'hasOne'],
+        'courses' => ['belongsToMany', 'belongsToMany'],
+        'notes' => ['morphMany', 'morphMany'],
+        'latestNote' => ['morphOne', 'morphOne'],
+        'labels' => ['belongsToMany', 'morphToMany'],
+    ]);
+});
+
 it('gives every relation field of the show payload a distinct, non-empty key', function () {
     $student = studentRelationsSeed();
 
-    $keys = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))->pluck('key');
+    // Select and Status share the "status" column on purpose; only relation fields are compared.
+    $keys = collect($this->getJson($this->apiUrl('student', (string) $student->id))->json('data.attributes'))
+        ->filter(fn ($field) => isset($field['props']['relationType']) || in_array($field['component'], ['FieldBelongsTo', 'FieldMorphTo'], true))
+        ->pluck('key');
 
-    expect($keys)->not->toContain('')
+    expect($keys)->toContain('latestNote')
+        ->and($keys)->not->toContain('')
         ->and($keys->duplicates()->all())->toBe([]);
-})->skip('ISSUE REL-001: the MorphOne latestNote field is serialized with key ""');
+});
 
 it('runs a bounded number of queries on show, whatever the number of related rows', function () {
     // Student.notes is attachable: whether detach is offered comes from a per-process schema lookup

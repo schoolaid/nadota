@@ -92,7 +92,7 @@ it('keys the HasOneThrough field by its relation name', function () {
     $attributes = throughRelationsAttributes($this->getJson($this->apiUrl('grade', (string) $g1->id))->json());
 
     expect($attributes->firstWhere('component', 'FieldHasOneThrough')['key'])->toBe('firstStudentProfile');
-})->skip('ISSUE REL-001: HasOneThrough is serialized with key ""');
+});
 
 // --- school -------------------------------------------------------------
 
@@ -152,7 +152,7 @@ it('shows a HasManyThrough whose second local key is not the primary key', funct
         ->firstWhere('key', 'studentsByLevel')['value'];
 
     expect(collect($value['data'])->pluck('label')->all())->toBe(['Seven']);
-})->skip('ISSUE REL-006: the eager load selects fx_students.level (the intermediate second local key) and fails with a 500');
+});
 
 it('shows a HasOneThrough whose second local key is not the primary key', function () {
     RelCustomKeysGradeResource::using(fn () => [
@@ -166,4 +166,4 @@ it('shows a HasOneThrough whose second local key is not the primary key', functi
     $payload = $this->getJson($this->apiUrl('rel-custom-keys-grade', (string) $grade->id))->assertOk()->json();
 
     expect(throughRelationsAttributes($payload)->firstWhere('component', 'FieldHasOneThrough')['value']['label'])->toBe('seven');
-})->skip('ISSUE REL-006: the eager load selects fx_student_profiles.age (the intermediate second local key) and fails with a 500');
+});

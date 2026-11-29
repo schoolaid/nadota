@@ -262,7 +262,7 @@ it('serializes field metadata, options url and the resolved value', function () 
         ->toHaveKey('sortable', true)
         ->toHaveKey('filterable', true)
         ->toHaveKey('optionsUrl', '/nadota-api/student/resource/field/grade_id/options')
-        ->toHaveKey('props', [])
+        ->toHaveKey('props', ['relationType' => 'belongsTo'])
         ->and($array['value']['label'])->toBe('5th A');
 });
 
@@ -354,18 +354,18 @@ it('exposes no filters unless filterable', function () {
 
 // --- sorting ------------------------------------------------------------
 
-it('sorts by joining the related table and ordering by the display attribute', function () {
+it('sorts by a subquery on the related display attribute, leaving joins and the select list alone', function () {
     $student = new Student();
-    $query = $student->newQuery();
+    $query = $student->newQuery()->select('name', 'grade_id', 'id')->withCount('courses');
 
     $sorted = BelongsTo::make('Grade', 'grade')->displayAttribute('name')->applySorting($query, 'asc', $student);
     $base = $sorted->getQuery();
 
     expect($sorted)->toBeInstanceOf(Builder::class)
-        ->and($base->joins)->toHaveCount(1)
-        ->and($base->joins[0]->table)->toBe('fx_grades')
-        ->and($base->orders)->toBe([['column' => 'fx_grades.name', 'direction' => 'asc']])
-        ->and($base->columns)->toBe(['fx_students.*']);
+        ->and($base->joins)->toBeNull()
+        ->and($base->columns)->toHaveCount(4)
+        ->and($sorted->toSql())->toContain('select "name", "grade_id", "id", (select count(*)')
+        ->and($sorted->toSql())->toEndWith('order by (select "nadota_sort_fx_grades"."name" from "fx_grades" as "nadota_sort_fx_grades" where "nadota_sort_fx_grades"."id" = "fx_students"."grade_id" limit 1) asc');
 });
 
 it('orders by the owner key when no display attribute is set', function () {
@@ -373,7 +373,7 @@ it('orders by the owner key when no display attribute is set', function () {
 
     $sorted = BelongsTo::make('Grade', 'grade')->applySorting($student->newQuery(), 'desc', $student);
 
-    expect($sorted->getQuery()->orders)->toBe([['column' => 'fx_grades.id', 'direction' => 'desc']]);
+    expect($sorted->toSql())->toEndWith('order by (select "nadota_sort_fx_grades"."id" from "fx_grades" as "nadota_sort_fx_grades" where "nadota_sort_fx_grades"."id" = "fx_students"."grade_id" limit 1) desc');
 });
 
 it('returns rows ordered by the related display attribute', function () {
@@ -385,7 +385,7 @@ it('returns rows ordered by the related display attribute', function () {
 
     $names = BelongsTo::make('Grade', 'grade')->displayAttribute('name')
         ->applySorting($student->newQuery(), 'asc', $student)
-        ->pluck('fx_students.name')
+        ->pluck('name')
         ->all();
 
     expect($names)->toBe(['In Alpha', 'In Zeta']);
