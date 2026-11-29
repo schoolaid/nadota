@@ -264,6 +264,10 @@ class MorphedByMany extends Field
             $relationResource->withoutFields();
         }
 
+        if (!$this->shouldIncludeId()) {
+            $relationResource->withoutId();
+        }
+
         if ($this->withPivot) {
             $relationResource->withPivotColumns($this->pivotColumns);
         }
@@ -302,7 +306,7 @@ class MorphedByMany extends Field
     protected function formatBasic(Collection $items): array
     {
         return [
-            'data' => $items->map(function ($item) {
+            'data' => $this->withoutIdsUnlessIncluded($items->map(function ($item) {
                 $data = [
                     'id' => $item->getKey(),
                     'label' => $this->resolveLabelBasic($item),
@@ -315,7 +319,7 @@ class MorphedByMany extends Field
                 }
 
                 return $data;
-            })->toArray(),
+            })->toArray()),
             'meta' => [
                 'total' => $items->count(),
                 'hasMore' => $this->hasMoreItems,

@@ -370,6 +370,21 @@ abstract class Field implements FieldInterface
     }
 
     /**
+     * Drop the `id` of each formatted related item when withoutId() is set.
+     */
+    protected function withoutIdsUnlessIncluded(array $items): array
+    {
+        if ($this->includeIdInResponse) {
+            return $items;
+        }
+
+        return array_map(function ($item) {
+            unset($item['id']);
+            return $item;
+        }, $items);
+    }
+
+    /**
      * Get the component path.
      *
      * @return string|null

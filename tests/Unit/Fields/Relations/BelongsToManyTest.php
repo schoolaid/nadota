@@ -234,7 +234,17 @@ it('omits the item id when withoutId() is set', function () {
         ->resolve(createNadotaRequest(), $student, null);
 
     expect($value['data'][0])->not->toHaveKeys(['id', 'key']);
-})->skip('ISSUE REL-013: withoutId() is only honoured by HasMany and the relation endpoint');
+});
+
+it('omits the item id when withoutId() is set and there is no related resource', function () {
+    [$student] = belongsToManyEnrolledStudent();
+
+    $value = BelongsToMany::make('Courses', 'courses')->displayAttribute('name')->withoutId()
+        ->resolve(createNadotaRequest(), $student, null);
+
+    expect($value['data'][0])->not->toHaveKey('id')
+        ->and($value['data'][0])->toHaveKey('label');
+});
 
 // --- toArray / props ----------------------------------------------------
 

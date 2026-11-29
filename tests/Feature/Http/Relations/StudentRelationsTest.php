@@ -254,6 +254,24 @@ it('renders related fields as attributes with withFields() and skips exceptField
     expect(collect($value['attributes'])->pluck('value', 'key')->all())->toBe(['name' => '5th A']);
 });
 
+it('honours withoutId() on every to-many relation, with and without a related resource (REL-013)', function (Closure $make) {
+    $student = studentRelationsSeed();
+    RelStudentResource::using(fn () => [Input::make('Name', 'name'), $make()->withoutId()]);
+
+    $items = collect($this->getJson($this->apiUrl('rel-student', (string) $student->id))->assertOk()->json('data.attributes'))
+        ->firstWhere('key', $make()->key())['value']['data'];
+
+    expect($items)->not->toBeEmpty()
+        ->and(collect($items)->every(fn ($item) => !array_key_exists('id', $item) && !array_key_exists('key', $item)))->toBeTrue();
+})->with([
+    'belongsToMany' => fn () => BelongsToMany::make('Courses', 'courses', CourseResource::class),
+    'belongsToMany, no resource' => fn () => BelongsToMany::make('Courses', 'courses')->displayAttribute('name'),
+    'morphMany' => fn () => MorphMany::make('Notes', 'notes', NoteResource::class),
+    'morphMany, no resource' => fn () => MorphMany::make('Notes', 'notes')->displayAttribute('body'),
+    'morphToMany' => fn () => MorphToMany::make('Labels', 'labels', LabelResource::class),
+    'morphToMany, no resource' => fn () => MorphToMany::make('Labels', 'labels')->displayAttribute('name'),
+]);
+
 // --- index --------------------------------------------------------------
 
 it('only renders the BelongsTo grade on the index', function () {

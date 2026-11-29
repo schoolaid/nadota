@@ -296,6 +296,10 @@ class MorphMany extends Field
             $relationResource->withoutFields();
         }
 
+        if (!$this->shouldIncludeId()) {
+            $relationResource->withoutId();
+        }
+
         return $relationResource->formatCollection($items, $request, [
             'hasMore' => $this->hasMoreItems,
             'isPolymorphic' => true,
@@ -336,13 +340,13 @@ class MorphMany extends Field
     protected function formatBasic(Collection $items): array
     {
         return [
-            'data' => $items->map(function ($item) {
+            'data' => $this->withoutIdsUnlessIncluded($items->map(function ($item) {
                 return [
                     'id' => $item->getKey(),
                     'label' => $this->resolveLabelBasic($item),
                     'deletedAt' => $item->deleted_at ?? null,
                 ];
-            })->toArray(),
+            })->toArray()),
             'meta' => [
                 'total' => $items->count(),
                 'hasMore' => $this->hasMoreItems,
