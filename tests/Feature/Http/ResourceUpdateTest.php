@@ -149,7 +149,7 @@ it('updates a record it can show and edit even when queryIndex() leaves it out o
 
     $this->getJson($this->apiUrl('index-scoped-student', $draft->id . '/edit'))->assertOk();
     $this->putJson($this->apiUrl('index-scoped-student', $draft->id), ['name' => 'Changed'])->assertOk();
-})->skip('ISSUE HTTP-011: update loads the record through getQuery() + queryIndex() while show/edit/destroy use getQuery() only');
+});
 
 it('records an update action event with the original and changed values', function () {
     $this->putJson($this->apiUrl('student', $this->student->id), ['name' => 'Renamed'])->assertOk();

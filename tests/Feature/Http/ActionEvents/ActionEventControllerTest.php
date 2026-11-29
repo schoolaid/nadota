@@ -187,7 +187,7 @@ describe('access', function () {
 
     it('answers 404, not 500, for a non-numeric record id', function () {
         $this->getJson($this->apiUrl('student', 'abc/action-events'))->assertNotFound();
-    })->skip('ISSUE OPS-017: ActionEventController types $id as int, so a string id is a TypeError (500), same pattern as CORE-003');
+    });
 
     it('answers 403 when the user cannot view the record', function (Closure $path) {
         $event = actionEventControllerEvent($this->ana);

@@ -30,8 +30,8 @@ class ResourceUpdateService extends AbstractResourcePersistService implements Re
      */
     protected function getModel(NadotaRequest $request, ResourceInterface $resource, $id): Model
     {
-        $query = $resource->getQuery($request);
-        return $resource->queryIndex($request, $query)->findOrFail($id);
+        // getQuery() only, like show/edit/destroy: queryIndex() scopes the listing, not the record routes
+        return $resource->getQuery($request)->findOrFail($id);
     }
 
     /**

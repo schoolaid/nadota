@@ -7,7 +7,7 @@ use SchoolAid\Nadota\Tests\Fixtures\Resources\IndexScopedStudentResource;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\PagedStudentResource;
 
 /**
- * ResourceIndexController: GET /{resourceKey}/resource/{config,info,fields,filters,lens,data}
+ * ResourceIndexController: GET /{resourceKey}/resource/{config,info,fields,filters,data}
  * (filter behaviour itself is covered by tests/Feature/Http/Filters).
  */
 uses(InteractsWithNadotaApi::class);
@@ -122,9 +122,12 @@ describe('filters', function () {
 });
 
 describe('lens', function () {
-    it('answers without a server error', function () {
-        expect($this->getJson($this->apiUrl('student', 'lens'))->status())->toBeIn([200, 404]);
-    })->skip('ISSUE CORE-002: the /lens route points to ResourceIndexController::lens(), which does not exist');
+    it('has no lens route: /lens is read as a record id and answers 404 (CORE-002)', function () {
+        expect(\Illuminate\Support\Facades\Route::has('nadota.api.resource.lens'))->toBeFalse()
+            ->and(\Illuminate\Support\Facades\Route::has('nadota.api.resource.show'))->toBeTrue();
+
+        $this->getJson($this->apiUrl('student', 'lens'))->assertNotFound();
+    });
 });
 
 describe('data (compact)', function () {

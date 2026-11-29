@@ -4,6 +4,7 @@ namespace SchoolAid\Nadota\Http\Services;
 
 use SchoolAid\Nadota\Contracts\ResourceShowInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,12 @@ class ResourceShowService implements ResourceShowInterface
         $query = $resource->getQuery($request)
             ->with([...$resource->getWithOnShow(), ...$eagerLoadRelations])
             ->select(...$columns);
+
+        // The detail view can open a trashed record (its deletedAt and restore permission
+        // are part of the payload); the edit form cannot.
+        if ($action !== 'update' && $this->usesSoftDeletes($resource)) {
+            $query->withTrashed();
+        }
 
         // Apply withCount for Count fields
         if (!empty($withCountRelations)) {
@@ -107,6 +114,12 @@ class ResourceShowService implements ResourceShowInterface
     /**
      * Include deleted_at column if model uses soft deletes.
      */
+    protected function usesSoftDeletes($resource): bool
+    {
+        return $resource->getUseSoftDeletes()
+            && in_array(SoftDeletes::class, class_uses_recursive($resource->model), true);
+    }
+
     protected function includeDeletedAtColumn($resource, array $columns): array
     {
         $modelClass = $resource->model;

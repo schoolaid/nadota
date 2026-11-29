@@ -96,8 +96,8 @@ it('returns the restore URL for a trashed record', function () {
         ->assertOk()
         ->assertJsonPath('data.permissions.restore', true)
         ->assertJsonPath('data.urls.restore', "/nadota-api/student/resource/{$this->student->id}/restore");
-})->skip('ISSUE HTTP-012: the permissions route loads the record without withTrashed, so a trashed record is a 404 and restore is never offered');
+});
 
 it('answers 404, not a TypeError, for a non-numeric id', function () {
     $this->getJson($this->apiUrl('student', 'abc/permissions'))->assertNotFound();
-})->skip('ISSUE CORE-003: permissions() types $id as int, so a non-numeric id is a 500');
+});
