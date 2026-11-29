@@ -32,8 +32,4 @@ class IndexRequestDTO
     {
         return $this->resource->fieldsForIndex($this->request);
     }
-    public function getFilters(): array
-    {
-        return $this->resource->filters($this->request);
-    }
 }

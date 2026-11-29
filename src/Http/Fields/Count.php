@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Filters\CountFilter;
 
 class Count extends Field
 {
@@ -143,5 +144,26 @@ class Count extends Field
         return array_merge(parent::getProps($request, $model, $resource), [
             'relation' => $this->countRelation,
         ]);
+    }
+
+    /**
+     * A CountFilter, which compares the number of related rows with has(): the
+     * {relation}_count alias only exists in the SELECT list of withCount().
+     */
+    public function filters(): array
+    {
+        if (!$this->filterable) {
+            return [];
+        }
+
+        return [
+            new CountFilter(
+                $this->fieldData->label,
+                $this->fieldData->attribute,
+                $this->countRelation,
+                $this->countConstraint,
+                $this->filterAsRange
+            ),
+        ];
     }
 }

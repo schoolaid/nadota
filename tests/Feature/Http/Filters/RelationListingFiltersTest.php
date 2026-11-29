@@ -39,7 +39,7 @@ it('advertises the related resource filters under meta.filters', function () {
 
     expect(collect($filters)->map(fn ($f) => $f['key'] . '|' . $f['label'])->all())->toBe([
         'age|Age', 'birth_date|Birth Date', 'is_active|Active', 'status|Status', 'grade_id|Grade',
-        'status|Status Filter', 'age|Age Range', 'enrolled_at|Enrolled Between',
+        'status_2|Status Filter', 'age_2|Age Range', 'enrolled_at|Enrolled Between',
     ]);
 });
 
@@ -73,4 +73,4 @@ it('ignores unknown and empty filter values', function () {
 
 it('applies _from/_to range filters like the main index', function () {
     expect(relationListingLabels(($this->students)(['filters' => ['enrolled_at_from' => '2024-01-15', 'enrolled_at_to' => '2024-02-15']])))->toBe(['Bob']);
-})->skip('ISSUE FLT-010: RelationIndexService hands filters[] to FilterCriteria without normalising _from/_to, so range filters are ignored here');
+});

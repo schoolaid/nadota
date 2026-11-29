@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Controllers;
 
+use SchoolAid\Nadota\Http\Criteria\FilterCriteria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -29,20 +30,8 @@ class GlobalOptionsController extends Controller
                 continue;
             }
 
-            // Get field-based filters (key + label only)
-            $flatFields = $resourceInstance->flattenFields($nadotaRequest);
-            $fieldFilters = $flatFields
-                ->filter(fn($field) => $field->isFilterable())
-                ->flatMap(fn($field) => $field->filters())
-                ->map(fn($filter) => [
-                    'key' => $filter->key(),
-                    'label' => $filter->name(),
-                ])
-                ->values()
-                ->toArray();
-
-            // Get resource-level filters (key + label only)
-            $resourceFilters = collect($resourceInstance->filters($nadotaRequest))
+            // Field filters then resource filters, with the keys the index uses (key + label only)
+            $filters = collect(FilterCriteria::filtersFor($resourceInstance, $nadotaRequest))
                 ->map(fn($filter) => [
                     'key' => $filter->key(),
                     'label' => $filter->name(),
@@ -52,7 +41,7 @@ class GlobalOptionsController extends Controller
 
             $result[] = [
                 'key' => $key,
-                'filters' => array_merge($fieldFilters, $resourceFilters),
+                'filters' => $filters,
             ];
         }
 

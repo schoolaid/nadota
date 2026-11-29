@@ -71,7 +71,7 @@ public function filters(NadotaRequest $request): array
 ```
 
 **Comportamiento:**
-- Obtiene opciones dinámicamente desde el endpoint `/field/{fieldName}/options`
+- Obtiene opciones dinámicamente: con `resourceKey('users')`, de `/users/resource/options`; sin él, de `/field/{fieldName}/options` del resource actual si tiene un field con esa key, o del `/options` del resource del modelo al final de `relation()`
 - Soporta búsqueda en el select
 - Puede filtrar por relación usando `whereHas`
 - Componente: `FilterDynamicSelect`
@@ -145,7 +145,7 @@ WHERE user_id IN (1, 2, 3)
 - `filtersToSend(array $filters)`: Filtros a enviar al endpoint
 - `relation(string $relation)`: Relación para whereHas
 - `applyToQuery(bool $apply)`: Aplicar al query
-- `resourceKey(string $key)`: Clave del resource para construir endpoint
+- `resourceKey(string $key)`: Usa el endpoint `/{key}/resource/options` de ese resource
 
 ---
 
@@ -400,11 +400,13 @@ DateTime::make('Fecha', 'created_at')->filterableRange();
 |--------------|-----------------|------------------|
 | `belongsTo` | `DynamicSelectFilter` | Select dinámico con endpoint |
 | `text`, `textarea`, `email`, `url`, `password` | `DefaultFilter` | Búsqueda parcial |
-| `number` | `NumberFilter` | Exacto |
-| `date`, `datetime` | `DateFilter` | Único |
+| `number`, `currency` | `NumberFilter` | Exacto |
+| `date`, `datetime`, `time` | `DateFilter` | Único (`time` compara horas) |
 | `checkbox`, `boolean` | `BooleanFilter` | Sí/No |
-| `select`, `radio`, `checkbox_list` | `SelectFilter` | Selección |
-| `hasMany`, `hasOne`, etc. | ❌ Sin filtro | Excluidos |
+| `select`, `radio`, `status` | `SelectFilter` | Selección |
+| `checkbox_list` | `SelectFilter` | Busca dentro del array JSON |
+| `hasMany`, `hasOne`, `belongsToMany`, `morphMany`, `morphOne` | `RelationFilter` | `whereHas` |
+| `Count` | `CountFilter` | Número de relacionados |
 
 ---
 

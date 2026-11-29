@@ -55,12 +55,26 @@ trait FilterableTrait
     }
 
     /**
-     * Get the filter keys for this field.
-     * For range filters, returns 'from' and 'to' keys.
-     * For single filters, returns the attribute key.
+     * Get the filter keys for this field: the request keys of the filter it generates
+     * (['value' => key] or ['from' => …, 'to' => …]). A MorphTo, which generates a type filter
+     * and an entity filter, returns ['type' => …, 'value' => …]. A field that is not
+     * filterable returns the keys derived from its attribute.
      */
     public function getFilterKeys(): array
     {
+        $filters = $this->filterable ? array_values($this->filters()) : [];
+
+        if (count($filters) === 1) {
+            return $filters[0]->getFilterKeys();
+        }
+
+        if (count($filters) === 2 && $this->fieldData->type === FieldType::MORPH_TO->value) {
+            return [
+                'type' => $filters[0]->getFilterKeys()['value'] ?? $filters[0]->key(),
+                'value' => $filters[1]->getFilterKeys()['value'] ?? $filters[1]->key(),
+            ];
+        }
+
         $attribute = $this->fieldData->attribute;
 
         if ($this->filterAsRange) {
@@ -129,9 +143,11 @@ trait FilterableTrait
             FieldType::PASSWORD->value => new DefaultFilter($label, $attribute, $type),
 
             // Campos numéricos - NumberFilter (por defecto exacto, puede ser range)
-            FieldType::NUMBER->value => new NumberFilter($label, $attribute, $type, null, null, false),
+            FieldType::NUMBER->value,
+            FieldType::CURRENCY->value => new NumberFilter($label, $attribute, $type, null, null, false),
 
-            // Campos de fecha/hora - DateFilter (por defecto single, puede ser range)
+            // Campos de fecha/hora - DateFilter (por defecto single, puede ser range).
+            // A TIME DateFilter compares times (whereTime), see DateFilter.
             FieldType::DATE->value,
             FieldType::DATETIME->value,
             FieldType::TIME->value => new DateFilter($label, $attribute, $type, null, null, false),
@@ -140,9 +156,10 @@ trait FilterableTrait
             FieldType::BOOLEAN->value,
             FieldType::CHECKBOX->value => $this->createBooleanFilter($label, $attribute, $type),
 
-            // Campos de selección - SelectFilter
+            // Campos de selección - SelectFilter (a CHECKBOX_LIST one matches inside the JSON array)
             FieldType::SELECT->value,
             FieldType::RADIO->value,
+            FieldType::STATUS->value,
             FieldType::CHECKBOX_LIST->value => $this->createSelectFilter($label, $attribute, $type),
 
             // Campos que no deberían ser filtrables por defecto
@@ -167,7 +184,8 @@ trait FilterableTrait
     protected function createRangeFilter(string $type, string $name, string $attribute): ?\SchoolAid\Nadota\Http\Filters\Filter
     {
         return match ($type) {
-            FieldType::NUMBER->value => new NumberFilter($name, $attribute, $type, null, null, true),
+            FieldType::NUMBER->value,
+            FieldType::CURRENCY->value => new NumberFilter($name, $attribute, $type, null, null, true),
             FieldType::DATE->value,
             FieldType::DATETIME->value,
             FieldType::TIME->value => new DateFilter($name, $attribute, $type, null, null, true),
@@ -217,10 +235,21 @@ trait FilterableTrait
     {
         $filter = new SelectFilter($name, $attribute, $type);
 
-        // Primero intentar usar el método getOptions() del field
+        if ($type === FieldType::CHECKBOX_LIST->value) {
+            $filter->matchJsonArray();
+        }
+
+        // Primero intentar usar el método getOptions() del field, luego formatOptions()
+        // (Radio, CheckboxList): both return the [{value, label}] list.
         $options = $this->getOptions();
-        
-        // Si no hay opciones, intentar obtenerlas de la propiedad usando reflexión
+
+        if (empty($options) && method_exists($this, 'formatOptions')) {
+            $options = $this->formatOptions();
+        }
+
+        // Si no hay opciones, intentar obtenerlas de la propiedad usando reflexión.
+        // A raw field map is [value => label]; SelectFilter::options() reads a map as
+        // [label => value], so it is handed over as a {value, label} list.
         if (empty($options)) {
             try {
                 $reflection = new \ReflectionClass($this);
@@ -232,6 +261,13 @@ trait FilterableTrait
                 }
             } catch (\ReflectionException $e) {
                 // Si falla la reflexión, continuar sin opciones
+            }
+
+            if (is_array($options)) {
+                $options = collect($options)
+                    ->map(fn ($label, $value) => is_array($label) ? $label : ['value' => $value, 'label' => $label])
+                    ->values()
+                    ->all();
             }
         }
 
@@ -320,6 +356,11 @@ trait FilterableTrait
             return [];
         }
 
+        // MorphOne has no field key: key its filter by the relation, like the others.
+        if ($key === '') {
+            $key = $relation;
+        }
+
         // Mapear tipo de field a tipo de relación
         $relationType = match ($type) {
             FieldType::HAS_MANY->value => 'hasMany',
@@ -371,7 +412,6 @@ trait FilterableTrait
             $morphTypeAttribute = null;
             $morphIdAttribute = $this->fieldData->attribute;
             $morphTypes = [];
-            $resourceKey = null;
 
             // Obtener morphTypeAttribute
             if ($reflection->hasProperty('morphTypeAttribute')) {
@@ -416,14 +456,6 @@ trait FilterableTrait
                 }
             }
 
-            // Obtener resourceKey del resource padre
-            if (method_exists($this, 'getResource')) {
-                $parentResource = $this->getResource();
-                if ($parentResource && method_exists($parentResource, 'getKey')) {
-                    $resourceKey = $parentResource::getKey();
-                }
-            }
-
             if (!$morphTypeAttribute || empty($morphTypes)) {
                 return [];
             }
@@ -433,8 +465,7 @@ trait FilterableTrait
                 $this->fieldData->label,
                 $morphTypeAttribute,
                 $morphIdAttribute,
-                $morphTypes,
-                $resourceKey
+                $morphTypes
             );
 
             return $morphFilter->generateFilters();

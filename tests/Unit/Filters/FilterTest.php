@@ -178,4 +178,4 @@ it('serialises the default value', function () {
 
 it('keeps a "0" default instead of coercing it to an empty string', function () {
     expect(defaultValueFilterDouble('0')->toArray(createNadotaRequest())['value'])->toBe('0');
-})->skip('ISSUE FLT-017: toArray() uses `default() ?: \'\'`, so a legitimate "0" default is dropped');
+});

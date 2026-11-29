@@ -42,6 +42,7 @@ use SchoolAid\Nadota\Http\Fields\Time;
 use SchoolAid\Nadota\Http\Fields\Toggle;
 use SchoolAid\Nadota\Http\Fields\URL;
 use SchoolAid\Nadota\Http\Filters\BooleanFilter;
+use SchoolAid\Nadota\Http\Filters\CountFilter;
 use SchoolAid\Nadota\Http\Filters\DateFilter;
 use SchoolAid\Nadota\Http\Filters\DefaultFilter;
 use SchoolAid\Nadota\Http\Filters\DynamicSelectFilter;
@@ -123,12 +124,21 @@ it('maps Date, DateTime and Time to a DateFilter of the field type', function (C
     'time' => [fn () => Time::make('Class Time', 'class_time'), 'time'],
 ]);
 
-it('maps any other field made filterableRange() to a generic RangeFilter', function () {
+it('maps Currency made filterableRange() to a NumberFilter range (FLT-024)', function () {
     $filter = onlyFieldFilter(Currency::make('Balance', 'balance')->filterableRange());
 
-    expect($filter)->toBeInstanceOf(RangeFilter::class)
+    expect($filter)->toBeInstanceOf(NumberFilter::class)
+        ->and($filter->isRange())->toBeTrue()
         ->and($filter->type)->toBe('currency')
         ->and($filter->getFilterKeys())->toBe(['from' => 'balance_from', 'to' => 'balance_to']);
+});
+
+it('maps any other field made filterableRange() to a generic RangeFilter', function () {
+    $filter = onlyFieldFilter(Color::make('Color', 'favorite_color')->filterableRange());
+
+    expect($filter)->toBeInstanceOf(RangeFilter::class)
+        ->and($filter->type)->toBe('color')
+        ->and($filter->getFilterKeys())->toBe(['from' => 'favorite_color_from', 'to' => 'favorite_color_to']);
 });
 
 it('maps Toggle and Checkbox to a BooleanFilter with the field true/false values', function () {
@@ -164,14 +174,14 @@ it('maps Radio and CheckboxList to a SelectFilter', function ($field) {
 it('copies Radio and CheckboxList options with value and label in the right place', function ($field) {
     $filter = onlyFieldFilter($field->options(['draft' => 'Draft', 'enrolled' => 'Enrolled'])->filterable());
 
-    expect($filter->toArray(createNadotaRequest())['options'])->toBe([
+    expect($filter->toArray(createNadotaRequest())['options'])->toEqual([
         ['label' => 'Draft', 'value' => 'draft'],
         ['label' => 'Enrolled', 'value' => 'enrolled'],
     ]);
 })->with([
     'radio' => fn () => Radio::make('Status', 'status'),
     'checkbox list' => fn () => CheckboxList::make('Status', 'status'),
-])->skip('ISSUE FLT-027: neither field overrides getOptions(), so the raw [value => label] map is read by reflection and SelectFilter treats it as [label => value]');
+]);
 
 it('generates no filter for field types that cannot be filtered', function ($field) {
     expect($field->filterable()->filters())->toBe([]);
@@ -186,21 +196,23 @@ it('generates no filter for field types that cannot be filtered', function ($fie
     'html' => fn () => Html::make('Notes', 'html_notes'),
 ]);
 
-it('falls back to a LIKE DefaultFilter for numeric-looking and enumerated types', function ($field) {
-    // Currency, Status and Color end up in the `default` arm (FLT-024).
-    expect(onlyFieldFilter($field->filterable()))->toBeInstanceOf(DefaultFilter::class);
-})->with([
-    'currency' => fn () => Currency::make('Balance', 'balance'),
-    'status' => fn () => Status::make('Status', 'status'),
-    'color' => fn () => Color::make('Color', 'favorite_color'),
-]);
+it('maps Currency to an exact NumberFilter, Status to a SelectFilter of its statuses and Color to a LIKE filter (FLT-024)', function () {
+    $status = onlyFieldFilter(Status::make('Status', 'status')->addStatus('draft', 'Draft', 'gray')->filterable());
 
-it('maps Count to a NumberFilter on the aggregate alias', function () {
-    // The alias only exists in the SELECT list; see FLT-011 for what happens on the index.
+    expect(onlyFieldFilter(Currency::make('Balance', 'balance')->filterable()))->toBeInstanceOf(NumberFilter::class)
+        ->and($status)->toBeInstanceOf(SelectFilter::class)
+        ->and($status->toArray(createNadotaRequest())['options'])->toEqual([['value' => 'draft', 'label' => 'Draft', 'color' => 'gray']])
+        ->and(onlyFieldFilter(Color::make('Color', 'favorite_color')->filterable()))->toBeInstanceOf(DefaultFilter::class);
+});
+
+it('maps Count to a CountFilter keyed by the aggregate alias that compares with has() (FLT-011)', function () {
+    // The alias only exists in the SELECT list of withCount(), so the filter cannot use it in WHERE.
     $filter = onlyFieldFilter(Count::make('Courses Count', 'courses')->filterable());
 
-    expect($filter)->toBeInstanceOf(NumberFilter::class)
-        ->and($filter->key())->toBe('courses_count');
+    expect($filter)->toBeInstanceOf(CountFilter::class)
+        ->and($filter->key())->toBe('courses_count')
+        ->and($filter->getRelation())->toBe('courses')
+        ->and($filter->apply(createNadotaRequest(), Student::query(), 2)->toSql())->not->toContain('courses_count');
 });
 
 it('maps Exists to an ExistsFilter over its relation instead of a BooleanFilter', function () {
@@ -250,7 +262,7 @@ it('advertises on the field the same request key its generated filter listens to
     'belongs to with foreign key' => fn () => BelongsTo::make('Grade', 'grade', GradeResource::class)->foreignKey('current_grade_id'),
     'has many' => fn () => HasMany::make('Students', 'students', StudentResource::class),
     'belongs to many' => fn () => BelongsToMany::make('Courses', 'courses', CourseResource::class),
-])->skip('ISSUE FLT-028: FilterableTrait::getFilterKeys() uses the attribute ("current_grade_id", ""), the generated filters use key()');
+]);
 
 it('filters students by grade through the BelongsTo filter', function () {
     FixtureSchema::create();
@@ -292,10 +304,10 @@ it('maps MorphOne to a single-value RelationFilter', function () {
 
 it('keys a MorphOne filter by its relation, like the other relation filters', function () {
     expect(onlyFieldFilter(MorphOne::make('Latest Note', 'latestNote', NoteResource::class)->filterable())->key())->toBe('latestNote');
-})->skip('ISSUE FLT-026: MorphOne leaves its field key empty, so the filter falls back to a key derived from the label ("latestnote")');
+});
 
 it('hides every relation field except BelongsTo from the index by default', function ($field) {
-    // Together with FLT-004 this means their RelationFilter is listed by /filters but never applied by the index.
+    // Their RelationFilter is still listed and applied: filters come from every field (FLT-004).
     expect($field->isShowOnIndex(createNadotaRequest(), null))->toBeFalse();
 })->with([
     'has many' => fn () => HasMany::make('Students', 'students', StudentResource::class),
@@ -317,6 +329,12 @@ it('maps MorphTo to a type filter and an entity filter built from its morph reso
         ->and($filters[1])->toBeInstanceOf(DynamicSelectFilter::class)
         ->and($filters[1]->key())->toBe('notable_id')
         ->and(array_column($filters[0]->toArray(createNadotaRequest())['options'], 'value'))->toBe(['student', 'grade']);
+});
+
+it('advertises the type and entity request keys on a filterable MorphTo field (FLT-028)', function () {
+    $field = MorphTo::make('Notable', 'notable', ['student' => StudentResource::class, 'grade' => GradeResource::class])->filterable();
+
+    expect($field->getFilterKeys())->toBe(['type' => 'notable_type', 'value' => 'notable_id']);
 });
 
 it('generates no MorphTo filters when the field has no morph types', function () {

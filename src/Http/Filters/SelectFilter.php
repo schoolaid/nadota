@@ -8,12 +8,18 @@ class SelectFilter extends Filter
 {
     protected array $options = [];
     protected bool $translateLabels = false;
+    protected bool $matchJsonArray = false;
 
     public function __construct(string $name = null, string $field = null, string $type = null, string $component = null, $id = null)
     {
         parent::__construct($name, $field, $type ?? 'select', $component ?? 'FilterSelect', $id);
     }
 
+    /**
+     * The options shown to the user: a [label => value] map, or a list of
+     * ['value' => …, 'label' => …] items (the orientation Select::options() uses is the list
+     * form, not the map: a [value => label] map comes out with label and value swapped).
+     */
     public function options(array $options): static
     {
         $this->options = $options;
@@ -38,13 +44,40 @@ class SelectFilter extends Filter
         return $this->translateLabels(true);
     }
 
+    /**
+     * Match values inside a JSON array column (CheckboxList) instead of comparing the column.
+     */
+    public function matchJsonArray(bool $match = true): static
+    {
+        $this->matchJsonArray = $match;
+        return $this;
+    }
+
     public function apply(NadotaRequest $request, $query, $value)
     {
-        if (is_array($value)) {
-            return $query->whereIn($this->field, $value);
+        $values = array_values(array_filter(
+            is_array($value) ? $value : [$value],
+            fn ($item) => is_scalar($item) && !$this->isBlank($item)
+        ));
+
+        // Nothing selected (an empty multi-select included) means no filter.
+        if ($values === []) {
+            return $query;
         }
 
-        return $query->where($this->field, $value);
+        if ($this->matchJsonArray) {
+            return $query->where(function ($query) use ($values) {
+                foreach ($values as $item) {
+                    $query->orWhereJsonContains($this->field, $item);
+                }
+            });
+        }
+
+        if (is_array($value)) {
+            return $query->whereIn($this->field, $values);
+        }
+
+        return $query->where($this->field, $values[0]);
     }
 
     public function resources(NadotaRequest $request): array

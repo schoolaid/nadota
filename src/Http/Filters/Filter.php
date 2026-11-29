@@ -17,6 +17,17 @@ abstract class Filter implements FilterInterface
     protected string $id;
     public string $key;
 
+    /**
+     * A key set with withKey(), which replaces the field-derived one.
+     */
+    protected ?string $customKey = null;
+
+    /**
+     * The prefix of a range filter's {prefix}_from / {prefix}_to request keys, when pinned
+     * with withRangeKeys().
+     */
+    protected ?string $rangeKeyPrefix = null;
+
     public function __construct(string $name = null, string $field = null, string $type = null, string $component =  null, $id = null)
     {
         if ($name) {
@@ -70,8 +81,77 @@ abstract class Filter implements FilterInterface
 
     public function key(): string
     {
-        // Usar field (atributo) como key para garantizar unicidad
-        return $this->field ?? str_replace(' ', '', strtolower($this->name));
+        return $this->customKey ?? $this->field ?? str_replace(' ', '', strtolower($this->name));
+    }
+
+    /**
+     * Give the filter its own key instead of the field-derived one. The key identifies the
+     * filter in GET /filters and is the request key of a single-value filter
+     * (filters[{key}]=…) and of the nested range form (filters[{key}][from]=…). A range
+     * filter also moves its flat {key}_from / {key}_to keys, unless withRangeKeys() pinned them.
+     *
+     * FilterCriteria::uniqueKeys() calls it when two filters of a resource would share a key.
+     */
+    public function withKey(string $key): static
+    {
+        $this->customKey = $key;
+        $this->key = $key;
+
+        return $this;
+    }
+
+    /**
+     * Pin the flat request keys of a range filter to {prefix}_from / {prefix}_to.
+     */
+    public function withRangeKeys(string $prefix): static
+    {
+        $this->rangeKeyPrefix = $prefix;
+
+        return $this;
+    }
+
+    /**
+     * The flat request keys of a range filter: {field}_from / {field}_to by default.
+     */
+    protected function rangeFilterKeys(): array
+    {
+        $prefix = $this->rangeKeyPrefix ?? $this->customKey ?? $this->field ?? $this->key();
+
+        return [
+            'from' => "{$prefix}_from",
+            'to' => "{$prefix}_to",
+        ];
+    }
+
+    /**
+     * Whether a value means "no filter": null, '' or an empty array. 0 and '0' are values.
+     */
+    protected function isBlank(mixed $value): bool
+    {
+        return $value === null || $value === '' || $value === [];
+    }
+
+    /**
+     * The [start, end] bounds of a range value (['start' => …, 'end' => …] or [start, end]).
+     * A blank or non-scalar bound is null.
+     */
+    protected function rangeBounds(array $value): array
+    {
+        $start = $value['start'] ?? $value[0] ?? null;
+        $end = $value['end'] ?? $value[1] ?? null;
+
+        return [
+            is_scalar($start) && !$this->isBlank($start) ? $start : null,
+            is_scalar($end) && !$this->isBlank($end) ? $end : null,
+        ];
+    }
+
+    /**
+     * The scalar, non-blank values of a list sent to a single-value filter.
+     */
+    protected function listValues(array $value): array
+    {
+        return array_values(array_filter($value, fn ($item) => is_scalar($item) && !$this->isBlank($item)));
     }
 
     public function default(): string
@@ -91,7 +171,7 @@ abstract class Filter implements FilterInterface
     public function getFilterKeys(): array
     {
         return [
-            'value' => $this->field ?? $this->key(),
+            'value' => $this->key(),
         ];
     }
 
@@ -123,7 +203,7 @@ abstract class Filter implements FilterInterface
                 // Simple [display_label => db_value] format (e.g. BooleanFilter: ['Sí' => true])
                 return ['label' => $label ?? $value, 'value' => $value];
             })->values()->all(),
-            'value' => $this->default() ?: '',
+            'value' => $this->default(),
             'props' => $this->props(),
             'isRange' => $this->isRange(),
             'filterKeys' => $this->getFilterKeys(),

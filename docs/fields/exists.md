@@ -52,7 +52,7 @@ See [../filters/README.md](../filters/README.md) for the filter request/response
 | `getExistsConstraint()` | The constraint closure, if any. |
 | `requiresWithExists()` | Whether the query needs `withExists` (always `true`). |
 
-> Note: the public `applyFilter()` method on this class is deprecated and not used by the filter system — filtering goes through the `ExistsFilter` returned by `filters()`.
+> Filtering goes through the `ExistsFilter` returned by `filters()`; the deprecated `applyFilter()` method was removed.
 
 ## Related
 

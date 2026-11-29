@@ -149,13 +149,3 @@ it('casts the loaded withExists value to a boolean', function () {
     $model->comments_exists = '1';
     expect(Exists::make('Has Comments', 'comments')->resolve(createNadotaRequest(), $model, null))->toBeTrue();
 });
-
-it('filters by existence through the deprecated applyFilter()', function () {
-    $field = Exists::make('Has Profile', 'profile');
-
-    $with = $field->applyFilter(TestModel::query(), 'true', new TestModel())->toSql();
-    $without = $field->applyFilter(TestModel::query(), '0', new TestModel())->toSql();
-
-    expect($with)->toContain('exists')->not->toContain('not exists')
-        ->and($without)->toContain('not exists');
-});

@@ -47,14 +47,14 @@ it('is an "exists" filter keyed by its attribute, without range keys', function 
         ->and($filter->props())->toBe([]);
 });
 
-it('serialises as a FilterBoolean descriptor without options', function () {
-    // FilterBoolean filters built from BooleanFilter ship Sí/No options; this one ships none (FLT-022).
+it('serialises as a FilterBoolean descriptor with the Sí/No options of BooleanFilter', function () {
+    // FLT-022: the same options the other FilterBoolean filters ship.
     expect((new ExistsFilter('Has Notes', 'notes_exists', 'notes'))->toArray($this->request))->toBe([
         'key' => 'notes_exists',
         'label' => 'Has Notes',
         'component' => 'FilterBoolean',
         'type' => 'exists',
-        'options' => [],
+        'options' => [['label' => 'Sí', 'value' => true], ['label' => 'No', 'value' => false]],
         'value' => '',
         'props' => [],
         'isRange' => false,
@@ -104,5 +104,4 @@ it('leaves the query untouched for values that are neither true nor false', func
     seedExistsFilterStudents();
 
     expect(existsFilterNames(new ExistsFilter('Has Notes', 'notes_exists', 'notes'), $value))->toBe(['Ana', 'Bob', 'Cid']);
-})->with(['garbage' => 'banana', 'empty string' => '', 'array' => [['1']]])
-    ->skip('ISSUE FLT-007: filter_var() without FILTER_NULL_ON_FAILURE maps any unknown value to false, i.e. whereDoesntHave');
+})->with(['garbage' => 'banana', 'empty string' => '', 'array' => [['1']]]);

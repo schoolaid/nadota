@@ -41,7 +41,8 @@ new Filter(
 | Method                  | Purpose                                                                 |
 | ----------------------- | ----------------------------------------------------------------------- |
 | `apply($request, $query, $value)` | Abstract. Each subclass implements its own query logic.        |
-| `key(): string`         | Unique key; returns `field` or a slug of the name.                      |
+| `key(): string`         | Key; returns the `withKey()` key, else `field`, else the name lower-cased without spaces. Made unique per resource by `FilterCriteria::uniqueKeys()` (`{key}_2`…). |
+| `withKey(string): static` | Choose the key (and with it the request keys).                        |
 | `name(): string`        | Display label.                                                          |
 | `id(): string`          | Filter id.                                                              |
 | `component(): string`   | Frontend component name.                                                |
@@ -49,12 +50,12 @@ new Filter(
 | `resources($request): array` | Option source (empty by default; overridden by select-type filters). |
 | `props(): array`        | Extra props for the frontend.                                           |
 | `isRange(): bool`       | Whether this is a range filter (false by default).                      |
-| `getFilterKeys(): array`| Maps logical keys to request keys (`['value' => $field]` by default).   |
+| `getFilterKeys(): array`| Maps logical keys to request keys (`['value' => key()]` by default).    |
 | `toArray($request): array` | Full serialized representation (key, label, component, type, options, value, props, isRange, filterKeys). |
 
 ## DefaultFilter
 
-Partial text match using `LIKE %value%`. This is the fallback for text-like field types.
+Partial text match using `LIKE %value%`; `%` and `_` in the value match literally. This is the fallback for text-like field types. An empty value is ignored; an array value is rejected with a 422 validation error.
 
 ```php
 use SchoolAid\Nadota\Http\Filters\DefaultFilter;
@@ -132,7 +133,7 @@ Component: `FilterDate` (single) / `FilterDateRange` (range). Range values accep
 
 ## RangeFilter
 
-Generic range filter applying `whereBetween` / `>=` / `<=`. Used as the fallback when `filterableRange()` is called on a non-number, non-date field.
+Generic range filter applying `>=` / `<=` (inclusive; `0` is a bound, `''`/`null` is not). Used as the fallback when `filterableRange()` is called on a non-number, non-date field.
 
 ```php
 use SchoolAid\Nadota\Http\Filters\RangeFilter;
@@ -142,7 +143,7 @@ RangeFilter::make('Score', 'score');
 
 - `isRange()` always returns `true`.
 - `getFilterKeys()` returns `['from' => '{field}_from', 'to' => '{field}_to']`.
-- Expects values as `['start' => ..., 'end' => ...]`.
+- Expects values as `['start' => ..., 'end' => ...]` or positional `[start, end]`; a scalar is ignored.
 
 ## SelectFilter
 
@@ -161,11 +162,12 @@ SelectFilter::make('Status', 'status')
 
 | Method                          | Purpose                                                      |
 | ------------------------------- | ------------------------------------------------------------ |
-| `options(array $options)`       | Set the option list.                                         |
+| `options(array $options)`       | Set the option list: `[label => value]`, or a list of `['value' => …, 'label' => …]`. This is the reverse of `Select::options()` (`[value => label]`): flip a map shared with a Select field, or pass the list form. |
+| `matchJsonArray(bool = true)`   | Match values inside a JSON array column (`whereJsonContains`), as CheckboxList filters do. |
 | `translateLabels(bool = true)`  | Toggle frontend label translation (default false).           |
 | `withTranslation()`             | Shortcut for `translateLabels(true)`.                        |
 
-Component: `FilterSelect`. When the filter receives an array value it applies `whereIn`.
+Component: `FilterSelect`. When the filter receives an array value it applies `whereIn`; an empty array or `''` is ignored.
 
 ## DynamicSelectFilter
 
@@ -191,9 +193,10 @@ DynamicSelectFilter::make('Category', 'category_id')
 
 ### Query behavior
 
-- With `relation()` set: applies `whereHas($relation, fn($q) => $q->where($key, $value))` (or `whereIn` when `multiple`).
-- Without a relation: filters a direct column. For a `belongsTo` relation it resolves the actual foreign key name from Eloquent; otherwise it uses `field`.
-- Empty values or `applyToQuery(false)` skip query mutation.
+- With a `relation`: `whereHas($relation, fn ($q) => $q->where(qualified related key, value))` — BelongsTo filters always take this path.
+- Without a relation: filters the `field` column directly.
+- An array value matches any of its items (`whereIn`), with or without `multiple()`.
+- `null`, `''` and `[]` or `applyToQuery(false)` skip query mutation; `0` is a value. `props.applyToQuery` reports the setting as is.
 
 ### Configuration methods
 
@@ -211,10 +214,10 @@ DynamicSelectFilter::make('Category', 'category_id')
 | `softDependsOn(array)`         | Soft dependencies — re-filters but keeps value if still valid. |
 | `filtersToSend(array)`         | Filter keys forwarded when fetching options.                   |
 | `relation(string)`             | Relation path for `whereHas`.                                  |
-| `resourceKey(string)`          | Resource key used to build the options endpoint.               |
+| `resourceKey(string)`          | Use the `/{resourceKey}/resource/options` endpoint of that resource. |
 | `asMorphFilter(string $fieldName)` | Mark as a morph entity filter; builds a `/morph-options/{morphType}` endpoint. |
 
-Component: `FilterDynamicSelect`. If no explicit `endpoint` is set, the URL is derived from the current resource and field, or from a morph pattern when `asMorphFilter()` is used. See [Morph filters](morph-filters.md).
+Component: `FilterDynamicSelect`. Without an explicit `endpoint`, the URL is, in order: the morph pattern when `asMorphFilter()` is used; `/{resourceKey}/resource/options` when `resourceKey()` is set; the field options of the current resource (`/{resource}/resource/field/{field}/options`) when it has a field with this key; the `/options` endpoint of the resource of the model at the end of `relation()`; otherwise none (give the filter `options()` or `endpoint()`). See [Morph filters](morph-filters.md).
 
 ## RelationFilter
 
@@ -235,8 +238,8 @@ RelationFilter::make('Tags', 'tags')
 
 ```php
 $query->whereHas($relation, function ($q) use ($value) {
-    $key = $q->getModel()->getKeyName();
-    $this->multiple && is_array($value)
+    $key = $q->getModel()->getQualifiedKeyName(); // "courses"."id": the pivot may have an id too
+    is_array($value)
         ? $q->whereIn($key, $value)
         : $q->where($key, $value);
 });
@@ -247,7 +250,7 @@ $query->whereHas($relation, function ($q) use ($value) {
 | `relationType(string)`          | Eloquent relation type (informational; default `hasMany`). |
 | `relatedResource(string)`       | Related resource class for building the options endpoint.  |
 
-Inherits all `DynamicSelectFilter` methods. The options endpoint is built from the current resource and field.
+Inherits all `DynamicSelectFilter` methods, `applyToQuery(false)` included. The options endpoint is built from the current resource and field.
 
 ## ExistsFilter
 
@@ -277,21 +280,22 @@ new ExistsFilter(
 
 ### Query behavior
 
-- Truthy value: `whereHas($relation)` (with `$constraint` if provided).
-- Falsy value: `whereDoesntHave($relation)` (with `$constraint` if provided).
+- True (`true`, `1`, `"true"`, `"on"`, `"yes"`): `whereHas($relation)` (with `$constraint` if provided).
+- False (`false`, `0`, `"false"`, `"off"`, `"no"`): `whereDoesntHave($relation)` (with `$constraint` if provided).
+- Anything else (`"banana"`, `""`, an array) is ignored.
 
-The value is normalized with `filter_var(..., FILTER_VALIDATE_BOOLEAN)`.
+The value is normalized with `filter_var(..., FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)`.
 
 | Method               | Purpose                       |
 | -------------------- | ----------------------------- |
 | `getRelation()`      | The relation name.            |
 | `getConstraint()`    | The optional constraint closure. |
 
-Component: `FilterBoolean`.
+Component: `FilterBoolean`, with the same `Sí`/`No` options as `BooleanFilter`.
 
 ## MorphTypeFilter
 
-Extends `SelectFilter`. Converts a morph type **alias** to a fully-qualified model class before filtering the morph type column. Used as the type half of a `MorphTo` filter pair.
+Extends `SelectFilter`. Converts a morph type **alias** to the value Eloquent stores in the morph type column (`getMorphClass()`: the morph-map alias when one is registered, else the class name) before filtering. Used as the type half of a `MorphTo` filter pair.
 
 ```php
 use SchoolAid\Nadota\Http\Filters\MorphTypeFilter;
@@ -306,7 +310,7 @@ MorphTypeFilter::make('Type', 'commentable_type')
 
 ### Query behavior
 
-Resolves the alias to its model class via `morphTypes`, then applies `where($field, $modelClass)` (or `whereIn` for an array of aliases). If the alias can't be resolved, the query is left unchanged.
+Resolves the alias to its model's morph class via `morphTypes`, then applies `where($field, $morphClass)` (or `whereIn` for an array of aliases). If the alias can't be resolved, the query is left unchanged.
 
 | Method                  | Purpose                                          |
 | ----------------------- | ------------------------------------------------ |
@@ -332,7 +336,6 @@ public function filters(NadotaRequest $request): array
             'post'  => ['model' => \App\Models\Post::class,  'label' => 'Post'],
             'video' => ['model' => \App\Models\Video::class, 'label' => 'Video'],
         ],
-        resourceKey: 'comments',
     );
 
     return $morph->generateFilters(); // [MorphTypeFilter, DynamicSelectFilter]
@@ -342,8 +345,7 @@ public function filters(NadotaRequest $request): array
 | Method                    | Purpose                                              |
 | ------------------------- | ---------------------------------------------------- |
 | `morphTypes(array)`       | Set the morph type map.                              |
-| `resourceKey(string)`     | Resource key used to build endpoints.                |
 | `searchable(bool = true)` | Make the entity filter searchable.                   |
 | `multiple(bool = true)`   | Allow multiple entity selections.                    |
 | `generateFilters(): array`| Returns the `[MorphTypeFilter, DynamicSelectFilter]` pair. |
-| `apply($request, $query, array $values)` | Optional helper to apply both type + id together (resolves alias to model class). |
+| `apply($request, $query, array $values)` | Optional helper to apply both type + id together (resolves alias to the stored morph class). |

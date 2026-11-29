@@ -62,8 +62,8 @@ it('ignores a value without bounds', function ($value) {
     'empty-string bounds' => [['start' => '', 'end' => '']],
 ]);
 
-it('does not understand positional [start, end] arrays (unlike NumberFilter/DateFilter)', function () {
-    expect(rangeFilterNames(new RangeFilter('Balance', 'balance'), [50, 100]))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
+it('accepts positional [start, end] arrays, like NumberFilter/DateFilter', function () {
+    expect(rangeFilterNames(new RangeFilter('Balance', 'balance'), [50, 100]))->toBe(['Bob', 'Cid']);
 });
 
 it('ignores a scalar value', function () {
@@ -76,4 +76,4 @@ it('treats zero as a real bound', function () {
     expect(rangeFilterNames($filter, ['start' => 0, 'end' => 0]))->toBe(['Ana'])
         ->and(rangeFilterNames($filter, ['start' => '0', 'end' => '60']))->toBe(['Ana', 'Bob'])
         ->and(rangeFilterNames($filter, ['end' => '0']))->toBe(['Ana']);
-})->skip('ISSUE FLT-006: bounds are tested for truthiness, so 0 / "0" are dropped as if absent');
+});
