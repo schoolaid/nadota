@@ -594,7 +594,7 @@ abstract class Field implements FieldInterface
         $this->displayCallback = $callback;
 
         if (!$this->isRelationship) {
-            $this->computed = true;
+            $this->computed();
         }
 
         return $this;

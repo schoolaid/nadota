@@ -76,17 +76,17 @@ it('keeps the submitted date even when a default exists', function () {
     expect($field->resolveForStore(createNadotaRequest(), new TestModel(), null, '2021-05-05'))->toBe('2021-05-05');
 });
 
-it('shows the default when the model has no date', function () {
+it('shows no date for an empty column even with a default, like every field (FLD-015)', function () {
     $field = Date::make('Date', 'published_at')->default('2020-01-01');
 
-    expect($field->resolve(createNadotaRequest(), dateFieldModel(null), null))->toBe('2020-01-01');
-})->skip('ISSUE FLD-014: Date::resolve() overrides Field::resolve() and ignores default() and displayUsing()');
+    expect($field->resolve(createNadotaRequest(), dateFieldModel(null), null))->toBeNull();
+});
 
 it('uses the displayUsing callback', function () {
     $field = Date::make('Date', 'published_at')->displayUsing(fn ($model) => 'custom');
 
     expect($field->resolve(createNadotaRequest(), dateFieldModel('2014-03-05'), null))->toBe('custom');
-})->skip('ISSUE FLD-014: Date::resolve() overrides Field::resolve() and ignores default() and displayUsing()');
+});
 
 it('validates the submitted value as a date within min and max', function () {
     $field = Date::make('Date', 'published_at')

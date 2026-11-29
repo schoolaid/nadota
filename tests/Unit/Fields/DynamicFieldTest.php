@@ -444,7 +444,7 @@ it('resolves each model with its own type', function () {
 
     expect($first)->toBeTrue()
         ->and($second)->toBe('42');
-})->skip('ISSUE FLD-008: resolve() caches the matched field on the instance; the export reuses the first row type for every row');
+});
 
 // =========================================================================
 // PERSISTENCE

@@ -43,7 +43,7 @@ class ResourceIndexController extends Controller
         $resource = $request->getResource();
 
         $fields = $resource->flattenFields($request)
-            ->filter(fn($field) => $field->isShowOnIndex())
+            ->filter(fn($field) => $field->isShowOnIndex($request))
             ->map(fn($field) => $field->toArray($request, null, $resource));
 
         return FieldResource::collection($fields);
@@ -107,7 +107,7 @@ class ResourceIndexController extends Controller
 
         // Get fields for index
         $fields = $flatFields
-            ->filter(fn($field) => $field->isShowOnIndex())
+            ->filter(fn($field) => $field->isShowOnIndex($request))
             ->map(fn($field) => $field->toArray($request, null, $resource))
             ->values()
             ->toArray();

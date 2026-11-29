@@ -147,11 +147,14 @@ it('can set default value', function () {
     $model = createTestModel();
     $field = Input::make('Name', 'name')
         ->default('Default Name');
-        
+
     $request = createNadotaRequest();
-    $value = $field->resolve($request, $model, null);
-    
-    expect($value)->toBe('Default Name');
+
+    // The default goes to the create form and to a store that leaves the attribute out; an empty
+    // column is shown empty (FLD-015)
+    expect($field->toArray($request)['default'])->toBe('Default Name')
+        ->and($field->resolveForStore($request, $model, null, null))->toBe('Default Name')
+        ->and($field->resolve($request, $model, null))->toBeNull();
 });
 
 it('is not sortable, searchable, filterable or required by default', function () {

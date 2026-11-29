@@ -73,7 +73,7 @@ trait ResourceExportable
     public function getExportableFields(NadotaRequest $request): Collection
     {
         return $this->flattenFields($request)
-            ->filter(fn($field) => $field->isShowOnIndex() || $field->isExportable())
+            ->filter(fn($field) => $field->isShowOnIndex($request) || $field->isExportable())
             ->filter(fn($field) => $this->isFieldExportable($field));
     }
 

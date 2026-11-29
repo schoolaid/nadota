@@ -62,6 +62,8 @@ class ResourceEditService implements ResourceEditInterface
 
         return response()->json([
             'data' => [
+                // Always sent, also for a resource with withoutId(): that flag shapes the index
+                // and show payloads; the edit form needs the key it submits the update to.
                 'id' => $model->getKey(),
                 'key' => $resource::getKey(),
                 'attributes' => $attributes,

@@ -101,6 +101,10 @@ class CheckboxList extends Field
 
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
 
         if ($value === null || $value === '') {

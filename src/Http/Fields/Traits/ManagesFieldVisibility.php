@@ -196,13 +196,13 @@ trait ManagesFieldVisibility
                 }
 
                 // Check if section itself is visible
-                if (!$item->{$visibilityMethod}()) {
+                if (!$item->{$visibilityMethod}($request)) {
                     continue;
                 }
 
                 // Get visible field keys within section
                 $visibleFieldKeys = collect($item->getFields())
-                    ->filter(fn($field) => $field->{$visibilityMethod}())
+                    ->filter(fn($field) => $field->{$visibilityMethod}($request))
                     ->map(fn($field) => $field->key())
                     ->values()
                     ->toArray();
@@ -221,7 +221,7 @@ trait ManagesFieldVisibility
                 }
             } else {
                 // Regular field - check visibility
-                if ($item->{$visibilityMethod}()) {
+                if ($item->{$visibilityMethod}($request)) {
                     $looseFieldKeys[] = $item->key();
                 }
             }

@@ -113,15 +113,16 @@ it('validates a Lookup value but never persists it', function () {
         ->and(showcaseField($edit, 'grade_filter')['optionsUrl'])->toContain('/field/grade_filter/options');
 });
 
-// The detail view shows the default for a null column although nothing is stored: by design of
-// FieldResolveTrait::resolve(), questioned in FLD-015 (doubt).
-it('offers the default on the create form and renders it for an empty column', function () {
+// The default pre-fills the create form; a null column is shown as null (FLD-015).
+it('offers the default on the create form and shows an empty column as empty', function () {
     $create = $this->getJson(showcaseUrl('create'))->assertOk();
     $student = Student::create(['name' => 'Ana']);
     $show = $this->getJson(showcaseUrl((string) $student->id))->assertOk();
+    $edit = $this->getJson(showcaseUrl("{$student->id}/edit"))->assertOk();
 
     expect(showcaseField($create, 'age')['default'])->toBe(18)
-        ->and(showcaseField($show, 'age')['value'])->toBe(18)
+        ->and(showcaseField($show, 'age')['value'])->toBeNull()
+        ->and(showcaseField($edit, 'age')['value'])->toBeNull()
         ->and(showcaseColumn($student->id, 'age'))->toBeNull();
 });
 

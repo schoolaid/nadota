@@ -67,6 +67,10 @@ class Json extends Field
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $value = $model->{$this->getAttribute()};
 
         // If value is already an array/object, return as is

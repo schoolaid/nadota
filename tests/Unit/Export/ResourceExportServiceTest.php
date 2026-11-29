@@ -153,4 +153,4 @@ it('exports the columns the index shows to the current user through request-awar
 
     expect($indexKeys)->toContain('email')
         ->and($exportHeader)->toContain('Email');
-})->skip('ISSUE AUD-016: getExportableFields() calls isShowOnIndex() without the request, so the callback sees null');
+});

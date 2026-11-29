@@ -137,6 +137,10 @@ class MultiImage extends File
 
     public function resolve(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
+        if ($this->usesDisplayCallback()) {
+            return $this->resolveDisplayCallback($model, $resource);
+        }
+
         $paths = $model->{$this->getAttribute()};
 
         if (! is_array($paths) || $paths === []) {

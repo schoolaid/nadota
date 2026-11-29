@@ -24,10 +24,10 @@ describe('resolve()', function () {
         expect(Number::make('Age', 'age')->default(18)->resolve(createNadotaRequest(), $model, null))->toBe($stored);
     })->with([0, '', '0']);
 
-    it('falls back to the default only when the attribute is null', function () {
+    it('shows a null attribute as null even when a default exists: the default is for the create form', function () {
         $field = Input::make('Status', 'status')->default('draft');
 
-        expect($field->resolve(createNadotaRequest(), new Student(['status' => null]), null))->toBe('draft')
+        expect($field->resolve(createNadotaRequest(), new Student(['status' => null]), null))->toBeNull()
             ->and(Input::make('Status', 'status')->resolve(createNadotaRequest(), new Student(), null))->toBeNull();
     });
 
@@ -160,12 +160,12 @@ describe('through the persist pipeline', function () {
         ), $student->id);
 
         expect($student->fresh()->is_active)->toBeFalse();
-    })->skip('ISSUE HTTP-009: false is replaced by the default, the toggle can never be switched off');
+    });
 });
 
 describe('fields that override resolve()', function () {
-    // FieldResolveTrait::resolve() gives every field a display callback and a
-    // default fallback. These fields replace resolve() and drop both.
+    // FieldResolveTrait::resolve() gives every field a display callback (TRT-005) and no
+    // default fallback (FLD-015). These fields replace resolve() and must behave the same.
     dataset('resolve overrides', [
         'Select' => [fn () => \SchoolAid\Nadota\Http\Fields\Select::make('Status', 'status')->options(['draft' => 'Draft'])],
         'Status' => [fn () => \SchoolAid\Nadota\Http\Fields\Status::make('Status', 'status')],
@@ -181,12 +181,38 @@ describe('fields that override resolve()', function () {
         $field->displayUsing(fn () => 'computed');
 
         expect($field->resolve(createNadotaRequest(), new Student(), null))->toBe('computed');
-    })->with('resolve overrides')
-        ->skip('ISSUE TRT-005: resolve() overrides ignore displayUsing()');
+    })->with('resolve overrides');
 
-    it('still falls back to the default for a null column', function () {
-        $field = \SchoolAid\Nadota\Http\Fields\Select::make('Status', 'status')->options(['draft' => 'Draft'])->default('draft');
+    it('shows a null column as null even with a default, like the trait (FLD-015)', function ($field) {
+        $field->default('draft');
 
-        expect($field->resolve(createNadotaRequest(), new Student(), null))->toBe('draft');
-    })->skip('ISSUE TRT-005: resolve() overrides ignore the default');
+        expect($field->resolve(createNadotaRequest(), new Student(), null))->not->toBe('draft');
+    })->with('resolve overrides');
+});
+
+describe('fill() and defaults', function () {
+    it('stores the default of an attribute a create leaves out', function () {
+        $model = new Student();
+
+        Input::make('Status', 'status')->default('draft')->fill(createNadotaRequest(), $model);
+
+        expect($model->status)->toBe('draft');
+    });
+
+    it('keeps a value the new model already holds over the default', function () {
+        $model = new Student(['status' => 'set-by-hook']);
+
+        Input::make('Status', 'status')->default('draft')->fill(createNadotaRequest(), $model);
+
+        expect($model->status)->toBe('set-by-hook');
+    });
+
+    it('never defaults an attribute an update leaves out', function () {
+        $model = new Student(['status' => null]);
+        $model->exists = true;
+
+        Input::make('Status', 'status')->default('draft')->fill(createNadotaRequest(), $model);
+
+        expect($model->status)->toBeNull();
+    });
 });

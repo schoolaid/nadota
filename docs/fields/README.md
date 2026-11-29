@@ -205,6 +205,11 @@ public function defaultFromAttribute(string $attribute): static   // supports do
 public function defaultWhen(callable $condition, mixed $value): static
 ```
 
+The default pre-fills the create form (`default` in the payload), is stored when a create leaves
+the attribute out (unless the new model already holds a value, e.g. set by `beforeStore()`) or sends `null` (`0`, `"0"`, `""` and `false` are kept), and replaces an explicit
+`null` on update. It is not a display fallback: detail, edit and index show what is stored, so a
+`null` column is shown as `null`.
+
 ### Sorting & searching
 
 ```php
@@ -275,7 +280,7 @@ public function minHeight(?int $minHeight): static
 ### Computed, virtual & custom fields
 
 ```php
-public function displayUsing(callable $callback): static  // ($model, $resource); marks non-relation fields computed
+public function displayUsing(callable $callback): static  // ($model, $resource); makes non-relation fields computed (readonly, off the forms)
 public function computed(bool $computed = true): static    // read-only, hidden from forms
 public function virtual(bool $virtual = true): static      // validated but never persisted; implies skipFill
 public function skipFill(bool $skip = true): static        // not assigned during store/update (use afterSave)
