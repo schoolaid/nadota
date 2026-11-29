@@ -117,19 +117,19 @@ it('does not accept a longer variable as the required one', function () {
     $field = VariableText::make('Template', 'template')->requiredVariables(['name']);
 
     expect(variableTextPasses($field, 'Hi $name_full'))->toBeFalse();
-})->skip('ISSUE FLD-022: required variables are detected with strpos(), so $name_full satisfies $name');
+});
 
 it('rejects a value longer than maxLength', function () {
     $field = VariableText::make('Template', 'template')->maxLength(5);
 
     expect(variableTextPasses($field, 'longer than five'))->toBeFalse();
-})->skip('ISSUE FLD-022: maxLength() is only a frontend prop, no max rule is added');
+});
 
 it('fails validation instead of throwing for a non string value', function () {
     $field = VariableText::make('Template', 'template')->requiredVariables(['name']);
 
     expect(variableTextPasses($field, ['$name']))->toBeFalse();
-})->skip('ISSUE FLD-022: the required-variables closure passes an array to a string parameter (TypeError, HTTP 500)');
+});
 
 it('resolves and stores the raw text', function () {
     $model = new TestModel();

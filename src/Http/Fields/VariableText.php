@@ -301,8 +301,11 @@ class VariableText extends Field
         $missing = [];
 
         foreach ($this->requiredVariables as $variable) {
-            $formatted = $this->formatVariable($variable);
-            if (strpos($text, $formatted) === false) {
+            // Without a suffix the variable ends where the name does: `$name_full` is not `$name`
+            $pattern = '/' . preg_quote($this->formatVariable($variable), '/')
+                . ($this->variableSuffix === '' ? '(?![A-Za-z0-9_])' : '') . '/';
+
+            if (!preg_match($pattern, $text)) {
                 $missing[] = $variable;
             }
         }
@@ -331,9 +334,19 @@ class VariableText extends Field
     {
         $rules = parent::getRules();
 
+        if ($this->maxLength !== null) {
+            $rules[] = 'max:' . $this->maxLength;
+        }
+
         // Add custom validation rule for required variables
         if (!empty($this->requiredVariables)) {
             $rules[] = function ($attribute, $value, $fail) {
+                if ($value !== null && !is_string($value)) {
+                    $fail(__('validation.string', ['attribute' => $attribute]));
+
+                    return;
+                }
+
                 $missing = $this->getMissingRequiredVariables($value ?? '');
                 if (!empty($missing)) {
                     $formatted = array_map(fn($v) => $this->formatVariable($v), $missing);
