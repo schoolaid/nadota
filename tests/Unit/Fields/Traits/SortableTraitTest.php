@@ -80,16 +80,23 @@ describe('in the index pipeline', function () {
         expect($names([]))->toBe(['Carla', 'Beto', 'Ana']);
     });
 
-    it('ignores a default sort on a field hidden from the index', function () use ($names) {
-        // Current behaviour (see TRT-015): the default sort is looked up among index fields only.
+    it('applies a default sort on a field hidden from the index (TRT-015)', function () use ($names) {
         $fields = [Input::make('Name', 'name'), Number::make('Age', 'age')->hideFromIndex()];
 
-        expect($names([], ['defaultSort' => ['field' => 'age', 'direction' => 'asc']], $fields))->toBe(['Carla', 'Beto', 'Ana']);
+        expect($names([], ['defaultSort' => ['field' => 'age', 'direction' => 'asc']], $fields))->toBe(['Ana', 'Beto', 'Carla']);
+    });
+
+    it('falls back to created_at desc for a default sort that names no field', function () use ($names) {
+        expect($names([], ['defaultSort' => ['field' => 'nope', 'direction' => 'asc']]))->toBe(['Carla', 'Beto', 'Ana']);
+    });
+
+    it('uses desc for a default sort with an invalid direction', function () use ($names) {
+        expect($names([], ['defaultSort' => ['field' => 'age', 'direction' => 'sideways']]))->toBe(['Carla', 'Beto', 'Ana']);
     });
 
     it('falls back to a valid direction instead of failing on an unknown one', function () use ($names) {
         expect($names(['sortField' => 'name', 'sortDirection' => 'sideways']))->toBe(['Carla', 'Beto', 'Ana']);
-    })->skip('ISSUE HTTP-003: sortDirection is passed unchecked to orderBy(), InvalidArgumentException (HTTP 500)');
+    });
 
     it('lets a custom field decide how it is sorted', function () use ($names) {
         // A non-relation field overriding applySorting(): sort "name" by age instead.

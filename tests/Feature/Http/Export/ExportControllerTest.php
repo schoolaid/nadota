@@ -302,5 +302,5 @@ describe('refusals', function () {
 
     it('answers 422, not 500, when columns is not a list', function () {
         $this->getJson($this->apiUrl('student', 'export?format=csv&columns=name'))->assertStatus(422);
-    })->skip('ISSUE OPS-016: a scalar columns value reaches ExportRequestDTO(?array $columns) and throws a TypeError (500)');
+    });
 });

@@ -6,10 +6,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use SchoolAid\Nadota\Contracts\ResourceDestroyInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 class ResourceDestroyService implements ResourceDestroyInterface
 {
+    use HandlesServiceExceptions;
     use TracksActionEvents;
     public function handle(NadotaRequest $request, $id): JsonResponse
     {
@@ -43,18 +45,20 @@ class ResourceDestroyService implements ResourceDestroyInterface
             $resource->afterDelete($model, $request);
 
             DB::commit();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
-            // Call rollback hook if available
-            if (method_exists($resource, 'onDeleteFailed')) {
+            // Call rollback hook if available (its signature takes an \Exception)
+            if ($e instanceof \Exception && method_exists($resource, 'onDeleteFailed')) {
                 $resource->onDeleteFailed($model, $request, $e);
             }
 
-            return response()->json([
-                'message' => 'Failed to delete resource',
-                'error' => $e->getMessage(),
-            ], 500);
+            // abort(403), a ValidationException (422)... keep their status
+            if ($this->carriesHttpResponse($e)) {
+                throw $e;
+            }
+
+            return $this->serverErrorResponse('Failed to delete resource', $e);
         }
 
         return response()->json([

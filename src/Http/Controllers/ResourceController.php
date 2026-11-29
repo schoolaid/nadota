@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Controllers;
 
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use SchoolAid\Nadota\Contracts\ResourceIndexInterface;
@@ -78,10 +79,17 @@ class ResourceController extends Controller
     /**
      * Get permissions and URLs for a specific resource record.
      */
-    public function permissions(NadotaRequest $request, string $resourceKey, int $id): JsonResponse
+    public function permissions(NadotaRequest $request, string $resourceKey, string $id): JsonResponse
     {
         $resource = $request->getResource();
-        $model = $resource->getQuery($request)->findOrFail($id);
+        $query = $resource->getQuery($request);
+
+        // A trashed record has permissions too (restore, forceDelete), like on the index
+        if ($resource->getUseSoftDeletes() && in_array(SoftDeletes::class, class_uses_recursive($query->getModel()), true)) {
+            $query->withTrashed();
+        }
+
+        $model = $query->findOrFail($id);
 
         $request->authorized('view', $model);
 

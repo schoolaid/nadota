@@ -283,7 +283,7 @@ describe('execute', function () {
 
         $this->postJson($this->apiUrl('student', 'actions/activate-students'), ['resources' => '1'])
             ->assertStatus(422);
-    })->skip('ISSUE OPS-016: a scalar resources value reaches execute(array $modelIds) and throws a TypeError (500)');
+    });
 
     it('answers 404 for an unknown action', function () {
         $this->postJson($this->apiUrl('student', 'actions/nope'), ['resources' => [1]])

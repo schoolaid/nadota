@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
 use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
+use SchoolAid\Nadota\Http\Services\Traits\SerializesSavedRecord;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 /**
@@ -21,7 +23,9 @@ use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
  */
 abstract class AbstractResourcePersistService
 {
+    use HandlesServiceExceptions;
     use ProcessesFields;
+    use SerializesSavedRecord;
     use TracksActionEvents;
 
     /**
@@ -90,21 +94,21 @@ abstract class AbstractResourcePersistService
             $this->trackAction($model, $request, $validatedData, $originalData);
 
             DB::commit();
-        } catch (ValidationException $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
             $this->discardPendingFiles($fields);
 
-            throw $e;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            $this->discardPendingFiles($fields);
+            // abort(403), a ValidationException (422)... keep their status
+            if ($this->carriesHttpResponse($e)) {
+                throw $e;
+            }
 
             return $this->errorResponse($e);
         }
 
         $this->commitPendingFiles($fields, $model);
 
-        return $this->successResponse($model);
+        return $this->successResponse($model, $request, $resource);
     }
 
     /**
@@ -424,27 +428,26 @@ abstract class AbstractResourcePersistService
      * Build the success response.
      *
      * @param Model $model
+     * @param NadotaRequest $request
+     * @param ResourceInterface $resource
      * @return JsonResponse
      */
-    protected function successResponse(Model $model): JsonResponse
+    protected function successResponse(Model $model, NadotaRequest $request, ResourceInterface $resource): JsonResponse
     {
         return response()->json([
             'message' => $this->getSuccessMessage(),
-            'data' => $model,
+            'data' => $this->savedRecordData($request, $resource, $model),
         ], $this->getSuccessStatusCode());
     }
 
     /**
      * Build the error response.
      *
-     * @param \Exception $e
+     * @param \Throwable $e
      * @return JsonResponse
      */
-    protected function errorResponse(\Exception $e): JsonResponse
+    protected function errorResponse(\Throwable $e): JsonResponse
     {
-        return response()->json([
-            'message' => $this->getErrorMessage(),
-            'error' => $e->getMessage(),
-        ], 500);
+        return $this->serverErrorResponse($this->getErrorMessage(), $e);
     }
 }

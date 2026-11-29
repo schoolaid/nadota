@@ -127,7 +127,7 @@ describe('store and update failures', function () {
         $this->putJson($this->apiUrl('lifecycle-student', $student->id), ['name' => 'Changed'])->assertForbidden();
 
         expect($student->fresh()->name)->toBe('Ana');
-    })->skip('ISSUE HTTP-006: the persist/destroy/restore/force services catch \Exception, so abort(403) inside a hook becomes a 500 "Failed to ..." response');
+    });
 
     it('rolls the transaction back when a hook throws an \Error', function () {
         $level = DB::transactionLevel();
@@ -136,7 +136,7 @@ describe('store and update failures', function () {
         $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana'])->assertStatus(500);
 
         expect(DB::transactionLevel())->toBe($level);
-    })->skip('ISSUE HTTP-006: only \Exception is caught, so an \Error (TypeError, ...) escapes after DB::beginTransaction() and leaves the transaction open');
+    });
 
     it('does not echo the exception message to the client when debug is off', function () {
         config(['app.debug' => false]);
@@ -144,8 +144,34 @@ describe('store and update failures', function () {
 
         $response = $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana'])->assertStatus(500);
 
-        expect($response->getContent())->not->toContain('beforeStore failed');
-    })->skip('ISSUE HTTP-014: every CRUD service returns $e->getMessage() as "error" in its 500 response, whatever app.debug says');
+        expect($response->getContent())->not->toContain('beforeStore failed')
+            ->and($response->json())->toBe(['message' => 'Failed to create resource']);
+    });
+
+    it('adds the exception message as error when debug is on', function () {
+        config(['app.debug' => true]);
+        ($this->failIn)('beforeStore');
+
+        $this->postJson($this->apiUrl('lifecycle-student'), ['name' => 'Ana'])
+            ->assertStatus(500)
+            ->assertJsonPath('error', 'beforeStore failed');
+    });
+
+    it('keeps the status of an HTTP exception thrown by a delete, restore or force delete hook', function (string $hook, string $method, string $suffix) {
+        $student = Student::create(['name' => 'Ana']);
+        if ($hook !== 'beforeDelete') {
+            $student->delete();
+        }
+        ($this->failIn)($hook, 'abort403');
+
+        $this->json($method, $this->apiUrl('lifecycle-student', $student->id . $suffix))->assertForbidden();
+
+        expect(Student::withTrashed()->count())->toBe(1);
+    })->with([
+        'delete' => ['beforeDelete', 'DELETE', ''],
+        'restore' => ['beforeRestore', 'POST', '/restore'],
+        'force delete' => ['beforeForceDelete', 'DELETE', '/force'],
+    ]);
 });
 
 describe('delete failures', function () {
@@ -168,6 +194,8 @@ describe('delete failures', function () {
         $student = Student::create(['name' => 'Ana']);
         ($this->failIn)('performDelete', 'false');
 
+        config(['app.debug' => true]);
+
         $this->deleteJson($this->apiUrl('lifecycle-student', $student->id))
             ->assertStatus(500)
             ->assertJsonPath('error', 'Delete operation failed');
@@ -183,7 +211,7 @@ describe('delete failures', function () {
         $this->deleteJson($this->apiUrl('lifecycle-student', $student->id))
             ->assertStatus(422)
             ->assertJsonPath('errors.name.0', 'beforeDelete rejected');
-    })->skip('ISSUE HTTP-006: destroy/restore/force catch every \Exception, so a ValidationException becomes a 500 (store/update rethrow it as 422)');
+    });
 });
 
 describe('restore and force delete failures', function () {

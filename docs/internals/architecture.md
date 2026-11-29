@@ -153,7 +153,7 @@ Each service starts by authorizing (`$request->authorized('viewAny' | 'view' | '
 
 Metadata controllers are separate from `ResourceController`:
 
-- `ResourceIndexController` — `config`, `info`, `fields`, `filters`, `lens`, `compact` (data) endpoints. Its constructor calls `$request->validateResource()` when not running in console.
+- `ResourceIndexController` — `config`, `info`, `fields`, `filters`, `compact` (data) endpoints. Its constructor calls `$request->validateResource()` when not running in console.
 - `MenuController` — delegates to `MenuServiceInterface::build()`.
 - Specialized controllers: `ActionController`, `ActionEventController`, `AttachmentController`, `ExportController`, `FieldOptionsController`, `GlobalOptionsController`, `RelationController`, `ResourceOptionsController`.
 

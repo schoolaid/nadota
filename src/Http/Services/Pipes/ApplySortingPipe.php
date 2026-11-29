@@ -5,13 +5,14 @@ namespace SchoolAid\Nadota\Http\Services\Pipes;
 use Closure;
 use SchoolAid\Nadota\Http\DataTransferObjects\IndexRequestDTO;
 use SchoolAid\Nadota\Http\Fields\Field;
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 
 class ApplySortingPipe
 {
     public function handle(IndexRequestDTO $data, Closure $next)
     {
         $sortField = $data->request->input('sortField') ?? null;
-        $sortDirection = $data->request->input('sortDirection') ?? 'desc';
+        $sortDirection = Helpers::sortDirection($data->request->input('sortDirection'));
         $fields = $data->getFields();
 
         if (!$sortField) {
@@ -39,11 +40,13 @@ class ApplySortingPipe
 
         if (!empty($defaultSort)) {
             $sortField = $defaultSort['field'] ?? null;
-            $sortDirection = $defaultSort['direction'] ?? 'desc';
+            $sortDirection = Helpers::sortDirection($defaultSort['direction'] ?? null);
 
             if ($sortField) {
                 /** @var Field $field */
-                $field = $fields->first(fn($field) => $field->key() === $sortField);
+                $field = $fields->first(fn($field) => $field->key() === $sortField)
+                    // A default sort may name a field the list does not show.
+                    ?? $data->resource->flattenFields($data->request)->first(fn($field) => $field->key() === $sortField);
 
                 if ($field) {
                     $data->query = $field->applySorting($data->query, $sortDirection, $data->modelInstance);

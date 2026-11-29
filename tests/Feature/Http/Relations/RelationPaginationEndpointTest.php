@@ -138,22 +138,21 @@ it('returns an empty page past the last one', function () {
         ->and($payload['meta'])->toMatchArray(['total' => 3, 'from' => null, 'to' => null]);
 });
 
-it('honours any per_page the client asks for', function () {
+it('caps per_page at 100, like the options endpoints', function () {
     ['ana' => $ana] = relationEndpointSeed();
 
     $payload = $this->getJson($this->apiUrl('student', "{$ana->id}/relation/courses?per_page=500"))->assertOk()->json();
 
-    // REL-019: there is no upper bound (the options/paginated endpoint caps at 100).
-    expect($payload['meta']['per_page'])->toBe(500);
+    expect($payload['meta']['per_page'])->toBe(100);
 });
 
 it('rejects or clamps a non-positive per_page instead of failing', function () {
     ['ana' => $ana] = relationEndpointSeed();
 
-    $status = $this->getJson($this->apiUrl('student', "{$ana->id}/relation/courses?per_page=-1"))->status();
-
-    expect($status)->toBeIn([200, 422]);
-})->skip('ISSUE REL-019: per_page is cast to int and handed to paginate() unchecked; -1 returns a 500');
+    $this->getJson($this->apiUrl('student', "{$ana->id}/relation/courses?per_page=-1"))
+        ->assertOk()
+        ->assertJsonPath('meta.per_page', 15);
+});
 
 // --- sorting ------------------------------------------------------------
 
@@ -187,7 +186,7 @@ it('defaults to the orderBy() direction of the field', function () {
     $payload = $this->getJson($this->apiUrl('rel-school', "{$school->id}/relation/grades"))->assertOk()->json();
 
     expect(relationEndpointLabels($payload))->toBe(['G0', 'G1']);
-})->skip('ISSUE REL-003: sort_direction defaults to "desc", so orderBy(..., "asc") is ignored by the endpoint');
+});
 
 it('qualifies the sort column of a pivot relation', function () {
     RelStudentResource::using(fn () => [
@@ -202,15 +201,16 @@ it('qualifies the sort column of a pivot relation', function () {
 
     // created_at exists on fx_courses and on the pivot: MySQL rejects the unqualified column.
     expect($sql)->toContain('order by "fx_courses"."created_at" asc');
-})->skip('ISSUE REL-004: the endpoint passes sort_field/orderBy() unqualified to orderBy() (the inline path qualifies it)');
+});
 
 it('rejects an invalid sort_direction instead of failing', function () {
     ['ana' => $ana] = relationEndpointSeed();
 
-    $status = $this->getJson($this->apiUrl('student', "{$ana->id}/relation/courses?sort_field=name&sort_direction=sideways"))->status();
+    $response = $this->getJson($this->apiUrl('student', "{$ana->id}/relation/courses?sort_field=name&sort_direction=sideways"))->assertOk();
 
-    expect($status)->toBeIn([200, 422]);
-})->skip('ISSUE REL-004: an invalid sort_direction reaches Builder::orderBy() and returns a 500');
+    // falls back to desc
+    expect(relationEndpointLabels($response->json()))->toBe(['Math', 'Biology', 'Art']);
+});
 
 it('ignores a sort_field that is not a sortable field of the related resource', function () {
     ['ana' => $ana] = relationEndpointSeed();
@@ -221,7 +221,7 @@ it('ignores a sort_field that is not a sortable field of the related resource', 
 
     // SQLite reads an unknown quoted identifier as a string literal; MySQL/Postgres fail with a 500.
     expect($sql)->not->toContain('does_not_exist');
-})->skip('ISSUE REL-004: sort_field is passed to orderBy() without checking the related resource sortable fields');
+});
 
 // --- search / filters ---------------------------------------------------
 
@@ -273,7 +273,7 @@ it('returns pivot data and has_pivot for a paginated pivot relation', function (
 it('renders the custom fields of the relation field as attributes with withFields()', function () {
     RelStudentResource::using(fn () => [
         Input::make('Name', 'name'),
-        MorphMany::make('Notes', 'notes', NoteResource::class)->paginated()->withFields()->fields([Input::make('Body', 'body')]),
+        MorphMany::make('Notes', 'notes', NoteResource::class)->paginated()->withFields()->fields([Input::make('Body', 'body')->sortable()]),
     ]);
     ['ana' => $ana] = relationEndpointSeed();
 

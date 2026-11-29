@@ -6,10 +6,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use SchoolAid\Nadota\Contracts\ResourceForceDeleteInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 class ResourceForceDeleteService implements ResourceForceDeleteInterface
 {
+    use HandlesServiceExceptions;
     use TracksActionEvents;
 
     public function handle(NadotaRequest $request, $id): JsonResponse
@@ -57,13 +59,15 @@ class ResourceForceDeleteService implements ResourceForceDeleteInterface
             $resource->afterForceDelete($model, $request);
 
             DB::commit();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
-            return response()->json([
-                'message' => 'Failed to permanently delete resource',
-                'error' => $e->getMessage(),
-            ], 500);
+            // abort(403), a ValidationException (422)... keep their status
+            if ($this->carriesHttpResponse($e)) {
+                throw $e;
+            }
+
+            return $this->serverErrorResponse('Failed to permanently delete resource', $e);
         }
 
         return response()->json([

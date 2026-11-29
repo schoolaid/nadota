@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Services\Attachments;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -137,12 +138,9 @@ abstract class AbstractAttachmentService implements AttachmentServiceInterface
      */
     protected function getPaginationParams(NadotaRequest $request): array
     {
-        $perPage = (int) $request->get('per_page', $this->defaultPerPage);
-        $perPage = min($perPage, $this->maxPerPage);
-
         return [
-            'per_page' => $perPage,
-            'page' => (int) $request->get('page', 1),
+            'per_page' => Helpers::pageSize($request->get('per_page'), $this->defaultPerPage, $this->maxPerPage),
+            'page' => max(1, (int) $request->get('page', 1)),
             'search' => $request->get('search', ''),
         ];
     }

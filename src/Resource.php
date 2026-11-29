@@ -357,15 +357,7 @@ abstract class Resource implements Contracts\ResourceInterface
     {
         $permissions = [];
 
-        $fields = $this->flattenFields($request);
-
-        foreach ($fields as $field) {
-            if (!method_exists($field, 'isAttachable') || !$field->isAttachable()) {
-                continue;
-            }
-
-            $fieldKey = $field->key();
-
+        foreach ($this->attachableFieldKeys($request) as $fieldKey) {
             $permissions[$fieldKey] = [
                 'attach' => $this->authorizedTo($request, 'attach', $resource, ['field' => $fieldKey]),
                 'detach' => $this->authorizedTo($request, 'detach', $resource, ['field' => $fieldKey]),
@@ -375,7 +367,26 @@ abstract class Resource implements Contracts\ResourceInterface
         return $permissions;
     }
 
-    public function usesSoftDeletes(): bool
+    /**
+     * Keys of the attachable fields, built once per request: the index asks for them on
+     * every row, and rebuilding fields() each time cost one fields() call per row.
+     *
+     * @var \WeakMap<NadotaRequest, array<int, string>>|null
+     */
+    private ?\WeakMap $attachableFieldKeysByRequest = null;
+
+    protected function attachableFieldKeys(NadotaRequest $request): array
+    {
+        $this->attachableFieldKeysByRequest ??= new \WeakMap();
+
+        return $this->attachableFieldKeysByRequest[$request] ??= $this->flattenFields($request)
+            ->filter(fn ($field) => method_exists($field, 'isAttachable') && $field->isAttachable())
+            ->map(fn ($field) => $field->key())
+            ->values()
+            ->all();
+    }
+
+        public function usesSoftDeletes(): bool
     {
         return $this->getUseSoftDeletes();
     }

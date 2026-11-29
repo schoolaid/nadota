@@ -108,7 +108,7 @@ describe('attachable', function () {
         $this->getJson($this->apiUrl('student', "{$this->ana->id}/attachable/courses?per_page=-1"))
             ->assertOk()
             ->assertJsonPath('meta.per_page', 25);
-    })->skip('ISSUE OPS-011: per_page=-1 is not clamped and attachable answers 500');
+    });
 });
 
 describe('attach', function () {
@@ -473,8 +473,7 @@ describe('errors', function () {
         $this->postJson($this->apiUrl('student', "{$this->ana->id}/attach/{$field}"), ['items' => [1]])
             ->assertStatus(422)
             ->assertJsonPath('success', false);
-    })->with(['grade', 'profile', 'name'])
-        ->skip('ISSUE OPS-002: BelongsTo, HasOne and scalar fields have no isAttachable(), so the controller throws (500)');
+    })->with(['grade', 'profile', 'name']);
 });
 
 describe('authorization', function () {

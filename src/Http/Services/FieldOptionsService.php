@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Services;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use SchoolAid\Nadota\Http\Services\FieldOptions\OptionsColumnGuard;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
@@ -140,6 +141,10 @@ class FieldOptionsService
             'scope' => $request->get('scope', []),
         ], $additionalParams);
 
+        // What the strategy applies, so meta reports it: 1..MAX_LIMIT, asc|desc
+        $params['limit'] = Helpers::pageSize($params['limit'], OptionsConfig::DEFAULT_LIMIT, OptionsConfig::MAX_LIMIT);
+        $params['orderDirection'] = Helpers::sortDirection($params['orderDirection'], OptionsConfig::DEFAULT_ORDER_DIRECTION);
+
         $options = $strategy->fetchOptions($request, $resource, $field, $params);
 
         return [
@@ -227,12 +232,12 @@ class FieldOptionsService
 
         // Get parameters
         $search = $request->get('search', '');
-        $perPage = min((int) $request->get('per_page', OptionsConfig::DEFAULT_PER_PAGE), OptionsConfig::MAX_PER_PAGE);
+        $perPage = Helpers::pageSize($request->get('per_page'), OptionsConfig::DEFAULT_PER_PAGE, OptionsConfig::MAX_PER_PAGE);
         $page = $request->get('page', 1);
         $exclude = $request->get('exclude', []);
         $resourceId = $request->get('resourceId');
         $orderBy = $request->get('orderBy');
-        $orderDirection = $request->get('orderDirection', OptionsConfig::DEFAULT_ORDER_DIRECTION);
+        $orderDirection = Helpers::sortDirection($request->get('orderDirection'), OptionsConfig::DEFAULT_ORDER_DIRECTION);
         $filters = $request->get('filters', []);
 
         // Auto-exclude already attached records if resourceId is provided

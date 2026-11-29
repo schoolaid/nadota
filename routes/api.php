@@ -26,7 +26,6 @@ Route::prefix('/{resourceKey}/resource')->group(function () {
     Route::get('/actions', [ActionController::class, 'index'])->name('resource.actions');
     Route::get('/actions/{actionKey}/fields', [ActionController::class, 'fields'])->name('resource.actions.fields');
     Route::post('/actions/{actionKey}', [ActionController::class, 'execute'])->name('resource.actions.execute');
-    Route::get('/lens', [ResourceIndexController::class, 'lens'])->name('resource.lens');
     Route::get('/data', [ResourceIndexController::class, 'compact'])->name('resource.compact');
     // Morph field options endpoint
     Route::get('/field/{fieldName}/morph-options/{morphType}', [FieldOptionsController::class, 'morphOptions'])->name('resource.field.morph.options');

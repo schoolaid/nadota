@@ -89,6 +89,7 @@ it('propagates ValidationException thrown from beforeUpdate as 422', function ()
 it('still converts generic exceptions from beforeUpdate into a 500 response', function () {
     $model = TestModel::create(['name' => 'Original']);
 
+    config(['app.debug' => true]); // the 500 then carries the exception message
     $resource = makeUpdateResourceThrowing(new \RuntimeException('boom'));
 
     $request = new NadotaRequest();

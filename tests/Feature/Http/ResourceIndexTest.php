@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
@@ -35,14 +34,10 @@ function resourceIndexTestNames(TestResponse $response): array
         ->all();
 }
 
-/**
- * A pagination meta value. Reads the first element while ISSUE HTTP-001
- * (every meta value duplicated into a two-element array) is open, and the
- * plain value once it is fixed.
- */
+/** A pagination meta value. */
 function resourceIndexTestMeta(TestResponse $response, string $key): mixed
 {
-    return Arr::first(Arr::wrap($response->json("meta.{$key}")));
+    return $response->json("meta.{$key}");
 }
 
 describe('response shape', function () {
@@ -72,14 +67,14 @@ describe('response shape', function () {
             ->assertJsonPath('meta.to', 2)
             ->assertJsonPath('links.prev', null)
             ->assertJsonPath('links.next', null);
-    })->skip('ISSUE HTTP-001: IndexResource meta/links are merged recursively with Laravel\'s own pagination block, so every value becomes a 2-element array');
+    });
 
     it('omits links on mobile unless include_links is requested', function () {
         Student::create(['name' => 'Ana']);
 
         $this->getJson($this->apiUrl('student') . '?mobile=1')->assertOk()->assertJsonMissingPath('links');
         $this->getJson($this->apiUrl('student') . '?mobile=1&include_links=1')->assertOk()->assertJsonPath('links.prev', null);
-    })->skip('ISSUE HTTP-001: Laravel\'s PaginatedResourceResponse re-adds links (and meta.links/meta.path) on top of IndexResource');
+    });
 
     it('adds has_more and has_previous to meta for mobile clients', function () {
         foreach (['Ana', 'Bob', 'Cid'] as $name) {
@@ -217,7 +212,7 @@ describe('composite row on the kitchen-sink resource', function () {
         }
 
         expect($countBuilds())->toBe($withOneRow);
-    })->skip('ISSUE HTTP-016: every index row rebuilds fields() through getPermissionsForResource() -> getFieldPermissions() -> flattenFields()');
+    });
 });
 
 describe('pagination', function () {
@@ -267,7 +262,7 @@ describe('pagination', function () {
         'not in the list' => '7',
         'huge' => '100000',
         'zero' => '0',
-    ])->skip('ISSUE HTTP-002: perPage is passed to paginate() unchecked; allowedPerPage is only advertised, never enforced');
+    ]);
 
     it('does not fail on a negative or non-numeric perPage', function (string $perPage) {
         $response = $this->getJson($this->apiUrl('student') . '?perPage=' . $perPage);
@@ -276,7 +271,7 @@ describe('pagination', function () {
     })->with([
         'negative' => '-1',
         'non-numeric' => 'abc',
-    ])->skip('ISSUE HTTP-002: perPage=-1 and perPage=abc reach paginate() and end in a 500');
+    ]);
 });
 
 describe('sorting', function () {
@@ -334,7 +329,7 @@ describe('sorting', function () {
 
     it('falls back to a valid direction when sortDirection is invalid', function () {
         $this->getJson($this->apiUrl('student') . '?sortField=age&sortDirection=sideways')->assertOk();
-    })->skip('ISSUE HTTP-003: an invalid sortDirection reaches Builder::orderBy(), which throws, so the index answers 500');
+    });
 
     it('falls back to created_at desc when the resource has no default sort', function () {
         Student::query()->forceDelete();

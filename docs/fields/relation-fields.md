@@ -241,11 +241,11 @@ GET /{api-prefix}/{resourceKey}/resource/{id}/relation/{field}
 | Param | Default | Description |
 |-------|---------|-------------|
 | `page` | `1` | Page number. |
-| `per_page` | `15` | Items per page. |
+| `per_page` | `15` | Items per page, at most 100; a non-positive or non-numeric value is the default. |
 | `search` | – | Searches the related resource's searchable attributes. |
 | `filters[{field}]` | – | Filters from the related resource's filterable fields and its `filters()` method. |
-| `sort_field` | – | Falls back to the field's `orderBy()`. |
-| `sort_direction` | `desc` | `asc` / `desc`. |
+| `sort_field` | – | Key of a sortable field of the related resource (or of the relation's own `fields()`). Anything else is ignored and the field's `orderBy()` applies. The column is qualified with the related table. |
+| `sort_direction` | `orderBy()` direction, else `desc` | `asc` / `desc`; any other value is the default. |
 
 ### Response
 

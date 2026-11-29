@@ -26,4 +26,20 @@ trait ResourcePagination
     {
         $this->allowedPerPage = $allowedPerPage;
     }
+
+    /**
+     * The page size to apply for a requested value: the request value when it is
+     * one of allowedPerPage, the resource perPage otherwise (missing, not an
+     * integer, non-positive or not offered).
+     */
+    public function resolvePerPage(mixed $requested): int
+    {
+        $value = is_int($requested) ? $requested : filter_var($requested, FILTER_VALIDATE_INT);
+
+        if (is_int($value) && $value > 0 && in_array($value, array_map('intval', $this->getAllowedPerPage()), true)) {
+            return $value;
+        }
+
+        return $this->getPerPage();
+    }
 }

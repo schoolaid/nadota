@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Services;
 
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\LazyCollection;
 use SchoolAid\Nadota\Contracts\ExporterInterface;
@@ -46,6 +47,9 @@ class ResourceExportService implements ResourceExportInterface
         if (!in_array($format, $allowedFormats)) {
             abort(422, "Export format '{$format}' is not allowed. Allowed formats: " . implode(', ', $allowedFormats));
         }
+
+        // columns is a list of field keys (a scalar would be a TypeError in the DTO)
+        Validator::make($request->all(), ['columns' => ['nullable', 'array']])->validate();
 
         // Create export DTO
         $dto = new ExportRequestDTO(

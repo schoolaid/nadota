@@ -43,7 +43,7 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        if (!$fieldInstance->isAttachable()) {
+        if (!method_exists($fieldInstance, 'isAttachable') || !$fieldInstance->isAttachable()) {
             return response()->json(['success' => false, 'message' => 'Field is not attachable'], 422);
         }
 
@@ -89,7 +89,7 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        if (!$fieldInstance->isAttachable()) {
+        if (!method_exists($fieldInstance, 'isAttachable') || !$fieldInstance->isAttachable()) {
             return response()->json(['success' => false, 'message' => 'Field is not attachable'], 422);
         }
 
@@ -134,7 +134,7 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        if (!$fieldInstance->isAttachable()) {
+        if (!method_exists($fieldInstance, 'isAttachable') || !$fieldInstance->isAttachable()) {
             return response()->json(['success' => false, 'message' => 'Field is not attachable'], 422);
         }
 
@@ -181,7 +181,7 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        if (!$fieldInstance->isAttachable()) {
+        if (!method_exists($fieldInstance, 'isAttachable') || !$fieldInstance->isAttachable()) {
             return response()->json(['success' => false, 'message' => 'Field is not attachable'], 422);
         }
 

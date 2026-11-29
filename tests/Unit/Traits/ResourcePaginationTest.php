@@ -1,22 +1,21 @@
 <?php
 
-use Illuminate\Support\Arr;
 use SchoolAid\Nadota\Http\Fields\Input;
 use SchoolAid\Nadota\Http\Services\ResourceIndexService;
 use SchoolAid\Nadota\Tests\Fixtures\FixtureSchema;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Student;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\AdHocResource;
-use SchoolAid\Nadota\Tests\Fixtures\Resources\StudentResource;
+use SchoolAid\Nadota\Tests\Fixtures\Resources\GradeResource;
 
 it('defaults to 20 per page out of 10/20/50/100', function () {
-    $resource = new StudentResource();
+    $resource = new GradeResource();
 
     expect($resource->getPerPage())->toBe(20)
         ->and($resource->getAllowedPerPage())->toBe([10, 20, 50, 100]);
 });
 
 it('reads back what the setters write', function () {
-    $resource = new StudentResource();
+    $resource = new GradeResource();
     $resource->setPerPage(50);
     $resource->setAllowedPerPage([25, 50]);
 
@@ -25,8 +24,8 @@ it('reads back what the setters write', function () {
 });
 
 it('keeps no page state of its own: the page comes from the paginator (TRT-019)', function () {
-    expect(method_exists(StudentResource::class, 'getPage'))->toBeFalse()
-        ->and(method_exists(StudentResource::class, 'setPagination'))->toBeFalse();
+    expect(method_exists(GradeResource::class, 'getPage'))->toBeFalse()
+        ->and(method_exists(GradeResource::class, 'setPagination'))->toBeFalse();
 });
 
 it('advertises perPage and allowedPerPage to the frontend', function () {
@@ -51,9 +50,7 @@ describe('in the index pipeline', function () {
 
         $payload = (new ResourceIndexService())->handle($request)->response()->getData(true);
 
-        // HTTP-001: Laravel merges its own pagination meta into IndexResource's,
-        // so every meta value arrives as [x, x]; read the first copy.
-        return collect($payload['meta'])->map(fn ($value) => Arr::first(Arr::wrap($value)))->all()
+        return $payload['meta']
             + ['rows' => count($payload['data'])];
     };
 
@@ -67,6 +64,5 @@ describe('in the index pipeline', function () {
 
     it('falls back to the resource perPage for a value outside allowedPerPage', function ($requested) use ($meta) {
         expect($meta(['perPage' => $requested])['per_page'])->toBe(20);
-    })->with([100000, 7, -5, 'abc'])
-        ->skip('ISSUE HTTP-002: perPage is passed to paginate() unchecked; allowedPerPage is only advertised');
+    })->with([100000, 7, -5, 'abc']);
 });

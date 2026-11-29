@@ -82,7 +82,7 @@ Each record carries `deletedAt` and a `permissions` block:
 - `permissions.restore` is `true` only when the resource uses soft deletes **and** the record is trashed (`deletedAt != null`) **and** the policy authorizes `restore`.
 - `permissions.forceDelete` is `true` when the resource uses soft deletes **and** the policy authorizes `forceDelete`.
 
-These flags let the frontend decide when to show the "Restore" and "Delete permanently" buttons. See [authorization](authorization.md#per-record-permission-matrix) for how the matrix is computed.
+These flags let the frontend decide when to show the "Restore" and "Delete permanently" buttons. The detail view (`GET /{id}`) and `/{id}/permissions` also load a trashed record, with the same `deletedAt` and `permissions.restore`; the edit form (`/{id}/edit`) and update stay `404` for it until it is restored. See [authorization](authorization.md#per-record-permission-matrix) for how the matrix is computed.
 
 ## Restore endpoint
 
@@ -104,7 +104,7 @@ Responses:
 | `400` | `{ "message": "This resource does not support restore" }` (resource not soft-deletable) |
 | `404` | No trashed record with that `id`. |
 | `403` | Policy denied. |
-| `500` | `{ "message": "Failed to restore resource", "error": "..." }` (rolled back) |
+| `500` | `{ "message": "Failed to restore resource" }` (rolled back; `error` with the exception message only when `app.debug` is on) |
 
 ```bash
 curl -X POST https://your-app.test/nadota-api/posts/resource/12/restore \
@@ -132,7 +132,7 @@ Responses:
 | `400` | `{ "message": "This resource does not support force delete" }` |
 | `404` | No record (active or trashed) with that `id`. |
 | `403` | Policy denied. |
-| `500` | `{ "message": "Failed to permanently delete resource", "error": "..." }` (rolled back) |
+| `500` | `{ "message": "Failed to permanently delete resource" }` (rolled back; `error` with the exception message only when `app.debug` is on) |
 
 ```bash
 curl -X DELETE https://your-app.test/nadota-api/posts/resource/12/force \

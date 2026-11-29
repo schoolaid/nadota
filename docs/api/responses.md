@@ -41,6 +41,7 @@ Notes:
 
 - Each item: `id` (only if the resource includes IDs), `attributes` (array of transformed fields), `deletedAt`, `permissions`.
 - `attributes` is an **array** of field objects, not a keyed map.
+- `meta` and `links` carry plain values (since the HTTP-001 fix; before, Laravel's own pagination block was merged on top, so every value arrived as a two-element array and `meta` also had `links`/`path`).
 - Actions are **not** embedded per item — fetch them once via `/config` or `/actions`.
 
 ### Pagination meta (mobile)
@@ -82,7 +83,7 @@ For mobile requests (`?mobile=true` or a mobile User-Agent), `meta` adds simplif
 }
 ```
 
-`id` is included only if the resource includes IDs. `tools` and `actionEventsUrl` are present only for the `show` action (not when the show service is invoked with `action=update`). If the resource defines a custom show/edit response resource, that resource's output is returned instead of this envelope.
+`id` is included only if the resource includes IDs. A trashed record of a soft-deleting resource can be shown: `deletedAt` is then set and `permissions.restore` is evaluated. `tools` and `actionEventsUrl` are present only for the `show` action (not when the show service is invoked with `action=update`). If the resource defines a custom show/edit response resource, that resource's output is returned instead of this envelope.
 
 ## Edit form envelope
 
@@ -109,7 +110,7 @@ For mobile requests (`?mobile=true` or a mobile User-Agent), `meta` adds simplif
 {
   "data": {
     "key": "users",
-    "attributes": [ { "label": "Name", "attribute": "name", "value": null, "type": "text", "rules": ["required", "string", "max:255"] } ],
+    "attributes": [ { "label": "Name", "attribute": "name", "type": "text", "rules": ["required", "string", "max:255"] } ],
     "title": "Users"
   }
 }
@@ -126,7 +127,7 @@ For mobile requests (`?mobile=true` or a mobile User-Agent), `meta` adds simplif
 }
 ```
 
-`data` is the saved model. The update message is `Resource updated successfully`. There is **no** `success` boolean on these responses.
+`data` is the saved record, flat (`data.id`, `data.<column>`), re-read after the save so database defaults are included. It holds the primary key, the timestamps (`created_at`, `updated_at`, `deleted_at` when the model has them) and the columns of the fields the detail view shows; columns no field exposes are left out, and the model's `$hidden` still applies. The update message is `Resource updated successfully`. There is **no** `success` boolean on these responses.
 
 ## Delete / Restore / Force delete
 
@@ -139,7 +140,7 @@ For mobile requests (`?mobile=true` or a mobile User-Agent), `meta` adds simplif
 `POST /{resourceKey}/resource/{id}/restore` (200):
 
 ```json
-{ "message": "Resource restored successfully", "data": { "id": 1 } }
+{ "message": "Resource restored successfully", "data": { "id": 1, "name": "John Doe", "deleted_at": null } }
 ```
 
 `DELETE /{resourceKey}/resource/{id}/force` (200):
@@ -148,7 +149,9 @@ For mobile requests (`?mobile=true` or a mobile User-Agent), `meta` adds simplif
 { "message": "Resource permanently deleted" }
 ```
 
-If a resource does not support soft deletes, restore/force return `400` with a message. Operation failures inside the transaction return `500` with `message` + `error`.
+`data` has the same shape as the store/update response. If a resource does not support soft deletes, restore/force return `400` with a message.
+
+An exception inside the transaction (a hook, a `perform*` method, the save) rolls it back. An HTTP exception (`abort(403)`), a `ValidationException` (422), an `AuthorizationException` or a `ModelNotFoundException` keeps its own status. Anything else is a `500` with `{"message": "Failed to ..."}`; the exception message is added as `error` only when `app.debug` is on, and the exception is reported to the log.
 
 ## Permissions
 
@@ -196,14 +199,14 @@ Each URL is `null` when the corresponding permission is denied. The exact permis
   },
   "detailCardWidth": "full",
   "mainCard": { "collapsible": false, "defaultCollapsed": false, "title": null },
-  "search": { "key": "search", "enabled": true },
+  "search": { "key": "globalSearch", "enabled": true },
   "selection": { "showRowCheckbox": false, "showSelectAll": false },
   "pollingInterval": null,
   "export": { "enabled": true, "url": "...", "formats": [], "syncLimit": 1000, "defaultColumns": null, "columns": [] }
 }
 ```
 
-> The `info` endpoint returns this object **directly** (not wrapped in `data`).
+> The `info` endpoint wraps this object in `data` (`InfoResource`); `config` (below) is not wrapped.
 
 ## Config envelope
 
@@ -416,7 +419,7 @@ Resource options (`/options`):
 }
 ```
 
-On error these endpoints return `success: false` with a `message` and empty `options`/`data`.
+On error these endpoints return `success: false` with a `message` and empty `options`/`data`. An unknown field is a `404` (body `{"success": false, "message": "Field not found", ...}`), like the attachment endpoints; the other `success: false` cases (a field without options or related resource) answer `200`. `meta.limit` is the limit actually applied (an integer, at most 100).
 
 ## Attachments
 
@@ -492,7 +495,7 @@ Rows come from `getQuery()` + `queryIndex()`, like the index. `fields` accepts t
 | 403 | `{ "message": "This action is unauthorized." }` | Policy denial. Attachment/options endpoints may return `{ "success": false, "message": "Unauthorized" }` or abort with `403`. |
 | 404 | `{ "message": "..." }` | Record not found (`findOrFail`). Action/field lookups return `{ "message": "Action not found." }` or `{ "error": "Field not found", "field": "..." }`. |
 | 422 | `{ "message": "Validation failed", "errors": { "email": ["..."] } }` | Validation failure on store/update. Also used for invalid export format, no resources selected for an action, and unsupported attachment operations. |
-| 500 | `{ "message": "Failed to ...", "error": "..." }` | Transaction failure in a CRUD operation. Action execution returns `{ "type": "danger", "message": "..." }`. |
+| 500 | `{ "message": "Failed to ..." }` (+ `"error": "..."` only with `app.debug`) | Transaction failure in a CRUD operation. Action execution returns `{ "type": "danger", "message": "..." }`. |
 
 ## HTTP status codes
 

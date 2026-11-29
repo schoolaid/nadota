@@ -39,7 +39,7 @@ class FieldOptionsController extends Controller
             $fieldName
         );
 
-        return response()->json($options);
+        return $this->optionsResponse($options);
     }
 
     /**
@@ -62,7 +62,7 @@ class FieldOptionsController extends Controller
             $fieldName
         );
 
-        return response()->json($options);
+        return $this->optionsResponse($options);
     }
 
     /**
@@ -91,7 +91,19 @@ class FieldOptionsController extends Controller
             ['morphType' => $morphType]
         );
 
-        return response()->json($options);
+        return $this->optionsResponse($options);
+    }
+
+    /**
+     * The options payload; 404 when the field (or resource) does not exist, like the
+     * attachment endpoints. The body keeps its {success: false, message} shape.
+     */
+    protected function optionsResponse(array $options): JsonResponse
+    {
+        $notFound = ($options['success'] ?? true) === false
+            && in_array($options['message'] ?? null, ['Field not found', 'Resource not found'], true);
+
+        return response()->json($options, $notFound ? 404 : 200);
     }
 
     /**

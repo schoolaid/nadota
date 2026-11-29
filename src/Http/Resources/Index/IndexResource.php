@@ -35,6 +35,16 @@ class IndexResource extends ResourceCollection
     }
 
     /**
+     * toArray() already builds `meta` and `links`; Laravel's own pagination
+     * block would be merged recursively on top of them (every scalar turning
+     * into a two-element array), so it adds nothing here.
+     */
+    public function paginationInformation($request, $paginated, $default): array
+    {
+        return [];
+    }
+
+    /**
      * Get pagination meta information
      *
      * @param LengthAwarePaginator $paginator

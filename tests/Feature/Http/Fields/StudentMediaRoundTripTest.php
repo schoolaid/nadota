@@ -177,6 +177,7 @@ it('reports the failing photo by its index', function () {
 
 it('removes the stored uploads when the save fails', function () {
     Student::saving(fn () => throw new RuntimeException('database is down'));
+    config(['app.debug' => true]); // the 500 then carries the exception message
 
     mediaPost($this, [
         'name' => 'Ana',

@@ -63,7 +63,9 @@ it('takes a student through create, store, index, show, edit, update, destroy, r
     expect($trashed['id'])->toBe($id)
         ->and($trashed['deletedAt'])->not->toBeNull()
         ->and($trashed['permissions']['restore'])->toBeTrue();
-    $this->getJson($this->apiUrl('student', $id))->assertNotFound();
+    // The detail view still opens it (HTTP-012); the edit form does not.
+    $this->getJson($this->apiUrl('student', $id))->assertOk()->assertJsonPath('data.permissions.restore', true);
+    $this->getJson($this->apiUrl('student', $id . '/edit'))->assertNotFound();
 
     // 8. Restore.
     $this->postJson($this->apiUrl('student', $id . '/restore'))->assertOk();

@@ -10,8 +10,7 @@ class PaginateAndTransformPipe
 {
     public function handle(IndexRequestDTO $data, Closure $next)
     {
-        $defaultPerPage = $data->resource->getPerPage();
-        $perPage = $data->request->input('perPage', $defaultPerPage);
+        $perPage = $data->resource->resolvePerPage($data->request->input('perPage'));
 
         /** @var Collection $collection */
         $collection = $data->query->paginate($perPage);

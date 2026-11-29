@@ -6,10 +6,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use SchoolAid\Nadota\Contracts\ResourceRestoreInterface;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\Traits\HandlesServiceExceptions;
+use SchoolAid\Nadota\Http\Services\Traits\SerializesSavedRecord;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
 
 class ResourceRestoreService implements ResourceRestoreInterface
 {
+    use HandlesServiceExceptions;
+    use SerializesSavedRecord;
     use TracksActionEvents;
 
     public function handle(NadotaRequest $request, $id): JsonResponse
@@ -57,18 +61,20 @@ class ResourceRestoreService implements ResourceRestoreInterface
             $resource->afterRestore($model, $request);
 
             DB::commit();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             DB::rollBack();
 
-            return response()->json([
-                'message' => 'Failed to restore resource',
-                'error' => $e->getMessage(),
-            ], 500);
+            // abort(403), a ValidationException (422)... keep their status
+            if ($this->carriesHttpResponse($e)) {
+                throw $e;
+            }
+
+            return $this->serverErrorResponse('Failed to restore resource', $e);
         }
 
         return response()->json([
             'message' => 'Resource restored successfully',
-            'data' => $model,
+            'data' => $this->savedRecordData($request, $resource, $model),
         ], 200);
     }
 }

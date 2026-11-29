@@ -92,10 +92,10 @@ describe('show', function () {
         $this->getJson($this->apiUrl('student', 'abc'))->assertNotFound();
     });
 
-    it('returns 404 for a trashed record', function () {
+    it('does not open a trashed record in the edit form', function () {
         $this->student->delete();
 
-        $this->getJson($this->apiUrl('student', $this->student->id))->assertNotFound();
+        $this->getJson($this->apiUrl('student', $this->student->id . '/edit'))->assertNotFound();
     });
 
     it('can show a trashed record so its deletedAt and restore permission reach the detail view', function () {
@@ -103,8 +103,9 @@ describe('show', function () {
 
         $this->getJson($this->apiUrl('student', $this->student->id))
             ->assertOk()
-            ->assertJsonPath('data.permissions.restore', true);
-    })->skip('ISSUE HTTP-012: show/edit/permissions load through getQuery() without withTrashed, so deletedAt is always null and permissions.restore always false there');
+            ->assertJsonPath('data.permissions.restore', true)
+            ->assertJsonPath('data.deletedAt', fn ($value) => $value !== null);
+    });
 
     it('honours getQuery() scoping', function () {
         $inactive = Student::create(['name' => 'Inactive', 'is_active' => false, 'status' => 'enrolled']);

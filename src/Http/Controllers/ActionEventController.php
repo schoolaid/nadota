@@ -2,6 +2,7 @@
 
 namespace SchoolAid\Nadota\Http\Controllers;
 
+use SchoolAid\Nadota\Http\Helpers\Helpers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -15,12 +16,12 @@ class ActionEventController extends Controller
      * Get action events for a specific model instance.
      * Returns a clean, lightweight response for frontend consumption.
      */
-    public function index(NadotaRequest $request, string $resourceKey, int $id): JsonResponse
+    public function index(NadotaRequest $request, string $resourceKey, string $id): JsonResponse
     {
         $model = $this->resolveAuthorizedModel($request, $id);
 
-        $perPage = min($request->input('per_page', 15), 100);
-        $page = $request->input('page', 1);
+        $perPage = Helpers::pageSize($request->input('per_page'), 15, 100);
+        $page = max(1, (int) $request->input('page', 1));
 
         $query = $this->eventsOf($model)
             ->with('user')
@@ -56,7 +57,7 @@ class ActionEventController extends Controller
     /**
      * Get a single action event for a specific model instance.
      */
-    public function show(NadotaRequest $request, string $resourceKey, int $id, int $eventId): JsonResponse
+    public function show(NadotaRequest $request, string $resourceKey, string $id, int $eventId): JsonResponse
     {
         $model = $this->resolveAuthorizedModel($request, $id);
 
@@ -72,7 +73,7 @@ class ActionEventController extends Controller
      * exactly like the show endpoint does. The audit trail carries attribute snapshots
      * of the record, so it must not be reachable by anyone who cannot open the record.
      */
-    protected function resolveAuthorizedModel(NadotaRequest $request, int $id): Model
+    protected function resolveAuthorizedModel(NadotaRequest $request, string $id): Model
     {
         $model = $request->getResource()->getQuery($request)->findOrFail($id);
 
