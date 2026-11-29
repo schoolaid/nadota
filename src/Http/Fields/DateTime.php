@@ -80,17 +80,14 @@ class DateTime extends Field
             return $value->format($this->getStoreFormat());
         }
 
-        // Try parsing using the configured display format first (e.g. d/m/Y). "!" resets what the
-        // format leaves out (a date-only format stores midnight, not the current time of day).
-        $dateTime = \DateTime::createFromFormat('!' . $this->format, $value);
-        if ($dateTime !== false) {
+        // Try parsing using the configured display format first (e.g. d/m/Y)
+        $parsed = is_string($value) ? $this->parseDisplayFormat($value) : null;
+        if ($parsed === false) {
             // 31/02 parses as 2 March, with a warning: hand the value on untouched instead
-            $errors = \DateTime::getLastErrors();
-            if ($errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
-                return $value;
-            }
-
-            return $dateTime->format($this->getStoreFormat());
+            return $value;
+        }
+        if ($parsed !== null) {
+            return $parsed->format($this->getStoreFormat());
         }
 
         // Fallback: try to parse the value (handles ISO 8601 format from frontend). A value with
@@ -117,9 +114,34 @@ class DateTime extends Field
             return $value;
         }
 
-        $dateTime = \DateTime::createFromFormat($this->format, $value);
+        $parsed = $this->parseDisplayFormat($value);
 
-        return $dateTime !== false ? $dateTime->format($this->getStoreFormat()) : $value;
+        // An impossible date in the display format (31/02) is left as sent, so the `date` rule
+        // rejects it instead of storing the date it rolls over to
+        return $parsed instanceof \DateTime ? $parsed->format($this->getStoreFormat()) : $value;
+    }
+
+    /**
+     * Read a value written in the display format. "!" resets what the format leaves out (a
+     * date-only format is midnight, not the current time of day). Null when the value is not in
+     * that format; false when it is, but names an impossible date or time (PHP rolls 31/02 over
+     * to March with a warning).
+     */
+    protected function parseDisplayFormat(string $value): \DateTime|false|null
+    {
+        $dateTime = \DateTime::createFromFormat('!' . $this->format, $value);
+
+        if ($dateTime === false) {
+            return null;
+        }
+
+        $errors = \DateTime::getLastErrors();
+
+        if ($errors && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+            return false;
+        }
+
+        return $dateTime;
     }
 
     /**

@@ -1,0 +1,196 @@
+<?php
+
+/*
+ * Regressions found by the QA review of feat/nadota-auditoria (B1, B2, B5, B7), through the real
+ * store and update services.
+ */
+
+use Illuminate\Support\Facades\Storage;
+use SchoolAid\Nadota\Http\Fields\DateTime;
+use SchoolAid\Nadota\Http\Fields\Input;
+use SchoolAid\Nadota\Http\Fields\Radio;
+use SchoolAid\Nadota\Http\Fields\Select;
+use SchoolAid\Nadota\Http\Fields\Signature;
+use SchoolAid\Nadota\Http\Requests\NadotaRequest;
+use SchoolAid\Nadota\Http\Services\ResourceStoreService;
+use SchoolAid\Nadota\Http\Services\ResourceUpdateService;
+use SchoolAid\Nadota\Resource;
+use SchoolAid\Nadota\Tests\Models\TestModel;
+
+function qaPersistResource(array $extra): Resource
+{
+    return new class($extra) extends Resource
+    {
+        public string $model = TestModel::class;
+
+        public function __construct(private array $extra)
+        {
+            parent::__construct();
+        }
+
+        public function fields(NadotaRequest $request): array
+        {
+            return [Input::make('Name', 'name')->required(), ...$this->extra];
+        }
+    };
+}
+
+function qaPersistRequest(array $data, Resource $resource, string $method = 'POST'): NadotaRequest
+{
+    $request = new NadotaRequest();
+    $request->setMethod($method);
+    $request->merge($data);
+    $request->setResource($resource);
+
+    return $request;
+}
+
+function qaSignatureField(): Signature
+{
+    return Signature::make('Signature', 'description')->storeOnDisk('qa-sig', 'signatures');
+}
+
+// --- B1: Signature on disk only keeps the path it already stores -------------------------------
+
+it('ignores a disk path a client sends to a disk Signature instead of storing it (QA B1)', function () {
+    Storage::fake('qa-sig');
+    Storage::disk('qa-sig')->put('other-school/secret.pdf', 'secret');
+    Storage::disk('qa-sig')->put('signatures/mine.png', 'mine');
+    $model = TestModel::create(['name' => 'e', 'description' => 'signatures/mine.png']);
+
+    $response = (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'e', 'description' => 'other-school/secret.pdf'], qaPersistResource([qaSignatureField()]), 'PATCH'),
+        $model->id
+    );
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($model->fresh()->description)->toBe('signatures/mine.png');
+});
+
+it('never deletes a file the Signature did not store when it is cleared (QA B1)', function () {
+    Storage::fake('qa-sig');
+    Storage::disk('qa-sig')->put('other-school/secret.pdf', 'secret');
+    $model = TestModel::create(['name' => 'e']);
+
+    (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'e', 'description' => 'other-school/secret.pdf'], qaPersistResource([qaSignatureField()]), 'PATCH'),
+        $model->id
+    );
+    (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'e', 'description' => 'clear'], qaPersistResource([qaSignatureField()]), 'PATCH'),
+        $model->id
+    );
+
+    expect(Storage::disk('qa-sig')->exists('other-school/secret.pdf'))->toBeTrue()
+        ->and($model->fresh()->description)->toBeNull();
+});
+
+it('keeps the stored path a form sends back unchanged, and clears it on request (QA B1)', function () {
+    Storage::fake('qa-sig');
+    Storage::disk('qa-sig')->put('signatures/mine.png', 'mine');
+    $model = TestModel::create(['name' => 'e', 'description' => 'signatures/mine.png']);
+
+    (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'e', 'description' => 'signatures/mine.png'], qaPersistResource([qaSignatureField()]), 'PATCH'),
+        $model->id
+    );
+
+    expect($model->fresh()->description)->toBe('signatures/mine.png')
+        ->and(Storage::disk('qa-sig')->exists('signatures/mine.png'))->toBeTrue();
+
+    (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'e', 'description' => 'clear'], qaPersistResource([qaSignatureField()]), 'PATCH'),
+        $model->id
+    );
+
+    expect($model->fresh()->description)->toBeNull()
+        ->and(Storage::disk('qa-sig')->exists('signatures/mine.png'))->toBeFalse();
+});
+
+// --- B2: exclude_* rules keep the attribute out of the save ----------------------------------
+
+it('keeps an attribute excluded by exclude_if out of the save, and validates it otherwise (QA B2)', function () {
+    $resource = fn () => qaPersistResource([
+        Input::make('Email', 'email'),
+        Input::make('Desc', 'description')->rules(['exclude_if:email,skip@x.com', 'required', 'max:3']),
+    ]);
+
+    $skipped = (new ResourceStoreService())->handle(qaPersistRequest(['name' => 'f', 'email' => 'skip@x.com', 'description' => 'way too long, never validated'], $resource()));
+    $checked = (new ResourceStoreService())->handle(qaPersistRequest(['name' => 'g', 'email' => 'keep@x.com', 'description' => 'way too long'], $resource()));
+
+    expect($skipped->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'f')->first()->description)->toBeNull()
+        ->and($checked->getStatusCode())->toBe(422)
+        ->and(TestModel::where('name', 'g')->exists())->toBeFalse();
+});
+
+it('keeps an attribute excluded by exclude_unless out of an update (QA B2)', function () {
+    $model = TestModel::create(['name' => 'h', 'description' => 'old']);
+    $resource = qaPersistResource([
+        Input::make('Email', 'email'),
+        Input::make('Desc', 'description')->rules(['exclude_unless:email,edit@x.com', 'max:3']),
+    ]);
+
+    $response = (new ResourceUpdateService())->handle(
+        qaPersistRequest(['name' => 'h', 'email' => 'other@x.com', 'description' => 'never stored'], $resource, 'PUT'),
+        $model->id
+    );
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($model->fresh()->description)->toBe('old');
+});
+
+// --- B5: 0/1 options over a boolean cast accept the false/true the form sends back -------------
+
+it('saves an unchanged edit of a 0/1 option field over a boolean column (QA B5)', function (string $class, mixed $sent, bool $stored) {
+    $model = TestModel::create(['name' => 'd', 'is_active' => !$stored]);
+    $resource = qaPersistResource([$class::make('Active', 'is_active')->options([0 => 'No', 1 => 'Yes'])]);
+
+    $response = (new ResourceUpdateService())->handle(qaPersistRequest(['name' => 'd', 'is_active' => $sent], $resource, 'PUT'), $model->id);
+
+    expect($response->getStatusCode())->toBe(200, json_encode($response->getData(true)))
+        ->and($model->fresh()->is_active)->toBe($stored);
+})->with([
+    'Select false' => [Select::class, false, false],
+    'Select true' => [Select::class, true, true],
+    'Radio false' => [Radio::class, false, false],
+    'Radio "1"' => [Radio::class, '1', true],
+]);
+
+it('still rejects a value outside the 0/1 options (QA B5)', function () {
+    $model = TestModel::create(['name' => 'd', 'is_active' => false]);
+    $resource = qaPersistResource([Select::make('Active', 'is_active')->options([0 => 'No', 1 => 'Yes'])]);
+
+    $response = (new ResourceUpdateService())->handle(qaPersistRequest(['name' => 'd', 'is_active' => 2], $resource, 'PUT'), $model->id);
+
+    expect($response->getStatusCode())->toBe(422);
+});
+
+// --- B7 / FLD-021: DateTime display formats through store ------------------------------------
+
+it('stores midnight for a date-only display format (QA B7, FLD-021)', function () {
+    $resource = qaPersistResource([DateTime::make('Published', 'published_at')->format('d/m/Y')]);
+
+    $response = (new ResourceStoreService())->handle(qaPersistRequest(['name' => 'a', 'published_at' => '25/12/2025'], $resource));
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'a')->first()->getRawOriginal('published_at'))->toBe('2025-12-25 00:00:00');
+});
+
+it('rejects an impossible date in the display format instead of rolling it over (QA B7, FLD-021)', function () {
+    $resource = qaPersistResource([DateTime::make('Published', 'published_at')->format('d/m/Y H:i')]);
+
+    $response = (new ResourceStoreService())->handle(qaPersistRequest(['name' => 'b', 'published_at' => '31/02/2025 10:00'], $resource));
+
+    expect($response->getStatusCode())->toBe(422)
+        ->and(TestModel::where('name', 'b')->exists())->toBeFalse();
+});
+
+it('stores a valid date in the display format with its time (QA B7, FLD-021)', function () {
+    $resource = qaPersistResource([DateTime::make('Published', 'published_at')->format('d/m/Y H:i')]);
+
+    $response = (new ResourceStoreService())->handle(qaPersistRequest(['name' => 'c', 'published_at' => '28/02/2025 10:30'], $resource));
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'c')->first()->getRawOriginal('published_at'))->toBe('2025-02-28 10:30:00');
+});
