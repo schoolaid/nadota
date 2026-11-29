@@ -95,7 +95,7 @@ it('reports applyToQuery=false when the filter will not touch the query', functi
     $filter = DynamicSelectFilter::make('Grade', 'grade_id')->relation('grade')->applyToQuery(false);
 
     expect($filter->props()['applyToQuery'])->toBeFalse();
-})->skip('ISSUE FLT-018: props() reports applyToQuery || relation !== null, but apply() returns early whenever applyToQuery is false');
+});
 
 // --- endpoint resolution in toArray() -----------------------------------------------------
 
@@ -106,10 +106,11 @@ it('serialises an explicit endpoint at the top level and in props', function () 
         ->and($array['props']['endpoint'])->toBe('/custom/options');
 });
 
-it('builds the endpoint from resourceKey() and the field', function () {
-    $array = DynamicSelectFilter::make('Grade', 'grade_id')->resourceKey('student')->toArray(createNadotaRequest());
+it('points resourceKey() at the /options endpoint of that resource', function () {
+    // FLT-029: /{resourceKey}/resource/field/{filter field}/options needs a field the other resource rarely has.
+    $array = DynamicSelectFilter::make('Grade', 'grade_id')->resourceKey('grade')->toArray(createNadotaRequest());
 
-    expect($array['endpoint'])->toBe('/nadota-api/student/resource/field/grade_id/options');
+    expect($array['endpoint'])->toBe('/nadota-api/grade/resource/options');
 });
 
 it('builds the endpoint from the resource of the current request', function () {
@@ -178,7 +179,7 @@ it('keeps the label of static options already shaped as {value, label}', functio
         ['value' => 1, 'label' => 'G1'],
         ['value' => 2, 'label' => 'G2'],
     ]);
-})->skip('ISSUE FLT-005: toArray() re-maps static options and put("label", $index) overwrites the real label with 0, 1, …');
+});
 
 it('serialises closure options through the base normaliser', function () {
     $array = DynamicSelectFilter::make('Grade', 'grade_id')
@@ -252,10 +253,10 @@ it('filters by a key whose value is 0', function () {
     Student::create(['name' => 'Zed', 'grade_id' => 0]);
 
     expect(dynamicSelectFilterNames(new DynamicSelectFilter('Grade', 'grade_id'), '0'))->toBe(['Zed']);
-})->skip('ISSUE FLT-006: apply() bails out on empty($value), so 0 / "0" can never be selected');
+});
 
 it('does not reduce an array to its first element when multiple is off', function () {
     ['g1' => $g1, 'g2' => $g2] = seedDynamicSelectFilterStudents();
 
     expect(dynamicSelectFilterNames(new DynamicSelectFilter('Grade', 'grade_id'), [$g1->id, $g2->id]))->not->toBe(['Ana']);
-})->skip('ISSUE FLT-020: a non-multiple filter passes the array to where(), which keeps only the first element');
+});

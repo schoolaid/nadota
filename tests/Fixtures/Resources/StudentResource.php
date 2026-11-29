@@ -114,7 +114,8 @@ class StudentResource extends Resource
     public function filters(NadotaRequest $request): array
     {
         return [
-            SelectFilter::make('Status Filter', 'status')->options(self::STATUSES),
+            // SelectFilter::options() takes [label => value] (FLT-015)
+            SelectFilter::make('Status Filter', 'status')->options(array_flip(self::STATUSES)),
             NumberFilter::make('Age Range', 'age')->range(),
             DateFilter::make('Enrolled Between', 'enrolled_at')->range(),
         ];

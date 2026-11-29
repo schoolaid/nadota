@@ -296,7 +296,7 @@ it('stores the morph-map alias instead of the class when a morph map is register
     } finally {
         Relation::morphMap([], false);
     }
-})->skip('ISSUE REL-015: MorphTo::fill() stores the class name, ignoring the morph map');
+});
 
 // --- sorting / filters / export ----------------------------------------
 

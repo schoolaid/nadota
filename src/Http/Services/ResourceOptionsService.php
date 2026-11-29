@@ -157,7 +157,8 @@ class ResourceOptionsService
      */
     protected function applyFallbackSearch(Builder $query, string $search): void
     {
-        foreach (OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES as $attribute) {
+        // Only the fallback attributes the table has: "unknown column" on MySQL/PostgreSQL otherwise
+        foreach (OptionsColumnGuard::searchFallback($query) as $attribute) {
             $query->orWhere($attribute, 'like', '%' . $search . '%');
         }
     }

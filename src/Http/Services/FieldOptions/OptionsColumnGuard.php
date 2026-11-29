@@ -36,6 +36,17 @@ final class OptionsColumnGuard
         return array_fill_keys(self::exposedColumns($query), []);
     }
 
+    /**
+     * The OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES that are real, exposed columns of the table:
+     * what an options search matches when the resource declares nothing searchable.
+     *
+     * @return array<int, string>
+     */
+    public static function searchFallback(Builder $query): array
+    {
+        return array_values(array_intersect(OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES, self::exposedColumns($query)));
+    }
+
     public static function isSortable(Builder $query, mixed $column): bool
     {
         return is_string($column) && in_array($column, self::exposedColumns($query), true);

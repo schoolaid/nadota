@@ -62,10 +62,10 @@ it('returns nothing when no row contains the value', function () {
     expect(defaultFilterNames(new DefaultFilter('Name', 'name'), 'zzz'))->toBe([]);
 });
 
-it('treats an empty string as "any non-null value"', function () {
+it('ignores an empty string, like null (FLT-006)', function () {
     // FilterCriteria forwards '' (only null is skipped); over HTTP the
     // ConvertEmptyStringsToNull middleware turns it into null first.
-    expect(defaultFilterNames(new DefaultFilter('Email', 'email'), ''))->toBe(['100% Cid', 'Ana Lopez', 'Bob Ray']);
+    expect(defaultFilterNames(new DefaultFilter('Email', 'email'), ''))->toBe(['100% Cid', 'Ana Lopez', 'Ann_Marie', 'Bob Ray']);
 });
 
 it('matches LIKE wildcards in the value literally', function () {
@@ -73,8 +73,9 @@ it('matches LIKE wildcards in the value literally', function () {
 
     expect(defaultFilterNames($filter, '_'))->toBe(['Ann_Marie'])
         ->and(defaultFilterNames($filter, '%'))->toBe(['100% Cid']);
-})->skip('ISSUE FLT-019: the value is interpolated into LIKE without escaping, so "_" and "%" act as wildcards');
+});
 
-it('ignores an array value instead of failing', function () {
-    expect(defaultFilterNames(new DefaultFilter('Name', 'name'), ['Ana']))->toBe(['100% Cid', 'Ana Lopez', 'Ann_Marie', 'Bob Ray']);
-})->skip('ISSUE FLT-009: "%" . $value . "%" on an array raises "Array to string conversion"');
+it('rejects an array value with a validation error (422) instead of failing', function () {
+    expect(fn () => defaultFilterNames(new DefaultFilter('Name', 'name'), ['Ana']))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});

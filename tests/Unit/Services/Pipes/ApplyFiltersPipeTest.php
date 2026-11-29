@@ -89,18 +89,19 @@ it('does nothing without a filters parameter', function () {
 it('treats an empty (null) filters parameter like a missing one', function () {
     // "?filters=" reaches the pipe as null once ConvertEmptyStringsToNull has run.
     expect(applyFiltersPipeNames([Number::make('Age', 'age')->filterable()], [], null))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
-})->skip('ISSUE FLT-008: get("filters", []) returns the null that is present, and normalizeRangeFilters(array) throws a TypeError');
+});
 
 it('applies the filter of a filterable field hidden from the index', function () {
     // GET /filters lists it (flattenFields), so the index must honour it too.
     $field = Number::make('Age', 'age')->filterable()->hideFromIndex();
 
     expect(applyFiltersPipeNames([$field], [], ['age' => '10']))->toBe(['Bob']);
-})->skip('ISSUE FLT-004: the pipe only collects filters from fieldsForIndex(), the /filters endpoint from flattenFields()');
+});
 
-it('ignores a malformed (non-array) filters parameter', function () {
-    expect(applyFiltersPipeNames([Number::make('Age', 'age')->filterable()], [], 'age=10'))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
-})->skip('ISSUE FLT-008: normalizeRangeFilters(array $requestFilters) throws a TypeError for a string');
+it('rejects a malformed (non-array) filters parameter with a validation error (422)', function () {
+    expect(fn () => applyFiltersPipeNames([Number::make('Age', 'age')->filterable()], [], 'age=10'))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});
 
 // --- range normalisation -------------------------------------------------------------------
 
@@ -139,7 +140,7 @@ it('accepts the nested filters[key][from|to] format the API docs describe', func
     $filters = [NumberFilter::make('Age Range', 'age')->range()];
 
     expect(applyFiltersPipeNames([], $filters, ['age' => ['from' => '10', 'to' => '12']]))->toBe(['Bob', 'Cid']);
-})->skip('ISSUE FLT-002: docs/api/filtering.md documents filters[key][from]; the pipe only reads filters[key_from]');
+});
 
 it('keeps non-range values next to normalised ranges', function () {
     $filters = [NumberFilter::make('Age Range', 'age')->range(), new SelectFilter('Status', 'status')];
@@ -167,7 +168,7 @@ it('applies the range filter when a field filter shares its key', function () {
     );
 
     expect($names)->toBe(['Bob', 'Cid']);
-})->skip('ISSUE FLT-001: the {start,end} array is stored under "age" and FilterCriteria hands it to the first "age" filter (the exact one), i.e. age = 10');
+});
 
 it('applies both the exact value and the range when both are sent for a shared key', function () {
     $names = applyFiltersPipeNames(
@@ -177,7 +178,7 @@ it('applies both the exact value and the range when both are sent for a shared k
     );
 
     expect($names)->toBe(['Dee']);
-})->skip('ISSUE FLT-001: the normalised range overwrites the exact value under the same key');
+});
 
 it('applies only one of two select filters that share a key', function () {
     // Field Select (value => label) and resource SelectFilter on the same column: only the first runs.

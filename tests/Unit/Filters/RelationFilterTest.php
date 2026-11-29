@@ -97,14 +97,14 @@ it('filters a belongs-to-many relation whose pivot table has its own id', functi
     ['art' => $art] = seedRelationFilterStudents();
 
     expect(relationFilterNames(new RelationFilter('Courses', 'courses'), $art->id))->toBe(['Ana', 'Bob']);
-})->skip('ISSUE FLT-025: whereHas() compares the unqualified getKeyName() "id", which is ambiguous once the pivot is joined');
+});
 
 it('filters a belongs-to-many relation with several keys', function () {
     ['math' => $math, 'music' => $music] = seedRelationFilterStudents();
     $filter = RelationFilter::make('Courses', 'courses')->relationType('belongsToMany')->multiple();
 
     expect(relationFilterNames($filter, [$math->id, $music->id]))->toBe(['Ana', 'Cid']);
-})->skip('ISSUE FLT-025: whereHas() compares the unqualified getKeyName() "id", which is ambiguous once the pivot is joined');
+});
 
 it('ignores empty values', function ($value) {
     seedRelationFilterStudents();
@@ -112,16 +112,23 @@ it('ignores empty values', function ($value) {
     expect(relationFilterNames(new RelationFilter('Courses', 'courses'), $value))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
 })->with(['null' => null, 'empty string' => '', 'empty array' => [[]]]);
 
-it('does not honour applyToQuery(false), unlike its parent', function () {
+it('honours applyToQuery(false), like its parent (FLT-018)', function () {
     ['cidNote' => $note] = seedRelationFilterStudents();
     $filter = RelationFilter::make('Notes', 'notes')->applyToQuery(false);
 
-    // DynamicSelectFilter would return the query untouched here (see FLT-018).
-    expect(relationFilterNames($filter, $note->id))->toBe(['Cid']);
+    expect(relationFilterNames($filter, $note->id))->toBe(['Ana', 'Bob', 'Cid', 'Dee'])
+        ->and($filter->props()['applyToQuery'])->toBeFalse();
 });
 
 it('does not reduce an array to its first element when multiple is off', function () {
     ['anaNote' => $anaNote, 'cidNote' => $cidNote] = seedRelationFilterStudents();
 
     expect(relationFilterNames(new RelationFilter('Notes', 'notes'), [$anaNote->id, $cidNote->id]))->not->toBe(['Ana']);
-})->skip('ISSUE FLT-020: a non-multiple filter passes the array to where(), which keeps only the first element');
+});
+
+it('compares the qualified related key, which MySQL and PostgreSQL need once the pivot is joined (FLT-025)', function () {
+    $sql = (new RelationFilter('Courses', 'courses'))->apply(createNadotaRequest(), Student::query(), 1)->toSql();
+
+    expect($sql)->toContain('"fx_courses"."id" = ?')
+        ->and($sql)->not->toMatch('/(?<![."])"id" = \?/');
+});

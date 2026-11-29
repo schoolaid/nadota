@@ -83,22 +83,22 @@ describe('applySearch()', function () {
         expect(searchesOptionsNames(searchesOptionsHost()->applySearch(Student::query(), 'enrolled', $resource)))->toBe(['Beto']);
     });
 
-    it('searches the fallback attributes without a resource', function () {
+    it('searches the fallback attributes the table has without a resource', function () {
+        // fx_grades has "name" only: the other FALLBACK_SEARCH_ATTRIBUTES would be unknown columns on MySQL (TRT-013).
         $sql = searchesOptionsHost()->applySearch(Grade::query(), 'x')->toSql();
 
-        foreach (OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES as $attribute) {
-            expect($sql)->toContain("\"{$attribute}\" like ?");
+        expect($sql)->toContain('"name" like ?');
+        foreach (array_diff(OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES, ['name']) as $attribute) {
+            expect($sql)->not->toContain("\"{$attribute}\"");
         }
     });
 
     it('still filters by the term when the resource declares nothing searchable', function () {
-        // FieldOptionsService::applySearch() and ResourceOptionsService::applySearch()
-        // fall back to OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES here; this trait adds
-        // an empty group and every row matches.
+        // The same fallback as FieldOptionsService::applySearch() and ResourceOptionsService::applySearch() (TRT-013).
         $query = searchesOptionsHost()->applySearch(Student::query(), 'Carla', AdHocResource::withFields([]));
 
         expect(searchesOptionsNames($query))->toBe(['Carla']);
-    })->skip('ISSUE TRT-013: an empty searchable config turns the search into a no-op (all rows)');
+    });
 });
 
 describe('query helpers', function () {

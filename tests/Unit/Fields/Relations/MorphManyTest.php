@@ -227,7 +227,7 @@ it('prefills the morph alias when a morph map is registered', function () {
     } finally {
         Relation::morphMap([], false);
     }
-})->skip('ISSUE REL-015: createContext uses get_class() instead of getMorphClass(), ignoring morph maps');
+});
 
 // --- eager loading ------------------------------------------------------
 

@@ -25,21 +25,28 @@ class NumberFilter extends Filter
     public function apply(NadotaRequest $request, $query, $value)
     {
         if ($this->isRange && is_array($value)) {
-            $start = $value['start'] ?? $value[0] ?? null;
-            $end = $value['end'] ?? $value[1] ?? null;
+            [$start, $end] = $this->rangeBounds($value);
 
-            if ($start !== null && $end !== null) {
-                return $query->whereBetween($this->field, [$start, $end]);
-            } elseif ($start !== null) {
-                return $query->where($this->field, '>=', $start);
-            } elseif ($end !== null) {
-                return $query->where($this->field, '<=', $end);
+            if ($start !== null) {
+                $query->where($this->field, '>=', $start);
             }
-        } else {
-            // Single number filter - exact match
-            if ($value !== null && $value !== '') {
-                return $query->where($this->field, $value);
+
+            if ($end !== null) {
+                $query->where($this->field, '<=', $end);
             }
+
+            return $query;
+        }
+
+        // Exact mode: several values match any of them.
+        if (is_array($value)) {
+            $values = $this->listValues($value);
+
+            return $values === [] ? $query : $query->whereIn($this->field, $values);
+        }
+
+        if (!$this->isBlank($value)) {
+            return $query->where($this->field, $value);
         }
 
         return $query;
@@ -60,10 +67,7 @@ class NumberFilter extends Filter
     public function getFilterKeys(): array
     {
         if ($this->isRange) {
-            return [
-                'from' => "{$this->field}_from",
-                'to' => "{$this->field}_to",
-            ];
+            return $this->rangeFilterKeys();
         }
 
         return parent::getFilterKeys();

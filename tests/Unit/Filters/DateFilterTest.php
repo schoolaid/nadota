@@ -144,7 +144,7 @@ it('includes the whole end day when the range targets a datetime column', functi
     // Bob enrolled on 2024-01-31 at 10:00; a range "to 2024-01-31" must include him.
     expect(dateFilterNames($filter, ['start' => '2024-01-01', 'end' => '2024-01-31']))->toBe(['Ana', 'Bob'])
         ->and(dateFilterNames($filter, ['end' => '2024-01-31']))->toBe(['Ana', 'Bob']);
-})->skip('ISSUE FLT-003: whereBetween/<= compare "2024-01-31 10:00:00" with "2024-01-31", so the end day is excluded on datetime columns');
+});
 
 it('includes rows exactly on the start instant of a datetime range', function () {
     $filter = DateFilter::make('Enrolled', 'enrolled_at')->range();
@@ -159,4 +159,4 @@ it('includes the end day for a date column written through the Eloquent date cas
     $filter = DateFilter::make('Birth', 'birth_date')->range();
 
     expect(dateFilterNames($filter, ['start' => '2016-03-03', 'end' => '2016-03-03']))->toBe(['Eve']);
-})->skip('ISSUE FLT-003: same string comparison; the cast value "2016-03-03 00:00:00" is greater than the bound "2016-03-03"');
+});

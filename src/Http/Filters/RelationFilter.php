@@ -47,25 +47,16 @@ class RelationFilter extends DynamicSelectFilter
      */
     public function apply(NadotaRequest $request, $query, $value)
     {
-        if (empty($value)) {
-            return $query;
-        }
-
         $relationName = $this->relation ?? $this->field;
 
         if (!$relationName) {
             return $query;
         }
 
-        return $query->whereHas($relationName, function ($q) use ($value) {
-            $relatedKeyName = $q->getModel()->getKeyName();
+        // DynamicSelectFilter::apply() does the whereHas() on $this->relation
+        $this->relation = $relationName;
 
-            if ($this->multiple && is_array($value)) {
-                $q->whereIn($relatedKeyName, $value);
-            } else {
-                $q->where($relatedKeyName, $value);
-            }
-        });
+        return parent::apply($request, $query, $value);
     }
 
     /**

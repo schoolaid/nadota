@@ -39,8 +39,8 @@ it('keeps the range when filterable() is chained after filterableRange()', funct
     expect($field->isFilterableRange())->toBeTrue();
 });
 
-// Whether getFilterKeys() should follow key() instead of the attribute is FLT-028
-// (tested with the filters).
+// A filterable field's getFilterKeys() are its generated filter's request keys (FLT-028,
+// tested with the filters); a non-filterable field keeps the attribute-derived ones.
 
 it('serialises the flags and keys for the frontend', function () {
     $array = Number::make('Age', 'age')->filterableRange()->toArray(createNadotaRequest());

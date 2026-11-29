@@ -384,7 +384,8 @@ class FieldOptionsService
                 (!method_exists($resourceInstance, 'getSearchableAttributes') || empty($resourceInstance->getSearchableAttributes())) &&
                 (!method_exists($resourceInstance, 'getSearchableRelations') || empty($resourceInstance->getSearchableRelations()))
             ) {
-                foreach (OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES as $attribute) {
+                // Only the fallback attributes the table has: "unknown column" on MySQL/PostgreSQL otherwise
+                foreach (OptionsColumnGuard::searchFallback($q) as $attribute) {
                     $q->orWhere($attribute, 'like', '%' . $search . '%');
                 }
             }

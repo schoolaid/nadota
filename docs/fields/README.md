@@ -222,10 +222,15 @@ the attribute out (unless the new model already holds a value, e.g. set by `befo
 ```php
 public function sortable(): static                 // SortableTrait
 public function searchable(): static               // SearchableTrait
-public function searchableGlobally(): static       // also enables searchable
-public function searchWeight(int $weight): static
-public function notSearchable(): static
+public function searchableGlobally(): static       // deprecated: no search reads it; also enables searchable
+public function searchWeight(int $weight): static  // deprecated: no search reads it
+public function notSearchable(): static            // clears searchable and searchableGlobally
 ```
+
+`searchable()` is a frontend hint only (`searchable: true` in the field payload). The index and
+options searches read the resource's `$searchableAttributes` / `$searchableRelations`
+([resources guide](../guides/resources.md#search-configuration)); a field marked `searchable()`
+is not searched unless its attribute is listed there.
 
 ### Filtering
 
@@ -234,7 +239,7 @@ From `FilterableTrait` (see [../filters/README.md](../filters/README.md)):
 ```php
 public function filterable(): static
 public function filterableRange(): static          // exposes {attr}_from / {attr}_to keys
-public function getFilterKeys(): array
+public function getFilterKeys(): array            // the request keys of the generated filter
 public function filters(): array                   // the generated Filter objects
 ```
 

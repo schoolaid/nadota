@@ -8,16 +8,17 @@ class RangeFilter extends Filter
 {
     public function apply(NadotaRequest $request, $query, $value)
     {
-        $start = $value['start'] ?? null;
-        $end = $value['end'] ?? null;
-
-        if ($start && $end) {
-            $query->whereBetween($this->field, [$start, $end]);
+        if (!is_array($value)) {
+            return $query;
         }
-        elseif ($start) {
+
+        [$start, $end] = $this->rangeBounds($value);
+
+        if ($start !== null) {
             $query->where($this->field, '>=', $start);
         }
-        elseif ($end) {
+
+        if ($end !== null) {
             $query->where($this->field, '<=', $end);
         }
 
@@ -31,9 +32,6 @@ class RangeFilter extends Filter
 
     public function getFilterKeys(): array
     {
-        return [
-            'from' => "{$this->field}_from",
-            'to' => "{$this->field}_to",
-        ];
+        return $this->rangeFilterKeys();
     }
 }

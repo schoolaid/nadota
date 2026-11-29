@@ -145,17 +145,18 @@ describe('index search', function () {
     });
 
     it('ignores fields marked ->searchable() when the resource declares nothing', function () use ($search) {
-        // Current behaviour (TRT-012): the search term is dropped and every row comes back.
+        // Decision (TRT-012): ->searchable() is a frontend hint; the index search reads $searchableAttributes only.
         $resource = AdHocResource::withFields([Input::make('Name', 'name')->sortable()->searchable()]);
 
         expect($search($resource, ['globalSearch' => 'Carla']))->toBe(['Ana', 'Beto', 'Carla']);
     });
 
-    it('falls back to the common display attributes when nothing is configured, as documented', function () use ($search) {
-        // ResourceSearchable's docblock: "If no searchable attributes are configured,
-        // the system falls back to: ['name', 'title', 'label', ...]".
+    it('disables the index search when nothing is configured, as documented (TRT-013)', function () use ($search) {
+        // ResourceSearchable's docblock: the index search is disabled (search.enabled = false);
+        // only the options endpoints fall back to the common display columns.
         $resource = AdHocResource::withFields([Input::make('Name', 'name')->sortable()]);
 
-        expect($search($resource, ['globalSearch' => 'Carla']))->toBe(['Carla']);
-    })->skip('ISSUE TRT-013: the documented fallback does not exist for the index; the term is ignored');
+        expect($resource->isSearchable())->toBeFalse()
+            ->and($search($resource, ['globalSearch' => 'Carla']))->toBe(['Ana', 'Beto', 'Carla']);
+    });
 });

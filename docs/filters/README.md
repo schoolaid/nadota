@@ -11,16 +11,16 @@ There are two ways to add filters to a Resource.
 The simplest approach. Call `filterable()` (or `filterableRange()`) on a field. Nadota picks an appropriate built-in filter based on the field type.
 
 ```php
-use SchoolAid\Nadota\Http\Fields\Text;
-use SchoolAid\Nadota\Http\Fields\Boolean;
+use SchoolAid\Nadota\Http\Fields\Input;
+use SchoolAid\Nadota\Http\Fields\Toggle;
 use SchoolAid\Nadota\Http\Fields\Date;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 public function fields(NadotaRequest $request): array
 {
     return [
-        Text::make('Title', 'title')->filterable(),
-        Boolean::make('Published', 'is_published')->filterable(),
+        Input::make('Title', 'title')->filterable(),
+        Toggle::make('Published', 'is_published')->filterable(),
         Date::make('Created At', 'created_at')->filterableRange(),
     ];
 }
@@ -38,6 +38,8 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 public function filters(NadotaRequest $request): array
 {
     return [
+        // SelectFilter::options() takes [label => value] (or a list of ['value' => …, 'label' => …]).
+        // Select::options() takes [value => label]: flip a map shared with a Select field.
         SelectFilter::make('Status', 'status')->options([
             'Active'   => 'active',
             'Inactive' => 'inactive',
@@ -47,7 +49,9 @@ public function filters(NadotaRequest $request): array
 }
 ```
 
-Both approaches can be combined on the same Resource. At index time Nadota merges the field-derived filters with the ones returned by `filters()`.
+Both approaches can be combined on the same Resource. Nadota lists and applies one set: the filters of every filterable field (shown on the index or not, so to-many relation fields work too), then the ones returned by `filters()`.
+
+Each filter key is unique within the resource. When a `filters()` filter would share the key of an earlier filter (`NumberFilter::make('Age Range', 'age')` next to `Number::make('Age', 'age')->filterable()`), it is renamed `age_2`; a range filter keeps its free `age_from`/`age_to` request keys. Pick the key yourself with `->withKey('age_range')`.
 
 ## How field `filterable()` relates to Filter classes
 
@@ -56,21 +60,26 @@ Both approaches can be combined on the same Resource. At index time Nadota merge
 | Field type                                   | Filter produced                          |
 | -------------------------------------------- | ---------------------------------------- |
 | `text`, `textarea`, `email`, `url`, `password` | `DefaultFilter` (LIKE match)             |
-| `number`                                     | `NumberFilter`                           |
-| `date`, `datetime`, `time`                   | `DateFilter`                             |
+| `number`, `currency`                         | `NumberFilter`                           |
+| `date`, `datetime`                           | `DateFilter`                             |
+| `time`                                       | `DateFilter` comparing times (`whereTime`) |
 | `boolean`, `checkbox`                        | `BooleanFilter`                          |
-| `select`, `radio`, `checkboxList`            | `SelectFilter` (options copied from field) |
+| `select`, `radio`, `status`                  | `SelectFilter` (options copied from field) |
+| `checkboxList`                               | `SelectFilter` matching inside the JSON array (`whereJsonContains`) |
+| `Count` field                                | `CountFilter` (`has($relation, '=', n)`) |
+| `Exists` field                               | `ExistsFilter` (`whereHas` / `whereDoesntHave`) |
 | `belongsTo`                                  | `DynamicSelectFilter`                    |
 | `hasMany`, `hasOne`, `belongsToMany`, `morphMany`, `morphOne` | `RelationFilter` (`whereHas`) |
 | `morphTo`                                    | A `MorphTypeFilter` + a `DynamicSelectFilter` (two filters) |
 | `hidden`, `file`, `image`, `json`, `code`, `customComponent`, `keyValue`, `array`, `html` | none |
-| anything else                                | `DefaultFilter`                          |
+| anything else (`color`, …)                   | `DefaultFilter`                          |
 
 Notes:
 
 - `filterableRange()` forces a range variant: `NumberFilter`/`DateFilter` in range mode, otherwise a generic `RangeFilter`.
 - For `boolean`/`checkbox` and `select`-style fields, `filterable()` copies the field's `trueValue`/`falseValue` and `options` into the generated filter via reflection, so no extra config is needed.
-- `belongsTo` filters resolve the real foreign key from the Eloquent relationship and build the options endpoint from the current resource.
+- `belongsTo` filters are keyed by the field key and filter through the relation (`whereHas`); the options endpoint is the field's own on the current resource.
+- A field's `filterKeys` (in the field payload) are the request keys of the filter it generates.
 
 When you need to override any of this — custom options, custom query logic, a specific component — declare the Filter class explicitly in `filters()` instead of (or in addition to) calling `filterable()`.
 
@@ -82,7 +91,7 @@ The backend exposes the available filters as serialized JSON. Each filter's `toA
 GET /nadota-api/{resource}/resource?filters[title]=Laravel&filters[is_published]=true
 ```
 
-The index pipeline (`ApplyFiltersPipe`) matches each incoming value to a filter by its `key()`, normalizes range keys, and calls the filter's `apply()` method to mutate the query. See [Filtering (API)](../api/filtering.md) for the exact wire format and [Filters internals](../internals/filters.md) for the matching and normalization mechanics.
+The index pipeline (`ApplyFiltersPipe`) and the relation listings match each incoming value to a filter by its `key()` (or its `_from`/`_to` request keys), normalize ranges, and call the filter's `apply()` method to mutate the query. A `filters` parameter that is not an array answers 422. See [Filtering (API)](../api/filtering.md) for the exact wire format and [Filters internals](../internals/filters.md) for the matching and normalization mechanics.
 
 ## Reference
 

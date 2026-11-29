@@ -89,7 +89,7 @@ it('returns nothing for a non-numeric value instead of failing', function () {
 it('does not silently reduce an array to its first element in exact mode', function () {
     // [10, 12] is either "any of" (whereIn) or invalid; it must not become "age = 10".
     expect(numberFilterNames(new NumberFilter('Age', 'age'), [10, 12]))->not->toBe(['Bob']);
-})->skip('ISSUE FLT-020: exact mode passes the array to where(), and the query builder keeps only its first element');
+});
 
 // --- range --------------------------------------------------------------------------------
 
@@ -132,7 +132,7 @@ it('treats empty-string bounds as missing, like null', function () {
     // Over HTTP '' already arrives as null; a direct caller sending '' must not get
     // "age >= ''" (which matches nothing on SQLite).
     expect(numberFilterNames(NumberFilter::make('Age', 'age')->range(), ['start' => '', 'end' => '10']))->toBe(['Ana', 'Bob']);
-})->skip('ISSUE FLT-006: range bounds are tested with !== null, so "" is used as a bound');
+});
 
 it('treats a scalar sent to a range filter as an exact match', function () {
     expect(numberFilterNames(NumberFilter::make('Age', 'age')->range(), '15'))->toBe(['Dee']);

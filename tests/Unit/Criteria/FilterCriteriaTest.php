@@ -121,3 +121,69 @@ it('returns the builder each filter hands back', function () {
 
     expect($result)->toBe($replacement);
 });
+
+// --- unique keys (FLT-001) -----------------------------------------------------------------
+
+it('renames a later filter whose key is taken and keeps the first one as it is', function () {
+    [$field, $resource] = FilterCriteria::uniqueKeys([new SelectFilter('Status', 'status'), new SelectFilter('Status Filter', 'status')]);
+
+    expect($field->key())->toBe('status')
+        ->and($field->getFilterKeys())->toBe(['value' => 'status'])
+        ->and($resource->key())->toBe('status_2')
+        ->and($resource->getFilterKeys())->toBe(['value' => 'status_2']);
+});
+
+it('keeps the free _from/_to request keys of a range filter renamed for its key', function () {
+    [, $range] = FilterCriteria::uniqueKeys([new NumberFilter('Age', 'age'), NumberFilter::make('Age Range', 'age')->range()]);
+
+    expect($range->key())->toBe('age_2')
+        ->and($range->getFilterKeys())->toBe(['from' => 'age_from', 'to' => 'age_to']);
+});
+
+it('moves the request keys of a range filter when another range filter already listens on them', function () {
+    [$first, $second] = FilterCriteria::uniqueKeys([
+        NumberFilter::make('Age', 'age')->range(),
+        NumberFilter::make('Age Range', 'age')->range(),
+    ]);
+
+    expect($first->getFilterKeys())->toBe(['from' => 'age_from', 'to' => 'age_to'])
+        ->and($second->key())->toBe('age_2')
+        ->and($second->getFilterKeys())->toBe(['from' => 'age_2_from', 'to' => 'age_2_to']);
+});
+
+it('renames a filter whose key is a request key of an earlier range filter', function () {
+    [, $exact] = FilterCriteria::uniqueKeys([NumberFilter::make('Age', 'age')->range(), new NumberFilter('Age From', 'age_from')]);
+
+    expect($exact->key())->toBe('age_from_2');
+});
+
+it('lets withKey() choose the key and the request keys of a filter', function () {
+    expect((new SelectFilter('Status', 'status'))->withKey('state')->toArray(createNadotaRequest()))
+        ->toMatchArray(['key' => 'state', 'filterKeys' => ['value' => 'state']])
+        ->and(NumberFilter::make('Age', 'age')->range()->withKey('years')->getFilterKeys())
+        ->toBe(['from' => 'years_from', 'to' => 'years_to']);
+});
+
+// --- request values ------------------------------------------------------------------------
+
+it('treats a missing or empty filters parameter as no filters', function () {
+    expect(FilterCriteria::requestValues(createNadotaRequest()))->toBe([])
+        ->and(FilterCriteria::requestValues(createNadotaRequest(['filters' => null])))->toBe([])
+        ->and(FilterCriteria::requestValues(createNadotaRequest(['filters' => ''])))->toBe([]);
+});
+
+it('rejects a filters parameter that is not an array with a validation error (FLT-008)', function () {
+    expect(fn () => FilterCriteria::requestValues(createNadotaRequest(['filters' => 'abc'])))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+it('normalises flat and nested range keys and passes single values through (FLT-002)', function () {
+    $filters = [new SelectFilter('Status', 'status'), NumberFilter::make('Age', 'age')->range()];
+
+    expect(FilterCriteria::normalize(['status' => 'draft', 'age_from' => '9'], $filters))
+        ->toBe(['status' => 'draft', 'age' => ['start' => '9', 'end' => null]])
+        ->and(FilterCriteria::normalize(['age' => ['from' => '9', 'to' => '12']], $filters))
+        ->toBe(['age' => ['start' => '9', 'end' => '12']])
+        ->and(FilterCriteria::normalize(['age_to' => '12', 'age' => ['from' => '9']], $filters))
+        ->toBe(['age' => ['start' => '9', 'end' => '12']]);
+});

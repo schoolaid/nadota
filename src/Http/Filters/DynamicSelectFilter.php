@@ -173,61 +173,28 @@ class DynamicSelectFilter extends Filter
             return $query;
         }
 
-        // If no value is provided, return the query unchanged
-        if (empty($value)) {
+        // Several values match any of them; 0 and "0" are values, null / "" / [] are not.
+        $values = is_array($value) ? $this->listValues($value) : null;
+
+        if ($values === [] || (!is_array($value) && (!is_scalar($value) || $this->isBlank($value)))) {
             return $query;
         }
 
         // If a relation is specified, use whereHas with the related model's primary key
         if ($this->relation) {
-            return $query->whereHas($this->relation, function ($q) use ($value) {
-                // Get the related model's primary key (usually 'id')
-                $relatedKeyName = $q->getModel()->getKeyName();
+            return $query->whereHas($this->relation, function ($q) use ($value, $values) {
+                // Qualified: a pivot table with its own id would make a bare "id" ambiguous
+                $relatedKeyName = $q->getModel()->getQualifiedKeyName();
 
-                if ($this->multiple && is_array($value)) {
-                    return $q->whereIn($relatedKeyName, $value);
-                }
-                return $q->where($relatedKeyName, $value);
+                return $values !== null
+                    ? $q->whereIn($relatedKeyName, $values)
+                    : $q->where($relatedKeyName, $value);
             });
         }
 
-        // Direct query on the main table - resolve the actual FK from the relation
-        $filterColumn = $this->resolveFilterColumn($query);
-
-        if ($this->multiple && is_array($value)) {
-            return $query->whereIn($filterColumn, $value);
-        }
-
-        return $query->when($value, function ($query, $value) use ($filterColumn) {
-            return $query->where($filterColumn, $value);
-        });
-    }
-
-    /**
-     * Resolve the actual column to filter on.
-     * For BelongsTo relations, this resolves the actual FK from the Eloquent relationship.
-     */
-    protected function resolveFilterColumn($query): string
-    {
-        // If we have a relation name, try to resolve the FK from Eloquent
-        if ($this->relation) {
-            try {
-                $model = $query->getModel();
-                $relationName = $this->relation;
-
-                if (method_exists($model, $relationName)) {
-                    $relation = $model->{$relationName}();
-
-                    if ($relation instanceof \Illuminate\Database\Eloquent\Relations\BelongsTo) {
-                        return $relation->getForeignKeyName();
-                    }
-                }
-            } catch (\Throwable $e) {
-                // Fall back to the field attribute
-            }
-        }
-
-        return $this->field;
+        return $values !== null
+            ? $query->whereIn($this->field, $values)
+            : $query->where($this->field, $value);
     }
 
     /**
@@ -274,22 +241,74 @@ class DynamicSelectFilter extends Filter
             }
         }
 
-        // Build endpoint from a resource key and field name
-        if ($this->resourceKey && $this->field) {
-            $apiPrefix = config('nadota.api.prefix', 'nadota-api');
-            return "/{$apiPrefix}/{$this->resourceKey}/resource/field/{$this->field}/options";
+        $apiPrefix = config('nadota.api.prefix', 'nadota-api');
+
+        // The records of another resource: its /options endpoint
+        if ($this->resourceKey) {
+            return "/{$apiPrefix}/{$this->resourceKey}/resource/options";
         }
 
-        // Try to get from the request resource
         try {
             $resource = $request->getResource();
-            if ($resource) {
-                $resourceKey = $resource::getKey();
-                $apiPrefix = config('nadota.api.prefix', 'nadota-api');
-                return "/{$apiPrefix}/{$resourceKey}/resource/field/{$this->field}/options";
-            }
         } catch (\Exception $e) {
-            // Resource not available
+            $resource = null;
+        }
+
+        if (!$resource) {
+            return null;
+        }
+
+        // A field of the current resource with this key (a BelongsTo filter): its options
+        if ($this->resourceHasField($resource, $request)) {
+            return "/{$apiPrefix}/{$resource::getKey()}/resource/field/{$this->field}/options";
+        }
+
+        // A resource-level filter through a relation: the /options of the related model's resource
+        if ($this->relation && ($relatedKey = $this->relatedResourceKey($resource))) {
+            return "/{$apiPrefix}/{$relatedKey}/resource/options";
+        }
+
+        // No endpoint would answer: the filter needs options() or endpoint()
+        return null;
+    }
+
+    protected function resourceHasField($resource, NadotaRequest $request): bool
+    {
+        try {
+            return $resource->flattenFields($request)->contains(fn ($field) => $field->key() === $this->field);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * The key of the registered resource whose model is at the end of the relation path.
+     */
+    protected function relatedResourceKey($resource): ?string
+    {
+        try {
+            $model = new ($resource->model);
+
+            foreach (explode('.', $this->relation) as $relationName) {
+                if (!method_exists($model, $relationName)) {
+                    return null;
+                }
+
+                $relation = $model->{$relationName}();
+                if (!$relation instanceof \Illuminate\Database\Eloquent\Relations\Relation) {
+                    return null;
+                }
+
+                $model = $relation->getRelated();
+            }
+
+            foreach (\SchoolAid\Nadota\ResourceManager::getResources() as $key => $entry) {
+                if (($entry['model'] ?? null) === get_class($model)) {
+                    return (string) $key;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Unknown relation or no resource registered for the model
         }
 
         return null;
@@ -319,7 +338,7 @@ class DynamicSelectFilter extends Filter
             'labelField' => $this->labelField,
             'multiple' => $this->multiple,
             'searchable' => $this->searchable,
-            'applyToQuery' => $this->applyToQuery || $this->relation !== null,
+            'applyToQuery' => $this->applyToQuery,
         ];
 
         // Add endpoint if available (will be set in toArray with request)
@@ -376,15 +395,6 @@ class DynamicSelectFilter extends Filter
                 $data['props']['isMorphEndpoint'] = true;
                 $data['props']['endpointTemplate'] = $endpoint;
             }
-        }
-
-        // Add static options if provided (not a closure)
-        if (is_array($this->options)) {
-            $data['options'] = collect($this->options)->map(function ($value, $label) {
-                return is_array($value)
-                    ? collect($value)->put('label', $label)->all()
-                    : ['label' => $label ?? $value, 'value' => $value];
-            })->values()->all();
         }
 
         return $data;

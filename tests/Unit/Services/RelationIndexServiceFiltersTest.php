@@ -226,12 +226,11 @@ it('normalises {key}_from / {key}_to ranges like the main index does', function 
     $names = relationIndexFilteredNames($this, ['age_from' => '9', 'age_to' => '12'], [Number::make('Age', 'age')->filterableRange()]);
 
     expect($names)->toBe(['Bob', 'Cid']);
-})->skip('ISSUE FLT-010: RelationIndexService::applyFilters() passes filters[] straight to FilterCriteria, skipping ApplyFiltersPipe::normalizeRangeFilters()');
+});
 
-it('ignores filters of related fields hidden from the index, which it does not advertise either', function () {
-    // Listing (getAvailableFilters) and applying both use fieldsForIndex() here, so they agree —
-    // unlike the main index, whose /filters endpoint uses flattenFields() (FLT-004).
+it('applies the filters of related fields hidden from the index, like the main index (FLT-004)', function () {
+    // Listing (getAvailableFilters) and applying both use FilterCriteria::filtersFor(), i.e. every filterable field.
     $names = relationIndexFilteredNames($this, ['age' => '10'], [Number::make('Age', 'age')->filterable()->hideFromIndex()]);
 
-    expect($names)->toBe(['Ana', 'Bob', 'Cid']);
+    expect($names)->toBe(['Bob']);
 });

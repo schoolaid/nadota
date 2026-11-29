@@ -2,7 +2,6 @@
 
 namespace SchoolAid\Nadota\Http\Fields;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -168,35 +167,5 @@ class Exists extends Field
                 $this->existsConstraint
             )
         ];
-    }
-
-    /**
-     * Apply filter to query.
-     * Filters by existence (true) or non-existence (false) of the relation.
-     *
-     * NOTE: This method is kept for backward compatibility but is NOT used
-     * by the filter system. Use filters() instead which returns an ExistsFilter.
-     *
-     * @param Builder $query
-     * @param mixed $value The filter value (true/false, 1/0, "true"/"false")
-     * @param Model $modelInstance
-     * @return Builder
-     * @deprecated Not used by the filter system - kept for backward compatibility
-     */
-    public function applyFilter(Builder $query, $value, $modelInstance): Builder
-    {
-        // Normalize value to boolean
-        $exists = filter_var($value, FILTER_VALIDATE_BOOLEAN);
-
-        $relation = $this->existsRelation;
-        $constraint = $this->existsConstraint;
-
-        if ($exists) {
-            // Filter where relation exists
-            return $query->whereHas($relation, $constraint);
-        } else {
-            // Filter where relation does not exist
-            return $query->whereDoesntHave($relation, $constraint);
-        }
     }
 }

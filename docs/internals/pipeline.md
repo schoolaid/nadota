@@ -62,12 +62,11 @@ class IndexRequestDTO
     }
 
     public function getFields(): Collection { return $this->resource->fieldsForIndex($this->request); }
-    public function getFilters(): array     { return $this->resource->filters($this->request); }
 }
 ```
 
 - `query` and `modelInstance` are set by `prepareQuery()` (called inside `BuildQueryPipe`).
-- `getFields()` returns the resource's index fields; `getFilters()` returns resource-level filters.
+- `getFields()` returns the resource's index fields. Filters are collected by `FilterCriteria::filtersFor()` (every filterable field, not only the index ones, plus `Resource::filters()`).
 - `prepareQuery()` runs the resource's base `getQuery()` then the index-specific `queryIndex()` hook so a resource can scope its index listing.
 
 ## The pipes
@@ -97,11 +96,11 @@ Steps:
 
 Input/Output: DTO query, possibly wrapped with an additional `where(...)` group.
 
-- Reads the search term from `request->get($resource->getSearchKey())`. Returns early if empty.
+- Reads the search term from `request->get($resource->getSearchKey())`. An array answers 422; a missing or blank term returns early (`"0"` is searched).
 - Collects `getSearchableAttributes()`, `getSearchableRelations()`, and whether the resource defines `applySearch()`. Returns early if all three are empty/absent.
 - Wraps everything in a single `where(function ($query) { ... })` so OR conditions don't leak past the search group:
-  - direct attributes → `orWhere($attr, 'LIKE', "%term%")`
-  - relations → `applyRelationSearch()`, which splits a dotted path (`user.name`, `category.parent.title`) into the relation and trailing attribute and runs `orWhereHas($relation, fn ($q) => $q->where($attr, 'LIKE', "%term%"))`
+  - direct attributes → `Like::orWhere($query, $attr, $term)`: `attr like %term% escape '!'`, with `%` and `_` in the term escaped
+  - relations → `applyRelationSearch()`, which splits a dotted path (`user.name`, `category.parent.title`) into the relation and trailing attribute and runs `orWhereHas($relation, fn ($q) => Like::where($q, $attr, $term))`
   - custom `applySearch($query, $search)` if the resource defines it.
 
 ### 3. ApplyFiltersPipe
@@ -109,22 +108,15 @@ Input/Output: DTO query, possibly wrapped with an additional `where(...)` group.
 `src/Http/Services/Pipes/ApplyFiltersPipe.php` — applies field- and resource-level filters.
 
 ```php
-$filters = array_merge(
-    $data->getFields()
-        ->filter(fn ($field) => $field->isFilterable())
-        ->flatMap(fn ($field) => $field->filters())
-        ->all(),
-    $data->getFilters()
-);
+$filters = FilterCriteria::filtersFor($data->resource, $data->request);
 
-$requestFilters = $data->request->get('filters', []);
-$normalizedFilters = $this->normalizeRangeFilters($requestFilters, $filters);
+$values = FilterCriteria::normalize(FilterCriteria::requestValues($data->request), $filters);
 
-(new FilterCriteria($normalizedFilters))->apply($data->request, $data->query, $filters);
+(new FilterCriteria($values))->apply($data->request, $data->query, $filters);
 ```
 
-- Auto-generated field filters (from `->filterable()`) are merged with explicit resource filters.
-- `normalizeRangeFilters()` converts split range keys (`{attr}_from` / `{attr}_to`) from the request into the `['start' => ..., 'end' => ...]` shape range filters expect, keyed by the filter `key()`. Non-range filters pass through using their own key.
+- The filters of every filterable field (shown on the index or not) are merged with explicit resource filters and given unique keys — the same set `/filters` lists.
+- `requestValues()` rejects a `filters` parameter that is not an array with a 422; `normalize()` converts split range keys (`{attr}_from` / `{attr}_to`, or nested `filters[key][from|to]`) into the `['start' => ..., 'end' => ...]` shape range filters expect, keyed by the filter `key()`. Non-range filters pass through using their own key.
 - `FilterCriteria` matches each request value to a filter by `key()` and calls `apply()`. See [filter internals](./filters.md).
 
 ### 4. ApplySortingPipe

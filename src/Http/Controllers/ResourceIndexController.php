@@ -4,6 +4,7 @@ namespace SchoolAid\Nadota\Http\Controllers;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\App;
+use SchoolAid\Nadota\Http\Criteria\FilterCriteria;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Resources\Filters\FilterResource;
 use SchoolAid\Nadota\Http\Resources\Index\FieldResource;
@@ -58,36 +59,16 @@ class ResourceIndexController extends Controller
         $request->authorized('viewAny');
         $resource = $request->getResource();
 
-        $filters = array_merge(
-            $this->getFieldFilters($resource->flattenFields($request), $request),
-            $this->getResourceFilters($resource, $request)
-        );
-
-        return FilterResource::collection($filters);
+        return FilterResource::collection($this->serializeFilters($resource, $request));
     }
 
     /**
-     * @param \Illuminate\Support\Collection $fields
-     * @param NadotaRequest $request
-     * @return array
+     * The filters of the resource's filterable fields, then its own filters, as the index
+     * applies them (FilterCriteria::filtersFor()).
      */
-    private function getFieldFilters($fields, NadotaRequest $request): array
+    private function serializeFilters(mixed $resource, NadotaRequest $request): array
     {
-        return $fields
-            ->filter(fn($field) => $field->isFilterable())
-            ->flatMap(fn($field) => $field->filters())
-            ->map(fn($filter) => $filter->toArray($request))
-            ->toArray();
-    }
-
-    /**
-     * @param mixed $resource
-     * @param NadotaRequest $request
-     * @return array
-     */
-    private function getResourceFilters(mixed $resource, NadotaRequest $request): array
-    {
-        return collect($resource->filters($request))
+        return collect(FilterCriteria::filtersFor($resource, $request))
             ->map(fn($filter) => $filter->toArray($request))
             ->toArray();
     }
@@ -113,10 +94,7 @@ class ResourceIndexController extends Controller
             ->toArray();
 
         // Get filters
-        $filters = array_merge(
-            $this->getFieldFilters($flatFields, $request),
-            $this->getResourceFilters($resource, $request)
-        );
+        $filters = $this->serializeFilters($resource, $request);
 
         // Get actions (only those visible on index)
         $actions = collect($resource->actions($request))

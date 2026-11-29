@@ -215,28 +215,16 @@ class RelationIndexService
             return $query;
         }
 
-        // Get filterable fields from the related resource
-        $filterableFields = collect($resource->fieldsForIndex($request))
-            ->filter(fn($field) => $field->isFilterable());
-
-        // Collect all Filter objects from filterable fields
-        $filters = $filterableFields->flatMap(fn($field) => $field->filters())->all();
-
-        // Also include filters defined directly on the resource
-        $resourceFilters = $resource->filters($request);
-        if (!empty($resourceFilters)) {
-            $filters = array_merge($filters, $resourceFilters);
-        }
-
-        // Get filter values from request
-        $requestFilters = $request->get('filters', []);
+        // The same filters getAvailableFilters() lists, normalised like the main index
+        $filters = FilterCriteria::filtersFor($resource, $request);
+        $requestFilters = FilterCriteria::requestValues($request);
 
         if (empty($requestFilters) || empty($filters)) {
             return $query;
         }
 
-        // Apply filters using FilterCriteria
-        (new FilterCriteria($requestFilters))->apply($request, $query, $filters);
+        $values = FilterCriteria::normalize($requestFilters, $filters);
+        (new FilterCriteria($values))->apply($request, $query, $filters);
 
         return $query;
     }
@@ -354,27 +342,9 @@ class RelationIndexService
         // This ensures that filter endpoints are built using the correct resource key
         $relatedRequest = $this->createRelatedResourceRequest($request, $resource);
 
-        $filters = [];
-
-        // Get filterable fields from the related resource
-        $filterableFields = collect($resource->fieldsForIndex($relatedRequest))
-            ->filter(fn($field) => $field->isFilterable());
-
-        // Collect Filter objects from filterable fields and format them
-        $fieldFilters = $filterableFields
-            ->flatMap(fn($field) => $field->filters())
+        return collect(FilterCriteria::filtersFor($resource, $relatedRequest))
             ->map(fn($filter) => $filter->toArray($relatedRequest))
             ->toArray();
-
-        // Get filters defined directly on the resource
-        $resourceFilters = collect($resource->filters($relatedRequest))
-            ->map(fn($filter) => $filter->toArray($relatedRequest))
-            ->toArray();
-
-        // Merge both sources
-        $filters = array_merge($fieldFilters, $resourceFilters);
-
-        return $filters;
     }
 
     /**

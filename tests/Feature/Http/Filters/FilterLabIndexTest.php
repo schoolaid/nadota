@@ -74,9 +74,9 @@ describe('text filters', function () {
         expect(filterLabNames(($this->students)(['filters' => ['favorite_color' => 'red']])))->toBe(['Ana', 'Cid']);
     });
 
-    it('answers 200 for an array sent to a text filter', function () {
-        ($this->students)('filters[email][]=school')->assertOk();
-    })->skip('ISSUE FLT-009: DefaultFilter concatenates the array into the LIKE pattern ("Array to string conversion") and answers 500');
+    it('answers 422, not 500, for an array sent to a text filter', function () {
+        ($this->students)('filters[email][]=school')->assertStatus(422)->assertJsonValidationErrors('filters.email');
+    });
 });
 
 describe('range filters', function () {
@@ -98,7 +98,7 @@ describe('range filters', function () {
 
     it('treats 0 as a real RangeFilter bound', function () {
         expect(filterLabNames(($this->students)(['filters' => ['balance_from' => 0, 'balance_to' => 0]])))->toBe(['Ana']);
-    })->skip('ISSUE FLT-006: RangeFilter tests bounds for truthiness, so "0" is dropped and every row comes back');
+    });
 });
 
 describe('boolean and existence filters', function () {
@@ -123,7 +123,7 @@ describe('boolean and existence filters', function () {
 
     it('ignores an Exists value that is neither true nor false', function () {
         expect(filterLabNames(($this->students)(['filters' => ['notes_exists' => 'banana']])))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
-    })->skip('ISSUE FLT-007: unknown values are coerced to false, so "banana" means "has no notes"');
+    });
 });
 
 describe('select filters', function () {
@@ -142,11 +142,11 @@ describe('select filters', function () {
 
         expect($male)->not->toBeNull()
             ->and(filterLabNames(($this->students)(['filters' => ['gender' => $male['value']]])))->toBe(['Bob', 'Cid']);
-    })->skip('ISSUE FLT-027: the advertised options are swapped ({label: "m", value: "Male"}), so no option carries the stored value');
+    });
 
     it('filters a CheckboxList field by one of its stored values', function () {
         expect(filterLabNames(($this->students)(['filters' => ['interests' => 'art']])))->toBe(['Ana', 'Cid']);
-    })->skip('ISSUE FLT-013: SelectFilter compares the JSON column with "=", so ["art"] never equals "art"');
+    });
 });
 
 describe('relation filters', function () {
@@ -165,26 +165,26 @@ describe('relation filters', function () {
 
     it('filters a BelongsToMany field (hidden from the index by default)', function () {
         expect(filterLabNames(($this->students)(['filters' => ['courses' => [$this->art->id]]])))->toBe(['Ana', 'Bob']);
-    })->skip('ISSUE FLT-004: the filter is listed by /filters but BelongsToMany is hidden from the index, so the pipe never sees it (and FLT-025 waits behind it)');
+    });
 
     it('filters a MorphMany field (hidden from the index by default)', function () {
         expect(filterLabNames(($this->students)(['filters' => ['notes' => [$this->bobNote->id]]])))->toBe(['Bob']);
-    })->skip('ISSUE FLT-004: the filter is listed by /filters but MorphMany is hidden from the index, so the pipe never sees it');
+    });
 });
 
 describe('fields whose filter is listed but does not work', function () {
     it('applies the filter of a field hidden from the index', function () {
         expect(filterLabNames(($this->students)(['filters' => ['website' => 'ana']])))->toBe(['Ana']);
-    })->skip('ISSUE FLT-004: /filters uses flattenFields(), ApplyFiltersPipe uses fieldsForIndex(), so hideFromIndex() fields are listed but ignored');
+    });
 
     it('filters a Time field by its time', function () {
         expect(filterLabNames(($this->students)(['filters' => ['class_time' => '10:00']])))->toBe(['Bob']);
-    })->skip('ISSUE FLT-012: Time maps to DateFilter, which runs whereDate() on a time value and never matches');
+    });
 
     it('filters a Count field by the number of related rows', function () {
         expect(filterLabNames(($this->students)(['filters' => ['courses_count' => 0]])))->toBe(['Cid', 'Dee'])
             ->and(filterLabNames(($this->students)(['filters' => ['courses_count' => 2]])))->toBe(['Ana']);
-    })->skip('ISSUE FLT-011: NumberFilter puts the withCount alias in WHERE; SQLite reads "courses_count" as a string literal (no rows), MySQL/PostgreSQL fail');
+    });
 });
 
 describe('FilterLabNoteResource', function () {

@@ -96,7 +96,7 @@ describe('field filters', function () {
 
     it('matches any of several exact numbers, or none, but not just the first', function () {
         expect(indexFiltersNames(($this->index)(['filters' => ['age' => [8, 12]]])))->not->toBe(['Ana']);
-    })->skip('ISSUE FLT-020: the array reaches where("age", [...]) and only its first element is bound');
+    });
 });
 
 describe('resource filters', function () {
@@ -108,16 +108,16 @@ describe('resource filters', function () {
 
     it('includes the whole "to" day of the datetime range', function () {
         expect(indexFiltersNames(($this->index)(['filters' => ['enrolled_at_from' => '2024-01-01', 'enrolled_at_to' => '2024-01-31']])))->toBe(['Ana', 'Bob']);
-    })->skip('ISSUE FLT-003: "2024-01-31 10:00:00" is compared with "2024-01-31", so Bob (enrolled that day) is left out');
+    });
 
     it('applies the Age Range resource filter', function () {
         expect(indexFiltersNames(($this->index)(['filters' => ['age_from' => 10, 'age_to' => 12]])))->toBe(['Bob', 'Cid'])
             ->and(indexFiltersNames(($this->index)(['filters' => ['age_from' => 12]])))->toBe(['Cid', 'Dee']);
-    })->skip('ISSUE FLT-001: the Age field filter shares the "age" key and receives the {start,end} array as an exact value (age = 10)');
+    });
 
     it('accepts the nested filters[enrolled_at][from|to] format the API docs show', function () {
         expect(indexFiltersNames(($this->index)(['filters' => ['enrolled_at' => ['from' => '2024-01-15', 'to' => '2024-02-02']]])))->toBe(['Bob', 'Cid']);
-    })->skip('ISSUE FLT-002: only filters[enrolled_at_from|_to] are read; the documented nested form is silently ignored');
+    });
 });
 
 describe('combinations', function () {
@@ -186,10 +186,12 @@ describe('ignored input', function () {
         expect(indexFiltersNames(($this->index)(['filters' => ['enrolled_at' => '2024-01-31']])))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
     });
 
-    it('answers 200 and ignores a malformed filters parameter', function (string $query) {
-        expect(indexFiltersNames(($this->index)($query)))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
-    })->with([
-        'string' => 'filters=abc',
-        'empty' => 'filters=',
-    ])->skip('ISSUE FLT-008: a non-array "filters" (string, or null once ConvertEmptyStringsToNull ran) hits normalizeRangeFilters(array) and answers 500');
+    it('answers 200 and ignores an empty filters parameter', function () {
+        // "?filters=" reaches the pipe as null once ConvertEmptyStringsToNull ran.
+        expect(indexFiltersNames(($this->index)('filters=')))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
+    });
+
+    it('answers 422 for a filters parameter that is not an array', function () {
+        ($this->index)('filters=abc')->assertStatus(422)->assertJsonValidationErrors('filters');
+    });
 });

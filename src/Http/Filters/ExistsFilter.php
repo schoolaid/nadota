@@ -51,13 +51,19 @@ class ExistsFilter extends Filter
      *
      * @param NadotaRequest $request
      * @param Builder $query
-     * @param mixed $value Filter value (true/false, 1/0, "true"/"false")
+     * @param mixed $value Filter value (true/false, 1/0, "true"/"false"); other values are ignored
      * @return Builder
      */
     public function apply(NadotaRequest $request, $query, $value)
     {
-        // Normalize value to boolean
-        $exists = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        // Normalize value to boolean; anything that is not a boolean spelling is ignored.
+        $exists = is_scalar($value) && !$this->isBlank($value)
+            ? filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE)
+            : null;
+
+        if ($exists === null) {
+            return $query;
+        }
 
         if ($exists) {
             // Filter where relation exists
@@ -69,6 +75,27 @@ class ExistsFilter extends Filter
             return $this->constraint
                 ? $query->whereDoesntHave($this->relation, $this->constraint)
                 : $query->whereDoesntHave($this->relation);
+        }
+    }
+
+    /**
+     * The Sí/No options of FilterBoolean, the component this filter renders with, labelled
+     * like BooleanFilter's (`nadota.filters.boolean.*`).
+     */
+    public function resources(NadotaRequest $request): array
+    {
+        return [
+            $this->optionLabel('true_label', 'Sí') => true,
+            $this->optionLabel('false_label', 'No') => false,
+        ];
+    }
+
+    protected function optionLabel(string $key, string $default): string
+    {
+        try {
+            return (string) config("nadota.filters.boolean.{$key}", $default);
+        } catch (\Throwable $e) {
+            return $default;
         }
     }
 

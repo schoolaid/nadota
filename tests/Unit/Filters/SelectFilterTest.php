@@ -91,10 +91,10 @@ it('is case sensitive and does not partially match', function () {
         ->and(selectFilterNames($filter, 'dra'))->toBe([]);
 });
 
-it('matches the empty string literally (only null is skipped upstream)', function () {
-    expect(selectFilterNames(new SelectFilter('Status', 'status'), ''))->toBe([]);
+it('ignores the empty string, like null (FLT-006)', function () {
+    expect(selectFilterNames(new SelectFilter('Status', 'status'), ''))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
 });
 
 it('ignores an empty array instead of matching nothing', function () {
     expect(selectFilterNames(new SelectFilter('Status', 'status'), []))->toBe(['Ana', 'Bob', 'Cid', 'Dee']);
-})->skip('ISSUE FLT-016: whereIn(field, []) compiles to "0 = 1", so an empty multi-select hides every row');
+});

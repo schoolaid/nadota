@@ -16,7 +16,7 @@ uses(InteractsWithNadotaApi::class);
 beforeEach(function () {
     $this->bootNadotaApi([...$this->fixtureResources, FilterLabStudentResource::class, FilterLabNoteResource::class]);
 
-    // Descriptors of a resource keyed "key|label" (keys alone are not unique, see FLT-001).
+    // Descriptors of a resource keyed "key|label".
     $this->descriptors = fn (string $resourceKey): array => collect(
         $this->getJson($this->apiUrl($resourceKey, 'filters'))->assertOk()->json('data')
     )->keyBy(fn ($filter) => $filter['key'] . '|' . $filter['label'])->all();
@@ -70,7 +70,9 @@ describe('StudentResource', function () {
     it('describes the resource range filters with _from/_to request keys', function () {
         $filters = ($this->descriptors)('student');
 
-        expect($filters['age|Age Range'])->toMatchArray([
+        // "Age Range" shares the Age field's key, so it is renamed age_2 (FLT-001); its
+        // age_from / age_to request keys are free and stay.
+        expect($filters['age_2|Age Range'])->toMatchArray([
             'component' => 'FilterNumberRange', 'type' => 'number', 'isRange' => true,
             'props' => ['isRange' => true], 'filterKeys' => ['from' => 'age_from', 'to' => 'age_to'],
         ])->and($filters['enrolled_at|Enrolled Between'])->toMatchArray([
@@ -80,11 +82,15 @@ describe('StudentResource', function () {
     });
 
     it('serialises the "Status Filter" options in SelectFilter\'s [label => value] orientation', function () {
-        // StudentResource passes its [value => label] STATUSES map, so labels and values come out swapped (FLT-015).
-        expect(($this->descriptors)('student')['status|Status Filter']['options'])->toBe([
-            ['label' => 'draft', 'value' => 'Draft'],
-            ['label' => 'enrolled', 'value' => 'Enrolled'],
-            ['label' => 'graduated', 'value' => 'Graduated'],
+        // StudentResource flips its [value => label] STATUSES map for SelectFilter::options() (FLT-015).
+        // It shares the Status field's key, so it is renamed status_2 (FLT-001).
+        expect(($this->descriptors)('student')['status_2|Status Filter'])->toMatchArray([
+            'filterKeys' => ['value' => 'status_2'],
+            'options' => [
+                ['label' => 'Draft', 'value' => 'draft'],
+                ['label' => 'Enrolled', 'value' => 'enrolled'],
+                ['label' => 'Graduated', 'value' => 'graduated'],
+            ],
         ]);
     });
 
@@ -101,7 +107,7 @@ describe('StudentResource', function () {
         $keys = collect($this->getJson($this->apiUrl('student', 'filters'))->json('data'))->pluck('key');
 
         expect($keys->duplicates()->all())->toBe([]);
-    })->skip('ISSUE FLT-001: field filters and resource filters on the same column share a key ("age", "status")');
+    });
 });
 
 describe('other fixture resources', function () {
@@ -146,7 +152,8 @@ describe('FilterLabStudentResource', function () {
             ->and($filters['balance|Balance'])->toMatchArray(['component' => 'FilterText', 'type' => 'text', 'isRange' => true, 'filterKeys' => ['from' => 'balance_from', 'to' => 'balance_to']])
             ->and($filters['accept_terms|Accepts Terms'])->toMatchArray(['component' => 'FilterBoolean', 'type' => 'checkbox'])
             ->and($filters['is_active|Is Active'])->toMatchArray(['component' => 'FilterBoolean', 'type' => 'boolean'])
-            ->and($filters['notes_exists|Has Notes'])->toMatchArray(['component' => 'FilterBoolean', 'type' => 'exists', 'options' => []])
+            ->and($filters['notes_exists|Has Notes'])->toMatchArray(['component' => 'FilterBoolean', 'type' => 'exists',
+                'options' => [['label' => 'Sí', 'value' => true], ['label' => 'No', 'value' => false]]])
             ->and($filters['pinned_notes_exists|Has Pinned Notes'])->toMatchArray(['component' => 'FilterBoolean', 'type' => 'exists']);
     });
 
@@ -170,14 +177,14 @@ describe('FilterLabStudentResource', function () {
         $endpoint = ($this->descriptors)('filter-lab-student')['school_id|School']['endpoint'];
 
         $this->getJson($endpoint)->assertOk()->assertJsonPath('success', true);
-    })->skip('ISSUE FLT-029: the endpoint is built as /field/{filter field}/options, but no field "school_id" exists on the resource ("Field not found")');
+    });
 
     it('copies Radio and CheckboxList options with label and value in the right place', function () {
         $filters = ($this->descriptors)('filter-lab-student');
 
-        expect($filters['gender|Gender']['options'])->toBe([['label' => 'Female', 'value' => 'f'], ['label' => 'Male', 'value' => 'm']])
-            ->and($filters['interests|Interests']['options'])->toBe([['label' => 'Art', 'value' => 'art'], ['label' => 'Math', 'value' => 'math']]);
-    })->skip('ISSUE FLT-027: Radio/CheckboxList options reach SelectFilter as [value => label] and come out swapped');
+        expect($filters['gender|Gender']['options'])->toEqual([['label' => 'Female', 'value' => 'f'], ['label' => 'Male', 'value' => 'm']])
+            ->and($filters['interests|Interests']['options'])->toEqual([['label' => 'Art', 'value' => 'art'], ['label' => 'Math', 'value' => 'math']]);
+    });
 });
 
 describe('FilterLabNoteResource', function () {
