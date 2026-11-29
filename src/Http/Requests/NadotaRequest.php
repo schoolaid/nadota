@@ -42,6 +42,31 @@ class NadotaRequest extends FormRequest
     }
 
     /**
+     * Take an input out of every place the request reads it from: the query string, the form
+     * body, the JSON body and the uploaded files. `offsetUnset()` only clears the input source
+     * (the JSON or the form body), so a value also sent in the query string would still be read
+     * by `input()`, `exists()` and `all()`.
+     *
+     * @param string $key
+     * @return void
+     */
+    public function forgetInput(string $key): void
+    {
+        $this->query->remove($key);
+        $this->request->remove($key);
+
+        if ($this->isJson()) {
+            $this->json()->remove($key);
+        }
+
+        if ($this->files->has($key)) {
+            $this->files->remove($key);
+            // allFiles() caches the converted files: rebuild them without this one
+            $this->convertedFiles = null;
+        }
+    }
+
+    /**
      * Get the custom validator instance.
      *
      * @return Validator|null

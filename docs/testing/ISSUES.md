@@ -12,7 +12,10 @@ are listed under «Breaking» in [CHANGELOG.md](../../CHANGELOG.md) [Unreleased]
 
 - The QA review of the branch (2026-11-28) found seven regressions in fixes of this branch (B1–B7); they
   are fixed and noted in the rows of FLD-001, FLD-021, FLD-023, OPS-018/AUD-015, FLT-004 and REL-015,
-  plus B2 (`b248ed2`, `exclude_*` rules, from FLD-001's `fill()` for every field). Their tests:
+  plus B2 (`b248ed2`, `exclude_*` rules, from FLD-001's `fill()` for every field). B2 was only half
+  closed by `b248ed2`: the second QA review (2026-11-29) found B2-bis, an excluded attribute sent in the
+  query string (or as an upload) was still stored, without the rules after the exclusion; it is closed by
+  the B2-bis commit (`QaReviewPersistTest` › «…QA B2-bis»). Their tests:
   `tests/ServiceIntegration/QaReviewPersistTest.php`, `tests/Feature/Http/Filters/HiddenFieldFiltersTest.php`,
   `ResourceExportServiceTest` › QA B3, `NoteMorphToTest` › QA B6.
 - Partly fixed: REL-019 (search by `searchableRelations` is still a doubt), OPS-027 (two low

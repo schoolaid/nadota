@@ -1,12 +1,14 @@
 <?php
 
 /*
- * Regressions found by the QA review of feat/nadota-auditoria (B1, B2, B5, B7), through the real
+ * Regressions found by the QA review of feat/nadota-auditoria (B1, B2, B2-bis, B5, B7), through the real
  * store and update services.
  */
 
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use SchoolAid\Nadota\Http\Fields\DateTime;
+use SchoolAid\Nadota\Http\Fields\File;
 use SchoolAid\Nadota\Http\Fields\Input;
 use SchoolAid\Nadota\Http\Fields\Radio;
 use SchoolAid\Nadota\Http\Fields\Select;
@@ -138,6 +140,79 @@ it('keeps an attribute excluded by exclude_unless out of an update (QA B2)', fun
 
     expect($response->getStatusCode())->toBe(200)
         ->and($model->fresh()->description)->toBe('old');
+});
+
+// --- B2-bis: an excluded attribute sent in the query string is not stored either -------------
+
+/**
+ * A real request: the attribute the rule excludes goes in the query string, the rest in a JSON
+ * or form body, the way a client builds it.
+ */
+function qaQueryRequest(string $method, string $body, array $data, string $query, Resource $resource): NadotaRequest
+{
+    $uri = '/x?' . http_build_query(['description' => $query]);
+    $request = $body === 'json'
+        ? NadotaRequest::create($uri, $method, [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($data))
+        : NadotaRequest::create($uri, $method, $data);
+    $request->setResource($resource);
+
+    return $request;
+}
+
+function qaExcludeUnlessResource(): Resource
+{
+    return qaPersistResource([
+        Input::make('Email', 'email'),
+        Input::make('Desc', 'description')->rules(['exclude_unless:email,edit@x.com', 'max:3']),
+    ]);
+}
+
+it('keeps an excluded attribute sent in the query string out of a store (QA B2-bis)', function (string $body) {
+    $request = qaQueryRequest('POST', $body, ['name' => 'q', 'email' => 'other@x.com'], 'never stored, way too long', qaExcludeUnlessResource());
+
+    $response = (new ResourceStoreService())->handle($request);
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'q')->first()->description)->toBeNull();
+})->with(['json', 'form']);
+
+it('keeps an excluded attribute sent in the query string out of an update (QA B2-bis)', function (string $body) {
+    $model = TestModel::create(['name' => 'q', 'description' => 'old']);
+    $request = qaQueryRequest('PUT', $body, ['name' => 'q', 'email' => 'other@x.com'], 'never stored, way too long', qaExcludeUnlessResource());
+
+    $response = (new ResourceUpdateService())->handle($request, $model->id);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($model->fresh()->description)->toBe('old');
+})->with(['json', 'form']);
+
+it('still validates a query-string value the rule does not exclude (QA B2-bis)', function (string $body) {
+    $model = TestModel::create(['name' => 'q', 'description' => 'old']);
+    $tooLong = qaQueryRequest('PUT', $body, ['name' => 'q', 'email' => 'edit@x.com'], 'way too long', qaExcludeUnlessResource());
+    $fits = qaQueryRequest('PUT', $body, ['name' => 'q', 'email' => 'edit@x.com'], 'new', qaExcludeUnlessResource());
+
+    expect((new ResourceUpdateService())->handle($tooLong, $model->id)->getStatusCode())->toBe(422)
+        ->and($model->fresh()->description)->toBe('old')
+        ->and((new ResourceUpdateService())->handle($fits, $model->id)->getStatusCode())->toBe(200)
+        ->and($model->fresh()->description)->toBe('new');
+})->with(['json', 'form']);
+
+it('keeps an excluded file upload out of a store (QA B2-bis)', function () {
+    Storage::fake('local');
+    $resource = qaPersistResource([
+        Input::make('Email', 'email'),
+        File::make('Document', 'description')->disk('local')->rules(['exclude_unless:email,edit@x.com']),
+    ]);
+    $request = NadotaRequest::create('/x', 'POST', ['name' => 'u', 'email' => 'other@x.com'], [], [
+        'description' => UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf'),
+    ]);
+    $request->setResource($resource);
+
+    $response = (new ResourceStoreService())->handle($request);
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'u')->first()->description)->toBeNull()
+        ->and(Storage::disk('local')->allFiles())->toBe([]);
 });
 
 // --- B5: 0/1 options over a boolean cast accept the false/true the form sends back -------------

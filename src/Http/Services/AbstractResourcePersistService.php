@@ -117,7 +117,8 @@ abstract class AbstractResourcePersistService
      * Fields fill themselves from the request, so an attribute the validator excluded
      * (`exclude_if`, `exclude_unless`, `exclude_with`, `exclude`...) is taken out of the request:
      * it has rules and was sent, but it is not in the validated data. Otherwise it would be stored,
-     * without the rules that came after the exclusion.
+     * without the rules that came after the exclusion. It is taken out of the query string, the
+     * body (form or JSON) and the uploaded files alike (QA B2-bis).
      *
      * @param array<string, mixed> $rules
      * @param array<string, mixed> $validated
@@ -130,7 +131,8 @@ abstract class AbstractResourcePersistService
             }
 
             if ($request->exists($attribute) && !array_key_exists($attribute, $validated)) {
-                $request->offsetUnset($attribute);
+                // From every source: a value in the query string would still be filled
+                $request->forgetInput($attribute);
             }
         }
     }
