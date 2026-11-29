@@ -119,30 +119,29 @@ trait ProcessesFields
     {
         $typeAttribute = $field->getMorphTypeAttribute();
         $idAttribute = $field->getMorphIdAttribute();
-        $fieldRules = $field->getRules();
+        // The context rules (creationRules()/updateRules()) apply as for every other field
+        $fieldRules = $field->getRulesFor($model !== null);
 
         if (empty($fieldRules)) {
             return;
         }
 
-        // If rules are provided as array with specific keys
+        // Rules without a key (required(), rules(['integer'])) belong to the id column
+        $looseRules = array_values(array_filter($fieldRules, 'is_int', ARRAY_FILTER_USE_KEY));
+
+        // Rules keyed by the type and id columns
         if (isset($fieldRules[$typeAttribute])) {
             $rules[$typeAttribute] = $model
                 ? $this->replaceIdPlaceholder($fieldRules[$typeAttribute], $model)
                 : $fieldRules[$typeAttribute];
         }
 
-        if (isset($fieldRules[$idAttribute])) {
-            $rules[$idAttribute] = $model
-                ? $this->replaceIdPlaceholder($fieldRules[$idAttribute], $model)
-                : $fieldRules[$idAttribute];
-        }
+        $idRules = $fieldRules[$idAttribute] ?? ($looseRules ?: null);
 
-        // If rules are provided as single string/array, apply to id field
-        if (!isset($fieldRules[$typeAttribute]) && !isset($fieldRules[$idAttribute])) {
+        if ($idRules !== null) {
             $rules[$idAttribute] = $model
-                ? $this->replaceIdPlaceholder($fieldRules, $model)
-                : $fieldRules;
+                ? $this->replaceIdPlaceholder($idRules, $model)
+                : $idRules;
         }
     }
 

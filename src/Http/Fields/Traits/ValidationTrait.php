@@ -13,9 +13,11 @@ trait ValidationTrait
 
     public function rules($rules): static
     {
-        // Handle both array and callable
-        if (is_callable($rules)) {
-            $rules = call_user_func($rules);
+        // Only a Closure without required parameters is called to build the rules: a string is a rule
+        // even when it names a PHP function ('date', 'file'), an invokable object is a rule object and
+        // a Closure taking ($attribute, $value, $fail) is a closure rule.
+        if ($rules instanceof \Closure && (new \ReflectionFunction($rules))->getNumberOfRequiredParameters() === 0) {
+            $rules = $rules();
         }
 
         $this->rules = array_merge($this->rules, (array) $rules);
@@ -103,16 +105,40 @@ trait ValidationTrait
         return $this;
     }
 
+    /**
+     * @param mixed $value One value or a list of values. Booleans and null are sent as `true`,
+     *                     `false` and `null`, the words Laravel converts back for a boolean or a
+     *                     null input (with "1"/"" a JSON `true`/`false` would never match).
+     */
     public function requiredIf(string $field, mixed $value): static
     {
-        $this->rules[] = "required_if:{$field},{$value}";
+        $this->rules[] = "required_if:{$field}," . $this->dependentRuleValues($value);
         return $this;
     }
 
+    /**
+     * @param mixed $value See requiredIf().
+     */
     public function requiredUnless(string $field, mixed $value): static
     {
-        $this->rules[] = "required_unless:{$field},{$value}";
+        $this->rules[] = "required_unless:{$field}," . $this->dependentRuleValues($value);
         return $this;
+    }
+
+    /**
+     * Render the values of a required_if/required_unless rule.
+     */
+    protected function dependentRuleValues(mixed $value): string
+    {
+        $values = is_array($value) ? $value : [$value];
+
+        return implode(',', array_map(fn ($item) => match (true) {
+            $item === true => 'true',
+            $item === false => 'false',
+            $item === null => 'null',
+            $item instanceof \BackedEnum => (string) $item->value,
+            default => (string) $item,
+        }, $values));
     }
 
     /**
@@ -148,12 +174,13 @@ trait ValidationTrait
         $contextRules = $isUpdate ? $this->updateRules : $this->creationRules;
 
         if (!empty($contextRules)) {
-            // Context rules override conflicting base rules
-            if (in_array('nullable', $contextRules)) {
-                $rules = array_values(array_diff($rules, ['required']));
+            // Context rules override conflicting base rules (compared strictly: a Closure or an
+            // array of keyed rules cannot be converted to a string)
+            if (in_array('nullable', $contextRules, true)) {
+                $rules = $this->withoutRule($rules, 'required');
             }
-            if (in_array('required', $contextRules)) {
-                $rules = array_values(array_diff($rules, ['nullable']));
+            if (in_array('required', $contextRules, true)) {
+                $rules = $this->withoutRule($rules, 'nullable');
             }
 
             $rules = array_merge($rules, $contextRules);
@@ -163,23 +190,37 @@ trait ValidationTrait
     }
 
     /**
-     * Deduplicate rules without triggering Closure-to-string conversion.
-     * String/object rules are deduplicated; closures are always kept as-is.
+     * Remove one string rule, keeping the keys of the others.
      */
-    private function uniqueRules(array $rules): array
+    protected function withoutRule(array $rules, string $name): array
     {
+        $kept = array_filter($rules, fn ($rule) => $rule !== $name);
+
+        return array_is_list($rules) ? array_values($kept) : $kept;
+    }
+
+    /**
+     * Deduplicate rules without triggering Closure-to-string conversion.
+     * String rules are deduplicated; closures and rule objects are always kept as-is.
+     * Rules under a string key (MorphTo's `['notable_type' => ..., 'notable_id' => ...]`) keep it.
+     */
+    protected function uniqueRules(array $rules): array
+    {
+        $keyed = [];
         $strings = [];
         $objects = [];
 
-        foreach ($rules as $rule) {
-            if (is_string($rule)) {
+        foreach ($rules as $key => $rule) {
+            if (is_string($key)) {
+                $keyed[$key] = $rule;
+            } elseif (is_string($rule)) {
                 $strings[$rule] = $rule;
             } else {
                 $objects[] = $rule;
             }
         }
 
-        return [...array_values($strings), ...$objects];
+        return array_merge($keyed, array_values($strings), $objects);
     }
 
     /**
@@ -190,12 +231,9 @@ trait ValidationTrait
      */
     public function isRequired(?bool $isUpdate = null): bool
     {
-        if ($isUpdate === null) {
-            return $this->required;
-        }
+        // Without context the base rules decide, so a `required` added through rules() counts too
+        $rules = $isUpdate === null ? $this->getRules() : $this->getRulesFor($isUpdate);
 
-        $rules = $this->getRulesFor($isUpdate);
-
-        return in_array('required', $rules) && !in_array('nullable', $rules);
+        return in_array('required', $rules, true) && !in_array('nullable', $rules, true);
     }
 }

@@ -150,13 +150,13 @@ describe('validation rules', function () {
             'notable_type' => 'required|in:student,grade',
             'notable_id' => 'required|integer',
         ]);
-    })->skip('ISSUE TRT-018: ValidationTrait::getRules() drops string keys, so the keyed MorphTo branch never matches');
+    });
 
     it('honours MorphTo update rules', function () {
         $field = MorphTo::make('Notable', 'notable')->rules(['required'])->updateRules(['nullable']);
 
         expect(processesFieldsHost()->buildValidationRules(collect([$field]), processesFieldsStudent())['notable_id'])->toBe(['nullable']);
-    })->skip('ISSUE TRT-018: addMorphToRules() reads getRules(), creationRules()/updateRules() are ignored');
+    });
 });
 
 describe('helpers', function () {

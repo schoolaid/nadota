@@ -163,8 +163,7 @@ it('treats a string default as a literal even when it names a PHP function', fun
     $field = Input::make('Kind', 'kind')->default($literal);
 
     expect($field->resolveDefault(createNadotaRequest()))->toBe($literal);
-})->with(['date', 'time', 'file', 'max'])
-    ->skip('ISSUE TRT-004: is_callable() on the default calls date()/time()/file() with (request, item, resource)');
+})->with(['date', 'time', 'file', 'max']);
 
 it('passes the request, model and resource to a default callback on resolve', function () {
     // Moved from tests/ServiceIntegration/DefaultValueTraitIntegrationTest.php.
