@@ -101,5 +101,5 @@ describe('in the index pipeline', function () {
         };
 
         expect($names(['sortField' => 'name', 'sortDirection' => 'asc'], [], [$byAge->sortable()]))->toBe(['Carla', 'Beto', 'Ana']);
-    })->skip('ISSUE TRT-009: ApplySortingPipe only calls applySorting() for relation fields');
+    });
 });

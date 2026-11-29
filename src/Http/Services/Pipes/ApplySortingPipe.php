@@ -27,12 +27,8 @@ class ApplySortingPipe
             return $next($data);
         }
 
-        if ($field->isRelationship()) {
-            $data->query = $field->applySorting($data->query, $sortDirection, $data->modelInstance);
-        } else {
-            $attribute = $field->getAttribute();
-            $data->query->orderBy($attribute, $sortDirection);
-        }
+        // Every field decides how it is sorted (SortableTrait orders by the attribute)
+        $data->query = $field->applySorting($data->query, $sortDirection, $data->modelInstance);
 
         return $next($data);
     }
@@ -50,11 +46,7 @@ class ApplySortingPipe
                 $field = $fields->first(fn($field) => $field->key() === $sortField);
 
                 if ($field) {
-                    if ($field->isRelationship()) {
-                        $data->query = $field->applySorting($data->query, $sortDirection, $data->modelInstance);
-                    } else {
-                        $data->query->orderBy($field->getAttribute(), $sortDirection);
-                    }
+                    $data->query = $field->applySorting($data->query, $sortDirection, $data->modelInstance);
                     return;
                 }
             }
