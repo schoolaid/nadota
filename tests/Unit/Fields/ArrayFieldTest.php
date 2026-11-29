@@ -294,12 +294,12 @@ it('adds min and max validation rules', function () {
         ->toContain('max:5');
 });
 
-it('adds distinct validation when unique is set', function () {
+it('adds distinct validation to the items when unique is set', function () {
     $field = ArrayField::make('Numbers', 'numbers')->unique();
 
-    $rules = $field->getRules();
-
-    expect($rules)->toContain('distinct');
+    expect($field->getRules())->not->toContain('distinct')
+        ->and($field->getNestedRules())->toBe(['numbers.*' => ['distinct']])
+        ->and(ArrayField::make('Numbers', 'numbers')->getNestedRules())->toBe([]);
 });
 
 it('fills model with array data', function () {
@@ -450,19 +450,19 @@ it('validates every item against the item rules', function () {
     $rules = arrayFieldRules(ArrayField::make('Emails', 'emails')->emails());
 
     expect(Validator::make(['emails' => ['ok@school.test', 'not-an-email']], $rules)->fails())->toBeTrue();
-})->skip('ISSUE FLD-005: getItemRules() is only sent to the frontend, no {attribute}.* rules are built for the backend');
+});
 
 it('rejects duplicated items when unique', function () {
     $rules = arrayFieldRules(ArrayField::make('Tags', 'tags')->unique());
 
     expect(Validator::make(['tags' => ['a', 'a']], $rules)->fails())->toBeTrue();
-})->skip('ISSUE FLD-005: unique() adds "distinct" to the array attribute itself, where Laravel ignores it (it needs tags.*)');
+});
 
 it('accepts closure rules next to the array rule', function () {
     $field = ArrayField::make('Tags', 'tags')->rules([fn ($attribute, $value, $fail) => null]);
 
     expect($field->getRules())->toHaveCount(2);
-})->skip('ISSUE FLD-009: ArrayField::getRules() runs array_unique() over the rules, a Closure throws "could not be converted to string"');
+});
 
 it('is not sortable on the index unless asked', function () {
     expect(ArrayField::make('Tags', 'tags')->isSortable())->toBeFalse()

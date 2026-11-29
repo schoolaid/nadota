@@ -180,6 +180,6 @@ class CheckboxList extends Field
             $rules[] = "max:{$this->maxSelections}";
         }
 
-        return array_values(array_unique($rules));
+        return $this->uniqueRules($rules);
     }
 }

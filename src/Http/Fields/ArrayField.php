@@ -384,12 +384,25 @@ class ArrayField extends Field
             $rules[] = "max:{$this->maxItems}";
         }
 
-        // Distinct values if duplicates not allowed
+        // `distinct` for unique() goes on the items, see getNestedRules()
+        return $this->uniqueRules($rules);
+    }
+
+    /**
+     * Rules for every item (`{attribute}.*`): the item rules and the type rule of getItemRules(),
+     * and `distinct` when duplicates are not allowed. Picked up by ProcessesFields::buildValidationRules().
+     *
+     * @return array
+     */
+    public function getNestedRules(): array
+    {
+        $rules = $this->getItemRules();
+
         if (!$this->allowDuplicates) {
             $rules[] = 'distinct';
         }
 
-        return array_unique($rules);
+        return $rules === [] ? [] : [$this->getAttribute() . '.*' => $rules];
     }
 
     /**

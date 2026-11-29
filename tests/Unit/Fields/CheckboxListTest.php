@@ -234,4 +234,4 @@ it('accepts closure rules next to string rules', function () {
     $field = CheckboxList::make('Features', 'features')->required()->rules([fn ($attribute, $value, $fail) => null]);
 
     expect($field->getRules())->toHaveCount(2);
-})->skip('ISSUE FLD-009: CheckboxList::getRules() runs array_unique() over the rules, a Closure throws "could not be converted to string"');
+});
