@@ -3,6 +3,8 @@
 namespace SchoolAid\Nadota\Http\Services\Pipes;
 
 use Closure;
+use Illuminate\Validation\ValidationException;
+use SchoolAid\Nadota\Http\Helpers\Like;
 use SchoolAid\Nadota\Http\DataTransferObjects\IndexRequestDTO;
 
 class ApplySearchPipe
@@ -13,9 +15,18 @@ class ApplySearchPipe
         $searchKey = $resource->getSearchKey();
         $search = $data->request->get($searchKey);
 
-        if (empty($search)) {
+        if (is_array($search)) {
+            throw ValidationException::withMessages([
+                $searchKey => "The {$searchKey} parameter must be a single search term.",
+            ]);
+        }
+
+        // "0" is a search term; only a missing or empty term means no search
+        if ($search === null || trim((string) $search) === '') {
             return $next($data);
         }
+
+        $search = (string) $search;
         $searchableAttributes = $resource->getSearchableAttributes();
         $searchableRelations = $resource->getSearchableRelations();
         $hasCustomSearch = method_exists($resource, 'applySearch');
@@ -28,7 +39,7 @@ class ApplySearchPipe
         $data->query->where(function ($query) use ($search, $searchableAttributes, $searchableRelations, $resource, $hasCustomSearch) {
             // Buscar en atributos directos
             foreach ($searchableAttributes as $attribute) {
-                $query->orWhere($attribute, 'LIKE', "%{$search}%");
+                Like::orWhere($query, $attribute, $search);
             }
 
             // Buscar en relaciones
@@ -61,7 +72,7 @@ class ApplySearchPipe
         }
 
         $query->orWhereHas($relation, function ($q) use ($attribute, $search) {
-            $q->where($attribute, 'LIKE', "%{$search}%");
+            Like::where($q, $attribute, $search);
         });
     }
 }

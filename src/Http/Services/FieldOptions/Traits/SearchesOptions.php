@@ -42,6 +42,14 @@ trait SearchesOptions
      */
     protected function applyResourceSearch(Builder $query, string $search, ResourceInterface $resourceInstance): void
     {
+        // Nothing declared searchable: the same fallback as the options services
+        if (empty($resourceInstance->getSearchableAttributes())
+            && empty($resourceInstance->getSearchableRelations())
+            && !method_exists($resourceInstance, 'applySearch')) {
+            $this->applyFallbackSearch($query, $search);
+            return;
+        }
+
         // Search in searchable attributes
         $searchableAttributes = $resourceInstance->getSearchableAttributes();
         foreach ($searchableAttributes as $attribute) {
@@ -98,7 +106,8 @@ trait SearchesOptions
      */
     protected function applyFallbackSearch(Builder $query, string $search): void
     {
-        foreach (OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES as $attribute) {
+        // Only the fallback attributes the table has: "unknown column" on MySQL/PostgreSQL otherwise
+        foreach (OptionsColumnGuard::searchFallback($query) as $attribute) {
             $query->orWhere($attribute, 'like', '%' . $search . '%');
         }
     }

@@ -402,20 +402,20 @@ describe('global search', function () {
     it('searches for the term "0" instead of ignoring it', function () {
         expect(resourceIndexTestNames($this->getJson($this->apiUrl('student') . '?globalSearch=0')->assertOk()))
             ->toBe(['Agent 0']);
-    })->skip('ISSUE HTTP-004: ApplySearchPipe uses empty($search), so the term "0" is treated as no search');
+    });
 
     it('treats LIKE wildcards in the term literally', function () {
         Student::create(['name' => '100% done']);
 
         expect(resourceIndexTestNames($this->getJson($this->apiUrl('student') . '?globalSearch=' . urlencode('%'))->assertOk()))
             ->toBe(['100% done']);
-    })->skip('ISSUE HTTP-004: % and _ are not escaped, so "%" matches every row');
+    });
 
-    it('does not fail when the search term is an array', function () {
-        $response = $this->getJson($this->apiUrl('student') . '?globalSearch[]=Ana');
-
-        expect($response->status())->toBeIn([200, 422]);
-    })->skip('ISSUE HTTP-004: an array search term reaches string interpolation / a string-typed parameter and ends in a 500');
+    it('answers 422 when the search term is an array', function () {
+        $this->getJson($this->apiUrl('student') . '?globalSearch[]=Ana')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('globalSearch');
+    });
 });
 
 describe('soft deletes', function () {

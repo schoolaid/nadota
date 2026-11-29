@@ -140,7 +140,9 @@ class StudentResource extends Resource
 }
 ```
 
-The search term arrives under the query key `globalSearch` (configurable via `$searchKey`). At runtime the search pipe wraps all conditions in a single `where(function () { ... })` group using `orWhere` / `orWhereHas`.
+The search term arrives under the query key `globalSearch` (configurable via `$searchKey`). At runtime the search pipe wraps all conditions in a single `where(function () { ... })` group using `orWhere` / `orWhereHas`. The term is matched with `LIKE %term%`, `%` and `_` taken literally; `"0"` is a term, an empty one means no search, and an array answers 422.
+
+With nothing configured the index search is disabled (`search.enabled = false` in `/info`). A field's `->searchable()` does not add it to the search. The options endpoints of such a resource fall back to the columns of `['name', 'title', 'label', 'display_name', 'full_name', 'description']` that its table has.
 
 You can mutate the configuration fluently: `setSearchableAttributes()`, `addSearchableAttribute()`, `removeSearchableAttribute()`, and the matching `*Relation` methods, plus `clearSearchable()`.
 

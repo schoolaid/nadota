@@ -60,12 +60,11 @@ it('can be globally searchable, which implies searchable', function () {
         ->and($field->isSearchableGlobally())->toBeTrue();
 });
 
-it('keeps the global flag when notSearchable() is called afterwards', function () {
-    // notSearchable() only clears the plain flag (see TRT-012).
+it('clears the global flag too when notSearchable() is called afterwards (TRT-012)', function () {
     $field = Input::make('Name', 'name')->searchableGlobally()->notSearchable();
 
     expect($field->isSearchable())->toBeFalse()
-        ->and($field->isSearchableGlobally())->toBeTrue();
+        ->and($field->isSearchableGlobally())->toBeFalse();
 });
 
 it('can set search weight', function () {

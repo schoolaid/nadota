@@ -2,6 +2,11 @@
 
 namespace SchoolAid\Nadota\Http\Fields\Traits;
 
+/**
+ * Field search flags. They are only reported to the frontend (`searchable` in the field
+ * payload): the index and options searches read the resource's $searchableAttributes /
+ * $searchableRelations (ResourceSearchable), never these flags.
+ */
 trait SearchableTrait
 {
     protected bool $searchable = false;
@@ -17,9 +22,13 @@ trait SearchableTrait
     public function notSearchable(): static
     {
         $this->searchable = false;
+        $this->searchableGlobally = false;
         return $this;
     }
 
+    /**
+     * @deprecated No search reads it; configure the resource's $searchableAttributes instead.
+     */
     public function searchableGlobally(): static
     {
         $this->searchableGlobally = true;
@@ -27,6 +36,9 @@ trait SearchableTrait
         return $this;
     }
 
+    /**
+     * @deprecated No search reads it.
+     */
     public function searchWeight(int $weight): static
     {
         $this->searchWeight = $weight;

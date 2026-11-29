@@ -25,8 +25,14 @@ namespace SchoolAid\Nadota\Http\Traits;
  * }
  * ```
  *
- * If no searchable attributes are configured, the system falls back to:
- * ['name', 'title', 'label', 'display_name', 'full_name', 'description']
+ * With nothing configured (no attributes, no relations, no applySearch() hook):
+ * - the index search is disabled: isSearchable() is false, /info reports search.enabled = false
+ *   and the term is ignored;
+ * - the options endpoints search the columns of OptionsConfig::FALLBACK_SEARCH_ATTRIBUTES
+ *   (['name', 'title', 'label', 'display_name', 'full_name', 'description']) that the table has.
+ *
+ * A field's ->searchable() flag is only reported to the frontend (`searchable` in the field
+ * payload); it does not add the field to these lists.
  */
 trait ResourceSearchable
 {
