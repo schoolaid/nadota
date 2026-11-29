@@ -301,4 +301,4 @@ it('rejects values outside the options of option fields', function (string $attr
     'Select' => ['status', 'expelled'],
     'Radio' => ['gender', 'zz'],
     'CheckboxList' => ['interests', ['cooking']],
-])->skip('ISSUE FLD-023: Select, Radio, CheckboxList and Status add no in: rule');
+]);

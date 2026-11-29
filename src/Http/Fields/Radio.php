@@ -3,9 +3,12 @@
 namespace SchoolAid\Nadota\Http\Fields;
 
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\ValidatesOptionsTrait;
 
 class Radio extends Field
 {
+    use ValidatesOptionsTrait;
+
     protected array $options = [];
     protected bool $inline = false;
 
@@ -32,6 +35,19 @@ class Radio extends Field
             'options' => $this->formatOptions(),
             'inline' => $this->inline,
         ]);
+    }
+
+    /**
+     * The value must be one of the options (see ValidatesOptionsTrait).
+     */
+    public function getRules(): array
+    {
+        return $this->withOptionsRule(parent::getRules());
+    }
+
+    protected function optionValues(): array
+    {
+        return array_column($this->formatOptions(), 'value');
     }
 
     protected function formatOptions(): array

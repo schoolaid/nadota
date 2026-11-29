@@ -116,4 +116,4 @@ it('rejects a value that is not one of the options', function () {
     $field = Radio::make('Gender', 'gender')->options(['f' => 'Female', 'm' => 'Male']);
 
     expect(Validator::make(['gender' => 'zz'], ['gender' => $field->getRules()])->fails())->toBeTrue();
-})->skip('ISSUE FLD-023: option based fields (Select, Radio, CheckboxList, Status) add no in: rule');
+});

@@ -235,3 +235,15 @@ it('accepts closure rules next to string rules', function () {
 
     expect($field->getRules())->toHaveCount(2);
 });
+
+it('rejects a checked value that is not one of the options, also when sent as JSON text', function () {
+    $field = CheckboxList::make('Features', 'features')->options(['a' => 'A', 'b' => 'B']);
+    $rules = ['features' => $field->getRules()];
+
+    expect($field->getRules())->toBe(['nullable', 'array', 'in:"a","b"'])
+        ->and(Validator::make(['features' => ['a', 'b']], $rules)->passes())->toBeTrue()
+        ->and(Validator::make(['features' => null], $rules)->passes())->toBeTrue()
+        ->and(Validator::make(['features' => ['a', 'z']], $rules)->fails())->toBeTrue()
+        ->and(Validator::make(['features' => $field->normalizeInput('["a","z"]')], $rules)->fails())->toBeTrue()
+        ->and($field->normalizeInput('a'))->toBe(['a']);
+});

@@ -6,9 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\ValidatesOptionsTrait;
 
 class CheckboxList extends Field
 {
+    use ValidatesOptionsTrait;
+
     protected array $options = [];
     protected ?int $minSelections = null;
     protected ?int $maxSelections = null;
@@ -180,6 +183,27 @@ class CheckboxList extends Field
             $rules[] = "max:{$this->maxSelections}";
         }
 
-        return $this->uniqueRules($rules);
+        // Every checked value must be one of the options (see ValidatesOptionsTrait)
+        return $this->withOptionsRule($this->uniqueRules($rules), true);
+    }
+
+    /**
+     * Turn a value sent as text into the list the rules check, as prepareValueForPersistence()
+     * does when it stores it: a JSON list is decoded, any other text is one value.
+     */
+    public function normalizeInput(mixed $value): mixed
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) ? $decoded : [$value];
+    }
+
+    protected function optionValues(): array
+    {
+        return array_column($this->formatOptions(), 'value');
     }
 }

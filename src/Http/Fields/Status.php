@@ -7,9 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\ValidatesOptionsTrait;
 
 class Status extends Field
 {
+    use ValidatesOptionsTrait;
+
     protected array $statuses = [];
     protected bool $clearable = false;
     protected ?string $placeholder = null;
@@ -182,5 +185,18 @@ class Status extends Field
     public function getOptions(): array
     {
         return $this->formatStatuses();
+    }
+
+    /**
+     * The value must be one of the statuses (see ValidatesOptionsTrait).
+     */
+    public function getRules(): array
+    {
+        return $this->withOptionsRule(parent::getRules());
+    }
+
+    protected function optionValues(): array
+    {
+        return array_column($this->formatStatuses(), 'value');
     }
 }

@@ -3,9 +3,12 @@
 namespace SchoolAid\Nadota\Http\Fields;
 
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\ValidatesOptionsTrait;
 
 class Select extends Field
 {
+    use ValidatesOptionsTrait;
+
     protected string $component = 'field-select';
     protected array $options = [];
     protected bool $multiple = false;
@@ -207,6 +210,20 @@ class Select extends Field
     public function getOptions(): array
     {
         return $this->formatOptions();
+    }
+
+    protected function optionValues(): array
+    {
+        return array_column($this->formatOptions(), 'value');
+    }
+
+    /**
+     * The value, or with multiple() every selected value, must be one of the options (see
+     * ValidatesOptionsTrait).
+     */
+    public function getRules(): array
+    {
+        return $this->withOptionsRule(parent::getRules(), $this->multiple);
     }
 
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
