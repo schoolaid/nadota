@@ -217,7 +217,7 @@ it('resolves through the relation even when its columns do not follow {relation}
         ->resolve(createNadotaRequest(), $note, null);
 
     expect($value)->toMatchArray(['id' => $student->id, 'label' => 'Ana', 'type' => 'student']);
-})->skip('ISSUE REL-016: MorphTo reads {relation}_type/{relation}_id instead of the relation\'s real morph columns');
+});
 
 // --- fill ---------------------------------------------------------------
 
@@ -312,6 +312,22 @@ it('sorts by the morph type and then the morph id', function () {
         ['column' => 'fx_notes.notable_type', 'direction' => 'asc'],
         ['column' => 'fx_notes.notable_id', 'direction' => 'asc'],
     ]);
+});
+
+it('sorts and exports through the relation\'s real morph columns (REL-016)', function () {
+    $note = new OwnedNote();
+    $field = MorphTo::make('Owner', 'owner', ['student' => StudentResource::class]);
+
+    expect($field->morphColumnsOf($note))->toBe(['notable_type', 'notable_id'])
+        ->and($field->applySorting($note->newQuery(), 'desc', $note)->getQuery()->orders)->toBe([
+            ['column' => 'fx_notes.notable_type', 'direction' => 'desc'],
+            ['column' => 'fx_notes.notable_id', 'direction' => 'desc'],
+        ]);
+
+    $student = Student::create(['name' => 'Ana']);
+    $owned = OwnedNote::create(['body' => 'x', 'notable_type' => Student::class, 'notable_id' => $student->id]);
+
+    expect($field->resolveForExport(createNadotaRequest(), $owned, null))->not->toBeNull();
 });
 
 it('exposes a morph type filter and a morph entity filter when filterable', function () {
