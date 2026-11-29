@@ -283,7 +283,7 @@ it('rejects an unknown morph type without throwing', function () {
 
     expect($note->notable_type)->toBeNull()
         ->and($note->notable_id)->toBeNull();
-})->skip('ISSUE REL-011: an unknown type reaches ResourceManager::getResourceByKey(), which aborts with a 404 HttpException');
+});
 
 it('stores the morph-map alias instead of the class when a morph map is registered', function () {
     Relation::morphMap(['student' => Student::class, 'grade' => Grade::class]);

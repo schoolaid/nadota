@@ -256,7 +256,7 @@ it('rejects a value that is not one of the options', function () {
     $field = Select::make('Status', 'status')->options(['active' => 'Active']);
 
     expect(Validator::make(['status' => 'bogus'], ['status' => $field->getRules()])->fails())->toBeTrue();
-})->skip('ISSUE FLD-023: option based fields (Select, Radio, CheckboxList, Status) add no in: rule');
+});
 
 it('stores a multiple selection as an array for an array-cast column', function () {
     $field = Select::make('Tags', 'metadata')->multiple();
@@ -272,3 +272,31 @@ it('decodes a JSON list and wraps a single value of a multiple selection', funct
         ->and($field->resolveForStore(createNadotaRequest(), new TestModel(), null, 'php'))->toBe(['php'])
         ->and($field->resolveForStore(createNadotaRequest(), new TestModel(), null, null))->toBeNull();
 });
+
+it('accepts an option value, an emptied value and, when required, rejects null', function () {
+    $field = Select::make('Status', 'status')->options(['active' => 'Active', 2 => 'Two']);
+    $passes = fn (Select $field, mixed $value) => Validator::make(['status' => $value], ['status' => $field->getRules()])->passes();
+
+    expect($field->getRules())->toBe(['nullable', 'in:"active","2"'])
+        ->and($passes($field, 'active'))->toBeTrue()
+        ->and($passes($field, 2))->toBeTrue()
+        ->and($passes($field, null))->toBeTrue()
+        ->and($passes(Select::make('Status', 'status')->options(['active' => 'Active'])->required(), null))->toBeFalse();
+});
+
+it('checks every selected value of a multiple select', function () {
+    $field = Select::make('Tags', 'tags')->multiple()->options(['php' => 'PHP', 'js' => 'JS']);
+    $rules = ['tags' => $field->getRules()];
+
+    expect(Validator::make(['tags' => ['php', 'js']], $rules)->passes())->toBeTrue()
+        ->and(Validator::make(['tags' => ['php', 'go']], $rules)->errors()->keys())->toBe(['tags']);
+});
+
+it('does not validate options loaded elsewhere or after withoutOptionsValidation()', function (Select $field) {
+    expect(Validator::make(['status' => 'other'], ['status' => $field->getRules()])->passes())->toBeTrue();
+})->with([
+    'no options' => [fn () => Select::make('Status', 'status')],
+    'opted out' => [fn () => Select::make('Status', 'status')->options(['a' => 'A'])->withoutOptionsValidation()],
+    'endpoint' => [fn () => Select::make('Status', 'status')->options(['a' => 'A'])->optionsFromEndpoint('/api/statuses', 'kind')],
+    'cascade' => [fn () => Select::make('Status', 'status')->options(['a' => 'A'])->cascadeFrom('kind')],
+]);

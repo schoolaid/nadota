@@ -141,7 +141,7 @@ it('rejects an unknown morph type with a validation error', function () {
         ->assertUnprocessable();
 
     expect(Note::count())->toBe(0);
-})->skip('ISSUE REL-011: an unknown type hits ResourceManager::getResourceByKey() abort(404), caught by the store service as a 500');
+});
 
 it('moves a note from a student to a grade on update', function () {
     $student = Student::create(['name' => 'Ana']);

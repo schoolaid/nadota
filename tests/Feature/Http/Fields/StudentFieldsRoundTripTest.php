@@ -282,16 +282,14 @@ it('answers an unparseable date with a validation error', function (string $attr
     $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => 'not a date']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors($attribute);
-})->with(['Date' => ['birth_date'], 'DateTime' => ['enrolled_at']])
-    ->skip('ISSUE FLD-013: Date/DateTime add no date rule, the Eloquent cast throws and the API answers 500');
+})->with(['Date' => ['birth_date'], 'DateTime' => ['enrolled_at']]);
 
 it('strips script tags from sanitized html fields', function (string $attribute) {
     $id = $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => '<p>ok</p><script>alert(1)</script>']))
         ->assertCreated()->json('data.id');
 
     expect(roundTripRawColumn($id, $attribute))->not->toContain('<script');
-})->with(['Html' => ['html_notes'], 'RichText' => ['rich_bio']])
-    ->skip('ISSUE FLD-012: sanitize() defaults to true but nothing sanitizes on the backend');
+})->with(['Html' => ['html_notes'], 'RichText' => ['rich_bio']]);
 
 it('rejects values outside the options of option fields', function (string $attribute, mixed $value) {
     $this->postJson($this->apiUrl('student'), roundTripStorePayload([$attribute => $value]))
@@ -301,4 +299,4 @@ it('rejects values outside the options of option fields', function (string $attr
     'Select' => ['status', 'expelled'],
     'Radio' => ['gender', 'zz'],
     'CheckboxList' => ['interests', ['cooking']],
-])->skip('ISSUE FLD-023: Select, Radio, CheckboxList and Status add no in: rule');
+]);

@@ -315,18 +315,63 @@ class DynamicField extends Field
     }
 
     /**
-     * Get validation rules from the resolved field.
+     * Resolve the field whose rules validate a store/update request. The type sent in the request
+     * wins (it is the one being saved), then the stored one. Called by
+     * ProcessesFields::buildValidationRules() before it reads the rules.
+     */
+    public function prepareForValidation(Request $request, ?Model $model): void
+    {
+        $this->resolvedField = null;
+
+        if ($this->typeField !== null && $request->exists($this->typeField)) {
+            $model = null;
+        }
+
+        $this->resolveFieldForModel($request, $model);
+    }
+
+    /**
+     * The field's own rules plus those of the resolved field (see prepareForValidation()).
+     */
     public function getRules(): array
     {
-        // Note: During validation, we may not have the model yet
-        // The frontend should handle type-specific validation
         $rules = parent::getRules();
 
         if ($this->resolvedField !== null) {
             $rules = array_merge($rules, $this->resolvedField->getRules());
         }
 
-        return array_unique($rules);
+        return $this->uniqueRules($rules);
+    }
+
+    public function getRulesFor(bool $isUpdate): array
+    {
+        // The own context rules without the resolved field's base rules, which its own
+        // getRulesFor() adjusts (an updateRules(['nullable']) there drops its `required`)
+        $resolved = $this->resolvedField;
+        $this->resolvedField = null;
+
+        try {
+            $rules = parent::getRulesFor($isUpdate);
+        } finally {
+            $this->resolvedField = $resolved;
+        }
+
+        if ($resolved !== null) {
+            $rules = array_merge($rules, $resolved->getRulesFor($isUpdate));
+        }
+
+        return $this->uniqueRules($rules);
+    }
+
+    /**
+     * The nested rules of the resolved field (an ArrayField's `{attribute}.*`).
+     */
+    public function getNestedRules(): array
+    {
+        return $this->resolvedField !== null && method_exists($this->resolvedField, 'getNestedRules')
+            ? $this->resolvedField->getNestedRules()
+            : [];
     }
 
     /**

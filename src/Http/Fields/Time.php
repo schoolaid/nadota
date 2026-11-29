@@ -18,7 +18,8 @@ class Time extends Field
 
     /**
      * `8:00` / `08:00` / `08:00:00` → `08:00:00`, before validation, so the rule and any after/before
-     * of the app compare the same shape. A value it cannot read stays as is (and fails the rule); a
+     * of the app compare the same shape. A value written in the display format (`format('g:i A')`:
+     * `8:05 PM`) is read with it too. A value it cannot read stays as is (and fails the rule); a
      * field that declares its own `date_format` is left alone.
      */
     public function normalizeInput(mixed $value): mixed
@@ -27,11 +28,45 @@ class Time extends Field
             return $value;
         }
 
+        return $this->toTimeOfDay($value) ?? $value;
+    }
+
+    /**
+     * A time as `H:i:s`, or null when it cannot be read.
+     */
+    protected function toTimeOfDay(string $value): ?string
+    {
         if (preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/', trim($value), $m)) {
             return sprintf('%02d:%s:%s', (int) $m[1], $m[2], $m[3] ?? '00');
         }
 
-        return $value;
+        $parsed = \DateTime::createFromFormat('!' . $this->format, trim($value));
+        $errors = \DateTime::getLastErrors();
+
+        if ($parsed === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))) {
+            return null;
+        }
+
+        return $parsed->format('H:i:s');
+    }
+
+    /**
+     * min()/max() as after_or_equal/before_or_equal, compared by Laravel with the `H:i:s` format of
+     * the format rule. A limit that is not a time is left out.
+     */
+    protected function rulesAfterFormatRule(): array
+    {
+        $rules = [];
+
+        if ($this->minTime !== null && ($min = $this->toTimeOfDay($this->minTime)) !== null) {
+            $rules[] = 'after_or_equal:' . $min;
+        }
+
+        if ($this->maxTime !== null && ($max = $this->toTimeOfDay($this->maxTime)) !== null) {
+            $rules[] = 'before_or_equal:' . $max;
+        }
+
+        return $rules;
     }
 
     protected function declaresOwnDateFormat(): bool

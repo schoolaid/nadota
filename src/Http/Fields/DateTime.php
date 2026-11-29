@@ -6,6 +6,15 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class DateTime extends Field
 {
+    use Traits\AppendsFormatRuleTrait;
+
+    /**
+     * Added last by getRules() (AppendsFormatRuleTrait), with min()/max() after it: without it a
+     * value that is not a date reached the Eloquent date cast and failed there with a 500. A value
+     * in the display format is turned into the store format first (normalizeInput()).
+     */
+    protected string $formatRule = 'date';
+
     protected string $component = 'field-datetime';
     protected string $format = 'Y-m-d H:i:s';
     protected ?string $storeFormat = null;
@@ -95,6 +104,38 @@ class DateTime extends Field
             // If parsing fails, return the original value and let the database handle/reject it
             return $value;
         }
+    }
+
+    /**
+     * Before validation, a value written in the display format (`d/m/Y H:i`), which the `date` rule
+     * cannot read, becomes the store format, as transformForStorage() would store it. Anything else
+     * (ISO 8601 from the frontend, an unreadable value) stays as is for the rules.
+     */
+    public function normalizeInput(mixed $value): mixed
+    {
+        if (!is_string($value) || $value === '') {
+            return $value;
+        }
+
+        $dateTime = \DateTime::createFromFormat($this->format, $value);
+
+        return $dateTime !== false ? $dateTime->format($this->getStoreFormat()) : $value;
+    }
+
+    /**
+     * A declared `date_format:` replaces the `date` rule too.
+     */
+    protected function declaresFormatRule(array $rules): bool
+    {
+        return (bool) array_filter($rules, fn (string $rule) => $rule === 'date' || str_starts_with($rule, 'date_format:'));
+    }
+
+    protected function rulesAfterFormatRule(): array
+    {
+        return array_values(array_filter([
+            $this->minDate ? 'after_or_equal:' . $this->minDate->format($this->getStoreFormat()) : null,
+            $this->maxDate ? 'before_or_equal:' . $this->maxDate->format($this->getStoreFormat()) : null,
+        ]));
     }
 
     /**

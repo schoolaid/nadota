@@ -98,4 +98,4 @@ it('validates the submitted value as a date within min and max', function () {
     expect(Validator::make(['published_at' => 'not a date'], $rules)->fails())->toBeTrue()
         ->and(Validator::make(['published_at' => '2019-12-31'], $rules)->fails())->toBeTrue()
         ->and(Validator::make(['published_at' => '2020-06-15'], $rules)->passes())->toBeTrue();
-})->skip('ISSUE FLD-013: Date adds no date/after_or_equal/before_or_equal rule, min()/max() are only frontend props');
+});

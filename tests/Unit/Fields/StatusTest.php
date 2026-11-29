@@ -138,4 +138,4 @@ it('rejects a value that is not in the status map', function () {
     $validator = Validator::make(['status' => 'bogus'], ['status' => paymentStatusField()->getRules()]);
 
     expect($validator->fails())->toBeTrue();
-})->skip('ISSUE FLD-023: option based fields (Select, Radio, CheckboxList, Status) add no in: rule');
+});

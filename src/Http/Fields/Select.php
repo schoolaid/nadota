@@ -3,10 +3,12 @@
 namespace SchoolAid\Nadota\Http\Fields;
 
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\ValidatesOptionsTrait;
 
 class Select extends Field
 {
     use \SchoolAid\Nadota\Http\Fields\Traits\CastsJsonAttributeTrait;
+    use ValidatesOptionsTrait;
 
     protected string $component = 'field-select';
     protected array $options = [];
@@ -211,6 +213,20 @@ class Select extends Field
         return $this->formatOptions();
     }
 
+    protected function optionValues(): array
+    {
+        return array_column($this->formatOptions(), 'value');
+    }
+
+    /**
+     * The value, or with multiple() every selected value, must be one of the options (see
+     * ValidatesOptionsTrait).
+     */
+    public function getRules(): array
+    {
+        return $this->withOptionsRule(parent::getRules(), $this->multiple);
+    }
+
     public function resolve(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
         if ($this->usesDisplayCallback()) {
@@ -264,7 +280,8 @@ class Select extends Field
      */
     public function emptyArrayInputValue(): mixed
     {
-        return in_array('nullable', $this->getRules(), true) ? null : [];
+        // The declared rules: the options rule adds its own `nullable` (ValidatesOptionsTrait)
+        return in_array('nullable', parent::getRules(), true) ? null : [];
     }
 
     /**

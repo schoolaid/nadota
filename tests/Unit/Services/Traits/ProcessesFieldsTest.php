@@ -130,6 +130,24 @@ describe('validation rules', function () {
             ->and($update['tags.*'])->toBe(['string', 'distinct:ignore_case', 'not_in:3']);
     });
 
+    it('keys the rules of a field without a column by its key', function () {
+        $field = BelongsToMany::make('Courses', 'courses', CourseResource::class)->required()
+            ->validationMessages(['required' => 'Pick a course']);
+
+        expect(processesFieldsHost()->buildValidationRules(collect([$field])))->toBe(['courses' => ['required']])
+            ->and(processesFieldsHost()->buildValidationMessages(collect([$field])))->toBe(['courses.required' => 'Pick a course']);
+    });
+
+    it('accepts only the declared morph types', function () {
+        $field = MorphTo::make('Notable', 'notable', ['pupil' => StudentResource::class, 'grade' => GradeResource::class]);
+        $keyed = MorphTo::make('Notable', 'notable', ['grade' => GradeResource::class])->rules(['notable_type' => 'required']);
+
+        expect(processesFieldsHost()->buildValidationRules(collect([$field])))
+            ->toBe(['notable_type' => ['nullable', 'in:"pupil","grade","student"']])
+            ->and(processesFieldsHost()->buildValidationRules(collect([$keyed])))
+            ->toBe(['notable_type' => 'required|in:"grade"']);
+    });
+
     it('puts unkeyed MorphTo rules on the id column', function () {
         $field = MorphTo::make('Notable', 'notable')->rules(['required', 'integer']);
 
@@ -150,13 +168,13 @@ describe('validation rules', function () {
             'notable_type' => 'required|in:student,grade',
             'notable_id' => 'required|integer',
         ]);
-    })->skip('ISSUE TRT-018: ValidationTrait::getRules() drops string keys, so the keyed MorphTo branch never matches');
+    });
 
     it('honours MorphTo update rules', function () {
         $field = MorphTo::make('Notable', 'notable')->rules(['required'])->updateRules(['nullable']);
 
         expect(processesFieldsHost()->buildValidationRules(collect([$field]), processesFieldsStudent())['notable_id'])->toBe(['nullable']);
-    })->skip('ISSUE TRT-018: addMorphToRules() reads getRules(), creationRules()/updateRules() are ignored');
+    });
 });
 
 describe('helpers', function () {

@@ -188,7 +188,7 @@ it('validates the dynamic value with the rules of the matched field', function (
     $this->postJson(showcaseUrl(), showcasePayload(['status' => 'draft', 'snippet' => 'not a number']))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('snippet');
-})->skip('ISSUE FLD-006: the Number rules of the matched type never reach the validator');
+});
 
 // ---------------------------------------------------------------------------
 // Signature (base64 mode)
@@ -252,7 +252,7 @@ it('validates every array item and refuses duplicates', function (array $skills)
 })->with([
     'invalid e-mail' => [['a@school.test', 'not-an-email']],
     'duplicated e-mail' => [['a@school.test', 'a@school.test']],
-])->skip('ISSUE FLD-005: ArrayField item rules and unique() are not enforced by the backend');
+]);
 
 // ---------------------------------------------------------------------------
 // CustomComponent

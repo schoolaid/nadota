@@ -181,7 +181,14 @@ public function requiredUnless(string $field, mixed $value): static
 public function validationMessages(array $messages): static
 ```
 
-`getRulesFor(bool $isUpdate)` merges base rules with the matching context rules; a context `nullable` cancels a base `required` (and vice versa). Some fields append their own rules (e.g. `Email` adds `email`, `Number` adds `numeric`).
+`getRulesFor(bool $isUpdate)` merges base rules with the matching context rules; a context `nullable` cancels a base `required` (and vice versa). Some fields append their own rules (e.g. `Email` adds `email`, `Number` adds `numeric`, `Date` adds `date`, option fields add `in:`).
+
+- `rules()` takes a string, an array, a rule object, a closure rule `fn ($attribute, $value, $fail)`, or a closure without parameters that returns the rules. A string is always a rule, even one that names a PHP function (`'date'`, `'file'`).
+- `requiredIf()`/`requiredUnless()` accept a value or a list of values; booleans and `null` are written as `true`/`false`/`null`, which Laravel matches against JSON booleans and form strings (`"1"`/`"0"`).
+- `isRequired()` (and `required` in the payload) reads the rules, so `rules(['required'])` counts like `required()`.
+- Rules of fields without a column (`HasMany`, `BelongsToMany`, `MorphToMany`, ...) validate the request key of the field (the relation name).
+- `MorphTo` rules: unkeyed rules apply to the id column; `['notable_type' => ..., 'notable_id' => ...]` apply to each column; context rules apply too. With declared morph types, the type column must be one of their aliases or resource keys.
+- The `rules` sent to the frontend contain strings only: rule objects that can be written as a string (`Rule::in()`, `Rule::unique()`) are sent as that string; closures and other objects are left out.
 
 `validationMessages()` sets custom error messages for store and update. A key that is a rule name applies to the field's attribute; a key containing a dot is used as the full validator key (for nested or `MorphTo` attributes). Each message goes through `__()`, so a translation key or a string listed in the JSON translation files is translated, and the usual placeholders (`:attribute`, `:max`) work:
 
@@ -199,8 +206,8 @@ MultiImage::make('Photos', 'photos')
 From `DefaultValueTrait`:
 
 ```php
-public function default(mixed $value): static
-public function defaultUsing(callable $callback): static          // ($request, $model, $resource)
+public function default(mixed $value): static                     // a string is a literal, even 'date' or 'time'
+public function defaultUsing(callable $callback): static          // ($request, $model, $resource); any callable, string ones too
 public function defaultFromAttribute(string $attribute): static   // supports dot notation
 public function defaultWhen(callable $condition, mixed $value): static
 ```

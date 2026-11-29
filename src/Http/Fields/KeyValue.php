@@ -366,6 +366,47 @@ class KeyValue extends Field implements \SchoolAid\Nadota\Http\Fields\Contracts\
         return $rules;
     }
 
+    /**
+     * Per-key rules (schema `rules`, keyRules()) as `{attribute}.{key}`, picked up by
+     * ProcessesFields::buildValidationRules(). A key that is not required also accepts null (an
+     * emptied input), as the format rules of other fields do.
+     *
+     * @return array
+     */
+    public function getNestedRules(): array
+    {
+        $nested = [];
+
+        foreach ($this->keyRules as $key => $rules) {
+            $rules = is_array($rules) ? $rules : explode('|', $rules);
+            $strings = array_filter($rules, 'is_string');
+
+            if (!in_array('required', $strings, true) && !in_array('nullable', $strings, true)) {
+                array_unshift($rules, 'nullable');
+            }
+
+            // A dot inside a key is part of the key, not a nested path
+            $nested[$this->getAttribute() . '.' . str_replace('.', '\\.', (string) $key)] = array_values($rules);
+        }
+
+        return $nested;
+    }
+
+    /**
+     * Decode a JSON object sent as text (a multipart form) before validation, so the per-key rules
+     * see its keys. An empty one ('{}', '[]') is left as is: fill() turns it into null when nullable.
+     */
+    public function normalizeInput(mixed $value): mixed
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+
+        $decoded = json_decode($value, true);
+
+        return is_array($decoded) && $decoded !== [] ? $decoded : $value;
+    }
+
     protected function getProps(Request $request, ?Model $model, ?ResourceInterface $resource): array
     {
         return array_merge(parent::getProps($request, $model, $resource), [

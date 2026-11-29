@@ -73,13 +73,13 @@ Textarea::make('Notes', 'notes')->rows(6);
 
 ## RichText
 
-`RichText` (`type: richText`) — WYSIWYG HTML editor. Sanitization is enabled by default.
+`RichText` (`type: richText`) — WYSIWYG HTML editor. Sanitization is enabled by default and runs on the server too (see [Html](#html)).
 
 | Method | Description |
 | ------ | ----------- |
 | `sanitize(bool $sanitize = true)` | Toggle HTML sanitization. |
 | `withoutSanitization()` | Disable sanitization (use with caution). |
-| `allowedTags(array $tags)` | Whitelist of HTML tags. |
+| `allowedTags(array $tags)` | Whitelist of HTML tags; others are unwrapped (text kept). |
 | `toolbar(array $toolbar)` | Toolbar configuration (format depends on the frontend editor). |
 | `editorPlaceholder(string $placeholder)` | Placeholder text for the editor. |
 
@@ -93,7 +93,7 @@ RichText::make('Body', 'body')
 
 ## VariableText
 
-`VariableText` (`type: variableText`) — templated text containing variables such as `$name` or `{{ name }}`. Required variables that are missing from the submitted text fail validation.
+`VariableText` (`type: variableText`) — templated text containing variables such as `$name` or `{{ name }}`. Required variables that are missing from the submitted text fail validation (a variable ends where its name does when there is no suffix: `$name_full` is not `$name`); a value that is not text fails too.
 
 | Method | Description |
 | ------ | ----------- |
@@ -110,7 +110,7 @@ RichText::make('Body', 'body')
 | `mustacheStyle()` | Use `{{ ... }}` delimiters. |
 | `colonStyle()` | Use `:variable` delimiters. |
 | `rows(int $rows)` | Textarea rows. |
-| `maxLength(int $maxLength)` | Maximum text length. |
+| `maxLength(int $maxLength)` | Maximum text length (frontend and `max:` rule). |
 
 ```php
 VariableText::make('Template', 'template')
@@ -176,13 +176,13 @@ Count::make('Posts', 'posts')
 
 ## Date
 
-`Date` (`type: date`). Display format defaults to `Y-m-d`; empty submissions are stored as `null`.
+`Date` (`type: date`). Display format defaults to `Y-m-d`; empty submissions are stored as `null`. The submitted value is validated with `date` (plus `nullable` unless required), and `min()`/`max()` add `after_or_equal:`/`before_or_equal:`. A declared `date_format:` rule replaces `date` and the limits.
 
 | Method | Description |
 | ------ | ----------- |
 | `format(string $format)` | Display format. |
-| `min(\DateTimeInterface $date)` | Earliest selectable date. |
-| `max(\DateTimeInterface $date)` | Latest selectable date. |
+| `min(\DateTimeInterface $date)` | Earliest date (frontend and `after_or_equal` rule). |
+| `max(\DateTimeInterface $date)` | Latest date (frontend and `before_or_equal` rule). |
 
 ```php
 Date::make('Birthday', 'birthday')->format('d/m/Y');
@@ -192,7 +192,7 @@ Date::make('Birthday', 'birthday')->format('d/m/Y');
 
 ## DateTime
 
-`DateTime` (`type: datetime`). Display format defaults to `Y-m-d H:i:s`. Values are parsed (using the display format first, then ISO 8601) and re-formatted to the store format on save.
+`DateTime` (`type: datetime`). Display format defaults to `Y-m-d H:i:s`. Values are parsed (using the display format first, then ISO 8601) and re-formatted to the store format on save. Validation: a value in the display format is turned into the store format first, then checked with `date` (plus `nullable` unless required) and the `min()`/`max()` limits (`after_or_equal:`/`before_or_equal:`, in the store format). A declared `date_format:` rule replaces `date` and the limits.
 
 | Method | Description |
 | ------ | ----------- |
@@ -212,12 +212,12 @@ DateTime::make('Published at', 'published_at')
 
 ## Time
 
-`Time` (`type: time`). Display format defaults to `H:i:s`; `DateTimeInterface` values are formatted on resolve.
+`Time` (`type: time`). Display format defaults to `H:i:s`; `DateTimeInterface` values are formatted on resolve. The submitted value (`8:00`, `08:00`, `08:00:00`, or a value in the display format such as `8:05 PM`) is turned into `H:i:s` and validated with `date_format:H:i:s`; `min()`/`max()` add `after_or_equal:`/`before_or_equal:`.
 
 | Method | Description |
 | ------ | ----------- |
-| `format(string $format)` | Display format. |
-| `min(string $time)` / `max(string $time)` | Time bounds. |
+| `format(string $format)` | Display format (also accepted as input). |
+| `min(string $time)` / `max(string $time)` | Time bounds (frontend and validation). |
 | `step(int $seconds)` | Step interval in seconds (default `60`). |
 | `minuteStep()` | 60-second step. |
 | `quarterHourStep()` | 900-second step. |
@@ -268,7 +268,7 @@ Toggle::make('Notifications', 'notify')->trueLabel('Enabled')->falseLabel('Disab
 
 | Method | Description |
 | ------ | ----------- |
-| `options(array $options)` | Associative `value => label` array, or pre-formatted `[{value,label}]`. |
+| `options(array $options)` | Associative `value => label` array. The value must be one of them (see [Option validation](#option-validation)). |
 | `inline(bool $inline = true)` | Lay options out inline. |
 
 ```php
@@ -294,6 +294,11 @@ Radio::make('Plan', 'plan')->options(['free' => 'Free', 'pro' => 'Pro'])->inline
 | `optionKeys(string $valueKey, string $labelKey)` | Set both keys at once. |
 | `uuidValueFormat()` | Shorthand for `optionKeys('uuid', 'value')`. |
 | `withLabel(bool $withLabel = true)` | Make `resolve()` return `{value, label}` objects. |
+| `withoutOptionsValidation()` | Accept values outside `options()` (see below). |
+
+### Option validation
+
+`Select`, `Radio`, `CheckboxList` and `Status` validate the submitted value against their static options with an `in:` rule (sent to the frontend in `rules` as well), plus `nullable` unless the field is required. With `multiple()` (Select) and for `CheckboxList` the rule list also gets `array`, and every item is checked; the error is reported under the field key. No rule is added when the field has no options, when its options come from `optionsFromEndpoint()`, `cascadeFrom()` or `scopedBy()`, or after `withoutOptionsValidation()`.
 
 ```php
 Select::make('Status', 'status')
@@ -310,7 +315,7 @@ Select::make('Status', 'status')
 
 | Method | Description |
 | ------ | ----------- |
-| `options(array $options)` | Associative `value => label` or pre-formatted options. |
+| `options(array $options)` | Associative `value => label` or pre-formatted options. Checked values must be among them (see [Option validation](#option-validation)). |
 | `min(int $min)` | Minimum selections (adds `array` + `min:` rules). |
 | `max(int $max)` | Maximum selections (adds `array` + `max:` rules). |
 | `limit(int $max)` | Alias of `max()`. |
@@ -326,7 +331,7 @@ CheckboxList::make('Tags', 'tags')
 
 ## Status
 
-`Status` (`type: status`, component `FieldStatus`). A select-style field that maps stored values to colored status badges. Keys can be strings, ints, or `BackedEnum` cases. By default `resolve()` returns the raw scalar value (safe for form pre-population); on export it returns the label.
+`Status` (`type: status`, component `FieldStatus`). A select-style field that maps stored values to colored status badges. `map()` keys are strings or ints (use `Enum::CASE->value`, PHP arrays cannot hold enum keys); `addStatus()` also takes a `BackedEnum` case. The submitted value must be one of the statuses (see [Option validation](#option-validation)). By default `resolve()` returns the raw scalar value (safe for form pre-population); on export it returns the label.
 
 | Method | Description |
 | ------ | ----------- |
@@ -412,7 +417,7 @@ Json::make('Settings', 'settings')->indentSize(4);
 | `keyLabels(array $labels)` / `keyLabel(string $key, string $label)` | Set labels. |
 | `readonlyKeys(string\|array $keys)` | Mark keys read-only. |
 | `hideKeys(string\|array $keys)` | Hide keys. |
-| `keyRules(string $key, array\|string $rules)` | Per-key validation rules. |
+| `keyRules(string $key, array\|string $rules)` | Per-key validation rules, enforced on the server as `{attribute}.{key}` (like schema `rules`; `nullable` is added unless the rules say `required`). A JSON object sent as text is decoded first. |
 | `inputType(string $key, string $type, ?array $options = null)` | Per-key input type. |
 | `group(string $groupName, array $keys)` | Group keys together. |
 | `asTable(bool $asTable = true)` | Render as a table. |
@@ -437,12 +442,12 @@ KeyValue::make('Metadata', 'meta')
 | Method | Description |
 | ------ | ----------- |
 | `valueType(string $type)` | `string`, `number`, `integer`, `boolean`, `email`, `url`. |
-| `allowDuplicates(bool $allow = true)` / `unique()` | Toggle duplicates (`unique()` adds `distinct`). |
+| `allowDuplicates(bool $allow = true)` / `unique()` | Toggle duplicates (`unique()` adds `distinct` to every item, `{attribute}.*`). |
 | `min(int $min)` / `max(int $max)` / `length(int $length)` | Item-count bounds. |
 | `sortable(bool $sortable = true)` | Allow reordering (default on). |
 | `itemPlaceholder(string $placeholder)` | Placeholder for new items. |
 | `defaultValues(array $values)` | Default array. |
-| `itemRules(array\|string $rules)` | Validation rules for each item. |
+| `itemRules(array\|string $rules)` | Validation rules for each item, enforced on the server as `{attribute}.*` (with the type rule of `valueType()`). |
 | `options(array $options)` | Options for select-style items. |
 | `displayAsChips(bool $on = true)` | Render as chips/tags. |
 | `addButtonText(string $text)` | Add-button label. |
@@ -457,13 +462,13 @@ ArrayField::make('Aliases', 'aliases')->strings()->unique()->max(5);
 
 ## Html
 
-`Html` (`type: html`). Renders HTML for display. Sanitization is on by default.
+`Html` (`type: html`). Renders HTML for display. Sanitization is on by default and also runs on the server when the value is stored (before validation): elements that run code or plugins (`script`, `style`, `object`, `embed`, form controls, `svg`, `math`, ...) are removed with their content, `on*` handlers, `srcdoc` and unsafe `style` values are dropped, and URL attributes keep only `http(s)`, `mailto`, `tel`, relative URLs and, for `src`, `data:image/*`. Markup with nothing to remove is stored exactly as sent. This is a conservative filter, not a full HTML policy engine.
 
 | Method | Description |
 | ------ | ----------- |
 | `sanitize(bool $sanitize = true)` | Toggle sanitization. |
 | `withoutSanitization()` | Disable sanitization (use with caution). |
-| `allowedTags(array $tags)` | Whitelist of HTML tags. |
+| `allowedTags(array $tags)` | Whitelist of HTML tags; others are unwrapped (text kept). |
 
 ```php
 Html::make('Banner', 'banner_html')->allowedTags(['div', 'span', 'a']);

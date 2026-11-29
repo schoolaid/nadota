@@ -179,7 +179,7 @@ it('rejects an impossible calendar date instead of rolling it over', function ()
 
 it('validates the submitted value as a date', function () {
     expect(Validator::make(['p' => 'not a date'], ['p' => DateTime::make('P', 'p')->getRules()])->fails())->toBeTrue();
-})->skip('ISSUE FLD-013: DateTime adds no date rule, an unparseable value reaches the Eloquent cast and fails with HTTP 500');
+});
 
 it('shows no date for an empty column even with a default, like every field (FLD-015)', function () {
     $field = DateTime::make('P', 'published_at')->default('2020-01-01 00:00:00');
@@ -195,4 +195,19 @@ it('uses the displayUsing callback', function () {
 
 it('converts an ISO value with an offset to the application timezone', function () {
     expect(storeDateTime(DateTime::make('P', 'p'), '2024-01-15T10:30:00+02:00'))->toBe('2024-01-15 08:30:00');
+});
+
+it('accepts a value in the display format and enforces min and max', function () {
+    $field = DateTime::make('P', 'p')->format('d/m/Y H:i')
+        ->min(Carbon::parse('2024-01-01 08:00:00'))
+        ->max(Carbon::parse('2024-12-31 18:00:00'));
+    $passes = fn (mixed $value) => Validator::make(['p' => $field->normalizeInput($value)], ['p' => $field->getRules()])->passes();
+
+    expect($field->getRules())->toBe(['nullable', 'date', 'after_or_equal:2024-01-01 08:00:00', 'before_or_equal:2024-12-31 18:00:00'])
+        ->and($field->normalizeInput('15/01/2024 10:00'))->toBe('2024-01-15 10:00:00')
+        ->and($passes('15/01/2024 10:00'))->toBeTrue()
+        ->and($passes('2024-06-01T10:30:00Z'))->toBeTrue()
+        ->and($passes('15/01/2023 10:00'))->toBeFalse()
+        ->and($passes(null))->toBeTrue()
+        ->and(DateTime::make('P', 'p')->rules(['date_format:Y-m-d'])->getRules())->toBe(['nullable', 'date_format:Y-m-d']);
 });

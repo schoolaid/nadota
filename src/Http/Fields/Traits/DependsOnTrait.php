@@ -34,7 +34,7 @@ trait DependsOnTrait
     {
         $fields = is_array($fields) ? $fields : [$fields];
         $dto = $this->getDependencyDTO();
-        $dto->fields = array_unique(array_merge($dto->fields, $fields));
+        $dto->fields = array_values(array_unique(array_merge($dto->fields, $fields)));
 
         return $this;
     }

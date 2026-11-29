@@ -312,6 +312,19 @@ class ArrayField extends Field
         return array_values($value); // Re-index array
     }
 
+    /**
+     * Empty items (what a blank row of the form sends) are dropped before validation, so the item
+     * rules ({attribute}.*) only see real items; they would be dropped on save anyway (cleanItems()).
+     */
+    public function normalizeInput(mixed $value): mixed
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+
+        return array_values(array_filter($value, fn ($item) => $item !== null && $item !== ''));
+    }
+
     public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed
     {
         return $this->cleanItems(parent::resolveForStore($request, $model, $resource, $value));
@@ -376,12 +389,25 @@ class ArrayField extends Field
             $rules[] = "max:{$this->maxItems}";
         }
 
-        // Distinct values if duplicates not allowed
+        // `distinct` for unique() goes on the items, see getNestedRules()
+        return $this->uniqueRules($rules);
+    }
+
+    /**
+     * Rules for every item (`{attribute}.*`): the item rules and the type rule of getItemRules(),
+     * and `distinct` when duplicates are not allowed. Picked up by ProcessesFields::buildValidationRules().
+     *
+     * @return array
+     */
+    public function getNestedRules(): array
+    {
+        $rules = $this->getItemRules();
+
         if (!$this->allowDuplicates) {
             $rules[] = 'distinct';
         }
 
-        return array_unique($rules);
+        return $rules === [] ? [] : [$this->getAttribute() . '.*' => $rules];
     }
 
     /**

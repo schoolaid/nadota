@@ -22,7 +22,8 @@ trait DefaultValueTrait
 
     public function defaultUsing(callable $callback): static
     {
-        $this->defaultValue = $callback;
+        // A Closure, so a string callable ('now') is still called: default() treats strings as literals
+        $this->defaultValue = \Closure::fromCallable($callback);
         return $this;
     }
 
@@ -64,8 +65,9 @@ trait DefaultValueTrait
             return $value;
         }
 
-        // Use callback or static default
-        if (is_callable($this->defaultValue)) {
+        // Use callback or static default. A string is always a literal, even one that names a PHP
+        // function ('date', 'time', 'max'); use defaultUsing() for a string callable.
+        if (!is_string($this->defaultValue) && is_callable($this->defaultValue)) {
             return call_user_func($this->defaultValue, $request, $item, $resource);
         }
         

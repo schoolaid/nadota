@@ -3,7 +3,9 @@
 namespace SchoolAid\Nadota\Http\Services\Traits;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
@@ -61,14 +63,19 @@ trait ProcessesFields
      *
      * @param Collection $fields
      * @param Model|null $model For update operations, to replace :id placeholder
+     * @param Request|null $request Lets a field pick its rules from the request (DynamicField)
      * @return array
      */
-    protected function buildValidationRules(Collection $fields, ?Model $model = null): array
+    protected function buildValidationRules(Collection $fields, ?Model $model = null, ?Request $request = null): array
     {
         $isUpdate = $model !== null;
         $rules = [];
 
         foreach ($fields as $field) {
+            if ($request !== null && method_exists($field, 'prepareForValidation')) {
+                $field->prepareForValidation($request, $model);
+            }
+
             if ($field instanceof MorphTo) {
                 $this->addMorphToRules($field, $rules, $model);
             } else {
@@ -76,7 +83,7 @@ trait ProcessesFields
                     ? $field->getRulesFor($isUpdate)
                     : $field->getRules();
 
-                $rules[$field->getAttribute()] = $model
+                $rules[$field->getValidationKey()] = $model
                     ? $this->replaceIdPlaceholder($fieldRules, $model)
                     : $fieldRules;
 
@@ -123,30 +130,45 @@ trait ProcessesFields
     {
         $typeAttribute = $field->getMorphTypeAttribute();
         $idAttribute = $field->getMorphIdAttribute();
-        $fieldRules = $field->getRules();
+        // The context rules (creationRules()/updateRules()) apply as for every other field
+        $fieldRules = $field->getRulesFor($model !== null);
+
+        // The type must be one of the declared morph types: an unknown one was stored as null or,
+        // through ResourceManager, answered with a 500
+        $typeValues = $field->getMorphTypeValues();
+        if ($typeValues !== []) {
+            $typeRule = (string) Rule::in($typeValues);
+            $declared = $fieldRules[$typeAttribute] ?? null;
+            $declared = $model && $declared !== null ? $this->replaceIdPlaceholder($declared, $model) : $declared;
+
+            $rules[$typeAttribute] = match (true) {
+                is_string($declared) => $declared . '|' . $typeRule,
+                is_array($declared) => [...$declared, $typeRule],
+                default => ['nullable', $typeRule],
+            };
+            unset($fieldRules[$typeAttribute]);
+        }
 
         if (empty($fieldRules)) {
             return;
         }
 
-        // If rules are provided as array with specific keys
+        // Rules without a key (required(), rules(['integer'])) belong to the id column
+        $looseRules = array_values(array_filter($fieldRules, 'is_int', ARRAY_FILTER_USE_KEY));
+
+        // Rules keyed by the type and id columns
         if (isset($fieldRules[$typeAttribute])) {
             $rules[$typeAttribute] = $model
                 ? $this->replaceIdPlaceholder($fieldRules[$typeAttribute], $model)
                 : $fieldRules[$typeAttribute];
         }
 
-        if (isset($fieldRules[$idAttribute])) {
-            $rules[$idAttribute] = $model
-                ? $this->replaceIdPlaceholder($fieldRules[$idAttribute], $model)
-                : $fieldRules[$idAttribute];
-        }
+        $idRules = $fieldRules[$idAttribute] ?? ($looseRules ?: null);
 
-        // If rules are provided as single string/array, apply to id field
-        if (!isset($fieldRules[$typeAttribute]) && !isset($fieldRules[$idAttribute])) {
+        if ($idRules !== null) {
             $rules[$idAttribute] = $model
-                ? $this->replaceIdPlaceholder($fieldRules, $model)
-                : $fieldRules;
+                ? $this->replaceIdPlaceholder($idRules, $model)
+                : $idRules;
         }
     }
 

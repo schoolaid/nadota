@@ -6,6 +6,8 @@ use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 
 class RichText extends Field
 {
+    use Traits\SanitizesHtmlTrait;
+
     protected bool $sanitize = true;
     protected ?array $allowedTags = null;
     protected ?array $toolbar = null;
@@ -35,7 +37,8 @@ class RichText extends Field
     }
 
     /**
-     * Set allowed HTML tags for sanitization.
+     * Set allowed HTML tags for sanitization: with sanitization on, other tags are unwrapped on the
+     * backend (their text is kept). See SanitizesHtmlTrait.
      */
     public function allowedTags(array $tags): static
     {
@@ -64,10 +67,13 @@ class RichText extends Field
 
     /**
      * An emptied editor still sends markup (`<p></p>`, `<p><br></p>`, spaces): that passed `required`
-     * and stored an empty body. HTML without text or media is null before validation.
+     * and stored an empty body. HTML without text or media is null before validation. The markup
+     * is sanitized first (SanitizesHtmlTrait).
      */
     public function normalizeInput(mixed $value): mixed
     {
+        $value = $this->sanitizeHtml($value);
+
         if (!is_string($value)) {
             return $value;
         }

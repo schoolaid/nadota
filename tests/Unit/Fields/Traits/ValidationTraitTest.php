@@ -107,14 +107,14 @@ it('can use requiredIf validation', function () {
     $field = Input::make('Company', 'company')
         ->requiredIf('is_business', true);
     
-    expect($field->getRules())->toContain('required_if:is_business,1');
+    expect($field->getRules())->toContain('required_if:is_business,true');
 });
 
 it('can use requiredUnless validation', function () {
     $field = Input::make('Reason', 'reason')
         ->requiredUnless('approved', true);
     
-    expect($field->getRules())->toContain('required_unless:approved,1');
+    expect($field->getRules())->toContain('required_unless:approved,true');
 });
 
 it('removes duplicate rules', function () {
@@ -198,7 +198,7 @@ it('reports required when the rule was added through rules()', function () {
 
     expect($field->isRequired())->toBeTrue()
         ->and($field->toArray(createNadotaRequest())['required'])->toBeTrue();
-})->skip('ISSUE TRT-008: isRequired() without context only reads the required() flag, not the rules');
+});
 
 it('makes requiredIf(field, true) fire for a JSON boolean true', function () {
     $rules = ['company' => Input::make('Company', 'company')->requiredIf('is_business', true)->getRules()];
@@ -206,7 +206,7 @@ it('makes requiredIf(field, true) fire for a JSON boolean true', function () {
     $validator = \Illuminate\Support\Facades\Validator::make(['is_business' => true], $rules);
 
     expect($validator->fails())->toBeTrue();
-})->skip('ISSUE TRT-007: requiredIf() renders true as "1", Laravel compares a boolean strictly and never requires');
+});
 
 it('makes requiredIf(field, false) fire for a JSON boolean false', function () {
     $rules = ['reason' => Input::make('Reason', 'reason')->requiredIf('approved', false)->getRules()];
@@ -214,9 +214,25 @@ it('makes requiredIf(field, false) fire for a JSON boolean false', function () {
     $validator = \Illuminate\Support\Facades\Validator::make(['approved' => false], $rules);
 
     expect($validator->fails())->toBeTrue();
-})->skip('ISSUE TRT-007: requiredIf() renders false as an empty string ("required_if:approved,")');
+});
 
 it('treats a string rule that names a PHP function as a rule', function (string $rule) {
     expect(Input::make('Born', 'born')->rules($rule)->getRules())->toBe([$rule]);
-})->with(['date', 'file'])
-    ->skip('ISSUE TRT-004: rules() calls is_callable() on strings, date()/file() are invoked');
+})->with(['date', 'file']);
+
+it('keeps a closure that takes ($attribute, $value, $fail) as a closure rule', function () {
+    $rule = fn ($attribute, $value, $fail) => $value === 'bad' ? $fail('no') : null;
+
+    $rules = Input::make('Name', 'name')->rules($rule)->getRules();
+
+    expect($rules)->toBe([$rule])
+        ->and(\Illuminate\Support\Facades\Validator::make(['name' => 'bad'], ['name' => $rules])->fails())->toBeTrue();
+});
+
+it('applies context rules next to a closure rule', function () {
+    $rule = fn ($attribute, $value, $fail) => null;
+    $field = Input::make('Name', 'name')->rules([$rule, 'required'])->updateRules(['nullable']);
+
+    expect($field->getRulesFor(true))->toBe(['nullable', $rule])
+        ->and($field->getRulesFor(false))->toBe(['required', $rule]);
+});
