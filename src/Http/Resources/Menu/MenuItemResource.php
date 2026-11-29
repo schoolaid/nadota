@@ -20,7 +20,7 @@ class MenuItemResource extends JsonResource
             'icon' => $this->resource->getIcon(),
             'apiUrl' => $this->resource->getApiUrl(),
             'frontendUrl' => $this->resource->getFrontendUrl(),
-            'children' => [],
+            'children' => (new MenuResource($this->resource->getChildren()))->toArray($request),
             'order' => $this->resource->getOrder(),
             'isResource' => $this->resource->isResource(),
         ];

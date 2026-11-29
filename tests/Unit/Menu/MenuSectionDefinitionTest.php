@@ -68,4 +68,4 @@ it('carries collapsible and defaultCollapsed into the menu payload', function ()
 
     expect($payload)->toHaveKey('collapsible', false)
         ->and($payload)->toHaveKey('defaultCollapsed', true);
-})->skip('ISSUE AUD-006: collapsible/defaultCollapsed are stored on the definition but dropped by toMenuSection() and MenuSectionResource');
+});

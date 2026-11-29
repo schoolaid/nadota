@@ -60,4 +60,4 @@ it('uses the latest configureMenuSections() callback even after sections were re
     NadotaService::configureMenuSections(fn () => [MenuSectionDefinition::make('content', 'Second')]);
 
     expect(NadotaService::getMenuSection('content')->getLabel())->toBe('Second');
-})->skip('ISSUE AUD-009: getMenuSections() caches the first evaluation in a static and never re-reads the callback');
+});

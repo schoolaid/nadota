@@ -15,6 +15,8 @@ class MenuSection implements MenuItemInterface
     protected bool $enableSearch;
     protected int $order;
     protected bool $isResource = false;
+    protected bool $collapsible = true;
+    protected bool $defaultCollapsed = false;
 
     public function __construct(
         string $title,
@@ -68,6 +70,28 @@ class MenuSection implements MenuItemInterface
     public function setChildren(array $children): void
     {
         $this->children = $children;
+    }
+
+    public function collapsible(bool $collapsible = true): static
+    {
+        $this->collapsible = $collapsible;
+        return $this;
+    }
+
+    public function defaultCollapsed(bool $defaultCollapsed = true): static
+    {
+        $this->defaultCollapsed = $defaultCollapsed;
+        return $this;
+    }
+
+    public function isCollapsible(): bool
+    {
+        return $this->collapsible;
+    }
+
+    public function isDefaultCollapsed(): bool
+    {
+        return $this->defaultCollapsed;
     }
 
     public function isSearchEnabled(): bool

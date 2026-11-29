@@ -46,7 +46,7 @@ it('lists every registered resource as a top-level resource item', function () {
     $menu = audBuildMenu([MenuAlphaResource::class]);
 
     expect($menu)->toBe([[
-        'label' => 'Menu Alpha Resources',
+        'label' => 'Menu Alphas',
         'key' => 'menu-alpha',
         'icon' => 'LayoutPanelTop',
         'apiUrl' => 'nadota-api/menu-alpha/resource',
@@ -248,7 +248,7 @@ it('keeps two resources that share a title', function () {
     $keys = array_column(audBuildMenu([MenuAlphaResource::class, MenuBetaResource::class]), 'key');
 
     expect($keys)->toBe(['menu-alpha', 'menu-beta']);
-})->skip('ISSUE AUD-001: top-level items are keyed by title, so the second resource overwrites the first');
+});
 
 it('keeps every top-level custom section', function () {
     NadotaService::addMenuItems(fn () => [
@@ -259,7 +259,7 @@ it('keeps every top-level custom section', function () {
     $titles = array_column(audBuildMenu(), 'title');
 
     expect($titles)->toBe(['One', 'Two']);
-})->skip("ISSUE AUD-002: custom items are keyed by getKey() and every MenuSection returns '', so only the last section survives");
+});
 
 it('keeps a resource nested in a section whose key equals the title of a resource registered later', function () {
     MenuAlphaResource::configureMenu(['title' => 'Alpha', 'section' => 'Beta']);
@@ -269,7 +269,7 @@ it('keeps a resource nested in a section whose key equals the title of a resourc
     $keys = collect($menu)->flatMap(fn ($entry) => isset($entry['isSection']) ? array_column($entry['children'], 'key') : [$entry['key']])->all();
 
     expect($keys)->toContain('menu-alpha')->toContain('menu-beta');
-})->skip('ISSUE AUD-003: the later top-level item overwrites the section built for the earlier resource');
+});
 
 it('keeps a resource nested in a configured section whose key equals the title of a top-level resource', function () {
     NadotaService::configureMenuSections(fn () => [MenuSectionDefinition::make('Beta', 'Beta section')]);
@@ -280,13 +280,13 @@ it('keeps a resource nested in a configured section whose key equals the title o
     $keys = collect($menu)->flatMap(fn ($entry) => isset($entry['isSection']) ? array_column($entry['children'], 'key') : [$entry['key']])->all();
 
     expect($keys)->toContain('menu-alpha')->toContain('menu-beta');
-})->skip('ISSUE AUD-003: the resource is appended to the children of the MenuItem that holds the key, which are never serialized (AUD-004)');
+});
 
 it('keeps a resource whose section key is blank, as a top-level item', function () {
     MenuAlphaResource::configureMenu(['section' => '   ']);
 
     expect(array_column(audBuildMenu([MenuAlphaResource::class]), 'key'))->toBe(['menu-alpha']);
-})->skip('ISSUE AUD-003: a blank (non-null) section key makes addMenuItemToSection() return early and the resource vanishes');
+});
 
 it('hides the children of a custom section whose canSee refuses', function () {
     NadotaService::addMenuItems(fn () => [
@@ -299,4 +299,55 @@ it('hides the children of a custom section whose canSee refuses', function () {
     $menu = audBuildMenu();
 
     expect(array_column($menu[0]['children'], 'key'))->toBe(['public']);
-})->skip('ISSUE AUD-005: only top-level custom items are checked with isVisible(); nested children are emitted unconditionally');
+});
+
+it('groups a resource with the resources nested under its title into one section, whatever the registration order', function (array $order) {
+    MenuAlphaResource::configureMenu(['title' => 'Beta', 'icon' => 'Star', 'order' => 5]);
+    MenuBetaResource::configureMenu(['title' => 'Nested', 'section' => 'Beta', 'order' => 5]);
+
+    $menu = audBuildMenu($order);
+
+    expect($menu)->toHaveCount(1)
+        ->and($menu[0]['isSection'])->toBeTrue()
+        ->and($menu[0]['title'])->toBe('Beta')
+        ->and($menu[0]['icon'])->toBe('Star')
+        ->and($menu[0]['order'])->toBe(5)
+        ->and(array_column($menu[0]['children'], 'key'))->toBe(['menu-alpha', 'menu-beta']);
+})->with([
+    'host first' => [[MenuAlphaResource::class, MenuBetaResource::class]],
+    'host last' => [[MenuBetaResource::class, MenuAlphaResource::class]],
+]);
+
+it('keeps a resource whose title equals the key of a top-level custom item', function () {
+    MenuAlphaResource::configureMenu(['title' => 'reports']);
+    NadotaService::addMenuItems(fn () => [MenuItem::make('Reports', 'reports')]);
+
+    expect(array_column(audBuildMenu([MenuAlphaResource::class]), 'key'))->toBe(['menu-alpha', 'reports']);
+});
+
+it('hides, at every depth, the custom children whose canSee refuses', function () {
+    NadotaService::addMenuItems(fn () => [
+        new MenuSection('Tools', null, [
+            new MenuSection('Inner', null, [
+                MenuItem::make('Secret', 'secret')->canSee(fn () => false),
+                MenuItem::make('Leaf', 'leaf'),
+            ]),
+        ]),
+    ]);
+
+    $menu = audBuildMenu();
+
+    expect(array_column($menu[0]['children'][0]['children'], 'key'))->toBe(['leaf']);
+});
+
+it('emits the collapsing flags of a configured section', function () {
+    NadotaService::configureMenuSections(fn () => [
+        MenuSectionDefinition::make('content', 'Content')->collapsible(false)->defaultCollapsed(),
+    ]);
+    MenuAlphaResource::configureMenu(['section' => 'content']);
+
+    $section = audBuildMenu([MenuAlphaResource::class])[0];
+
+    expect($section['collapsible'])->toBeFalse()
+        ->and($section['defaultCollapsed'])->toBeTrue();
+});

@@ -23,6 +23,8 @@ class NadotaService
 	public static function configureMenuSections(callable $callback): void
 	{
 		static::$menuSectionsUsing = $callback;
+		// A new callback replaces the definitions read from the previous one.
+		static::$menuSections = [];
 	}
 
 	public static function getMenuSections(): array
@@ -48,11 +50,16 @@ class NadotaService
 	/**
 	 * Exclude resource classes from being registered.
 	 *
+	 * Works from a service provider's register() or boot(): exclusions given before the
+	 * package boots are applied when it registers the resources, later ones right away.
+	 *
 	 * @param array<class-string> $resourceClasses
 	 */
 	public static function excludeResources(array $resourceClasses): void
 	{
 		static::$excludedResources = array_merge(static::$excludedResources, $resourceClasses);
+
+		ResourceManager::removeResourcesByClass($resourceClasses);
 	}
 
 	/**

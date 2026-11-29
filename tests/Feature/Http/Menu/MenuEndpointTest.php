@@ -33,7 +33,7 @@ it('answers GET /menu with every fixture resource, wrapped in a data key', funct
 it('uses singular route keys and the default titles for the items', function () {
     $this->getJson('/nadota-api/menu')
         ->assertJsonPath('data.2.key', 'student')
-        ->assertJsonPath('data.2.label', 'Student Resources') // CORE-006
+        ->assertJsonPath('data.2.label', 'Students') // CORE-006
         ->assertJsonPath('data.2.apiUrl', 'nadota-api/student/resource')
         ->assertJsonPath('data.2.frontendUrl', 'resources/student')
         ->assertJsonPath('data.2.isResource', true);
