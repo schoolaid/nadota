@@ -38,6 +38,11 @@ Area owner: AUD agent, 2026-11-02. Issues: [audit.md](./audit.md). Narrative aud
 
 ## Pending (and why)
 
+> All resolved on `feat/nadota-auditoria` (2026-11-28): HTTP tests for AUD-013 (covered by the OPS-022
+> test), AUD-021 and AUD-022 (`6eb6222`, `6b29e9f`); AUD-019 primary-key tiebreaker checked on MariaDB
+> (`aab1b2a`); AUD-020 query-count test (`aab1b2a`); the configuration doc fixes applied to the real docs
+> (`4c357f8`). The list below is kept as written at the audit.
+
 - **HTTP regression tests for AUD-013, AUD-021, AUD-022** (export ability, action validation, action
   exception mapping) — the HTTP routes for actions/exports belong to the OPS area. The bugs are covered
   here at controller/service level; the HTTP reproduction is described in each finding.
