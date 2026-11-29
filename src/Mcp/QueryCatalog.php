@@ -275,14 +275,14 @@ class QueryCatalog
     }
 
     /**
-     * A `Status` with options gets a DefaultFilter (`LIKE`) from Nadota: `proc` matched
-     * `processed` and lists were not accepted. Here it is exposed as `oneOf` and applied with
-     * `whereIn` on the column; the panel keeps Nadota's filter.
+     * A `Status` with options gets a SelectFilter from Nadota (it was a `LIKE` DefaultFilter
+     * before FLT-024). Here it is exposed as `oneOf` and applied with `whereIn` on the column,
+     * so the column must exist (ResourceListValidator checks it).
      */
     public function isExactStatus(Field $field, Filter $filter): bool
     {
         return $field->getType() === FieldType::STATUS->value
-            && $filter::class === DefaultFilter::class
+            && $filter::class === SelectFilter::class
             && $this->types->options($field) !== [];
     }
 
