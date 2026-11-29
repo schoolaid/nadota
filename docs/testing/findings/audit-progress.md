@@ -87,3 +87,9 @@ Area owner: AUD agent, 2026-11-02. Issues: [audit.md](./audit.md). Narrative aud
 
 Issues verified by reading only (no test): AUD-019, AUD-020, AUD-026, AUD-027 (partly pinned in `ActionTest`),
 AUD-036 (pinned), AUD-037.
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 37 AUD issues, 6 were closed before that branch and
+31 on it. No `ISSUE` skip is left in the suite.

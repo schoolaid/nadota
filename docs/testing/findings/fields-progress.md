@@ -122,3 +122,9 @@ coverage guard).
 | `Toggle` | `ToggleTest` | 21 (4) | R | full — FLD-010 open |
 | `URL` | `URLTest` | 10 | R, S | full |
 | `VariableText` | `VariableTextTest` | 13 (3) | R, S | full — FLD-022 open |
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 33 FLD issues, 4 were closed before that branch and
+29 on it. No `ISSUE` skip is left in the suite.

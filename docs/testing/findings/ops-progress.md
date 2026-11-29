@@ -94,3 +94,12 @@ checked to fail when un-skipped). Ran 3× in random order with no state leaks.
 | GET `/{r}/resource/export` | Export/ExportControllerTest.php | 26 (19 + 7) | full |
 
 Counts with `~` are split by hand from shared `describe()` blocks (errors/authorization datasets hit several routes).
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 28 OPS issues, 13 were closed before that branch and
+15 on it. No `ISSUE` skip is left in the suite.
+Not plainly fixed:
+- OPS-026: closed by decision — kept public, documented: `/options` publishes resource and filter keys to guests, and `fields()`/`filters()` must tolerate a null user
+- OPS-027: partly fixed — unknown ids, custom event labels and empty column sets fixed; soft-deleted targets stay included (decision); the dead `morphedByMany` arm and the empty 200 for an unknown morph type are left

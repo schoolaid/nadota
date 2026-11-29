@@ -7,6 +7,10 @@ construction, serialisation, resolve and persistence/application were all
 asserted, "partial" means some aspect is left, and the reason is in that area's
 progress file.
 
+> The test counts and "skipped" columns below are the 2026-11-02 snapshot. Since
+> `feat/nadota-auditoria` (2026-11-28) every `ISSUE` regression test is un-skipped: the suite has
+> 3338 tests and no skip. Issue status lives in [ISSUES.md](./ISSUES.md).
+
 Guard rails:
 
 - `tests/Feature/Http/Fields/FixtureResourcesUseEveryFieldTest.php` fails if a
@@ -176,7 +180,7 @@ coverage guard).
 | `GET /{key}/resource/info` | ResourceMetaEndpointsTest, ResourceAuthorizationTest | 7 | full |
 | `GET /{key}/resource/fields` | ResourceMetaEndpointsTest, ResourceAuthorizationTest | 5 | full |
 | `GET /{key}/resource/filters` | ResourceMetaEndpointsTest, ResourceAuthorizationTest | 5 | partial (payload only) |
-| `GET /{key}/resource/lens` | ResourceMetaEndpointsTest | 1 (skipped) | none — dead route (CORE-002) |
+| `GET /{key}/resource/lens` | ResourceMetaEndpointsTest | 1 | route removed (CORE-002): `/lens` now answers 404 through show |
 | `GET /{key}/resource/data` | ResourceMetaEndpointsTest, ResourceAuthorizationTest | 8 | partial (mostly skipped: HTTP-005, CORE-004) |
 
 | Service / pipe | Covered through | Coverage |

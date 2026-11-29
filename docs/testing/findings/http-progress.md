@@ -96,3 +96,9 @@ un-skipped once and fails today). Stable over several random seeds.
 | `ResourceDestroyService`, `ResourceRestoreService`, `ResourceForceDeleteService` | destroy / restore-force / hooks tests | full |
 | `Handlers/DefaultValueHandler` | `ServiceIntegration/DefaultValueHandlerTest` | full (unused by the services: HTTP-009) |
 | `ResourceAuthorizationService` (route usage) | ResourceAuthorizationTest, ResourcePermissionsTest | full for viewAny/view/create/update/delete/restore/forceDelete; attach/detach only through the permissions block |
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 17 HTTP issues, 2 were closed before that branch and
+15 on it. No `ISSUE` skip is left in the suite.

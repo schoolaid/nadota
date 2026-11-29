@@ -92,3 +92,9 @@ repeated with three random seeds and the result was stable.
 | `RelationIndexService` filters | `Unit/Services/RelationIndexServiceFiltersTest.php`; `Feature/Http/Filters/RelationListingFiltersTest.php` | 11 + 7 | full |
 | `GET /{resource}/resource/filters` | `Feature/Http/Filters/FiltersEndpointTest.php` | 18 | full (authorization: see Pending) |
 | Index with `filters[...]` | `Feature/Http/Filters/IndexFiltersTest.php`, `FilterLabIndexTest.php` | 25 + 30 | full |
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 29 FLT issues, 0 were closed before that branch and
+29 on it. No `ISSUE` skip is left in the suite.

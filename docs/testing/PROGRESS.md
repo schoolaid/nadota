@@ -22,7 +22,7 @@ expose a bug assert the correct behaviour and are skipped with the issue id (see
 | Failing | 0 | **0** — three consecutive `composer test` runs, random seeds 1793605167, 1793605196, 1793605224 |
 | Assertions | 2067 | 7294 |
 | Test files | 79 | 183 |
-| Issues documented | — | **197** (24 high · 82 medium · 91 low) → [ISSUES.md](./ISSUES.md) |
+| Issues documented | — | **198** (24 high · 82 medium · 92 low; 197 at the end of the audit, OPS-028 was added while checking the P0 fixes) → [ISSUES.md](./ISSUES.md) |
 
 Every one of the 339 skips was run once without its skip and failed for its
 stated reason; every issue id referenced by a skip exists in `findings/`
@@ -172,7 +172,7 @@ Consolidated from the areas; each item's detail is in that area's progress file.
 ## My recommendations (beyond the brief)
 
 1. **Fix in the order given in [ISSUES.md](./ISSUES.md#suggested-fix-order)**, starting with P0 (data
-   isolation). Most of the 197 issues trace back to ten root causes listed there. Fixing root causes
+   isolation). Most of the 198 issues trace back to ten root causes listed there. Fixing root causes
    1 and 2 (one record-loading + authorization helper, and delegating persistence to `Field::fill()`)
    should close about 25 IDs.
 2. **Add a MySQL job to CI** (or run the HTTP suite against MySQL once per release). A whole class of

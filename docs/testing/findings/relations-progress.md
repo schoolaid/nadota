@@ -95,3 +95,11 @@ Result: **405 tests — 357 passed, 48 skipped** (every skip is an `ISSUE REL-�
   `vendor/maennchen/zipstream-php/src/File.php:334` during an Excel export test. Every export test file passes on its
   own, so this is cumulative memory over ~2,900 tests, not a relation test. Owner: export/infra.
 - `php -d memory_limit=1G vendor/bin/pest`: **2601 passed, 339 skipped, 0 failed**. No failure comes from the relation files.
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 21 REL issues, 1 were closed before that branch and
+20 on it. No `ISSUE` skip is left in the suite.
+Not plainly fixed:
+- REL-019: partly fixed — `per_page` capped at 100 and the sort validated; whether the search should also use `searchableRelations` stays a doubt

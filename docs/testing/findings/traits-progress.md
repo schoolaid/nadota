@@ -96,3 +96,11 @@ Result for the trait paths: **363 passed, 47 skipped, 0 failed** (stable over 3 
 | ProcessesFields | Unit/Services/Traits/ProcessesFieldsTest | 17 (14 + 3) | full |
 | SearchesOptions | Unit/Services/FieldOptions/Traits/SearchesOptionsTest | 20 (19 + 1) | full |
 | SelectsDisplayAttribute | Unit/Services/FieldOptions/Traits/SelectsDisplayAttributeTest | 6 | full |
+
+## Status after `feat/nadota-auditoria` (2026-11-28)
+
+The status of each issue lives in [ISSUES.md](../ISSUES.md) (one row per id, with the commit); this log
+stays as the record of the audit. Of the 23 TRT issues, 0 were closed before that branch and
+23 on it. No `ISSUE` skip is left in the suite.
+Not plainly fixed:
+- TRT-017: open by decision — decision: not changed. Only the menu uses `apiUrl()`/`frontendUrl()` and the panel builds routes and axios calls from them; a leading `/` could break URLs relative to its `baseURL`. Change it together with the panels
