@@ -12,6 +12,7 @@ use SchoolAid\Nadota\Http\Filters\NumberFilter;
 use SchoolAid\Nadota\Http\Filters\RangeFilter;
 use SchoolAid\Nadota\Http\Filters\RelationFilter;
 use SchoolAid\Nadota\Http\Filters\SelectFilter;
+use SchoolAid\Nadota\Http\Fields\Relations\MorphTo;
 
 trait FilterableTrait
 {
@@ -394,21 +395,9 @@ trait FilterableTrait
 
                 // Formatear morphTypes
                 foreach ($morphModels as $alias => $modelClass) {
-                    $label = null;
-                    if (isset($morphResources[$alias])) {
-                        $resourceClass = $morphResources[$alias];
-                        if (method_exists($resourceClass, 'label')) {
-                            $label = $resourceClass::label();
-                        }
-                    }
-                    
-                    if (!$label) {
-                        $label = ucfirst(str_replace(['_', '-'], ' ', $alias));
-                    }
-
                     $morphTypes[$alias] = [
                         'model' => $modelClass,
-                        'label' => $label,
+                        'label' => MorphTo::morphTypeLabel($alias),
                         'resource' => $morphResources[$alias] ?? null,
                     ];
                 }

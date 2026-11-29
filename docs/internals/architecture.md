@@ -194,7 +194,7 @@ src/
     ├── Requests/                      NadotaRequest (+ traits)
     ├── Services/                      One service per operation
     │   ├── Pipes/                     Index query pipeline (see pipeline.md)
-    │   ├── Handlers/                  DefaultValueHandler, RelationHandler
+    │   ├── Handlers/                  DefaultValueHandler
     │   ├── Attachments/               BelongsToMany / HasMany / Morph attach services
     │   ├── Exporters/                 Csv / Excel exporters
     │   ├── FieldOptions/              Strategy-based option resolution

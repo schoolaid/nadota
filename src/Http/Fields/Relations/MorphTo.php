@@ -419,13 +419,15 @@ class MorphTo extends Field
      */
     protected function getMorphTypeLabel(string $alias): string
     {
-        if (isset($this->morphResources[$alias])) {
-            $resourceClass = $this->morphResources[$alias];
-            if (method_exists($resourceClass, 'label')) {
-                return $resourceClass::label();
-            }
-        }
+        return static::morphTypeLabel($alias);
+    }
 
+    /**
+     * The label of a morph type, from its alias (`study_group` → "Study Group").
+     * Shared by the field payload and the filters it generates.
+     */
+    public static function morphTypeLabel(string $alias): string
+    {
         return Str::title(str_replace(['_', '-'], ' ', $alias));
     }
 
