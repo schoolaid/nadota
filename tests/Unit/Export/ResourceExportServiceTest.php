@@ -246,3 +246,54 @@ it('lets a resource set its own export row cap', function () {
 it('answers 422 when none of the requested columns can be exported', function () {
     expect(audExportStatus(fn () => app(ResourceExportService::class)->handle(audExportRequest(['format' => 'csv', 'columns' => ['nope']]))))->toBe(422);
 });
+
+/** AuditExportStudentResource with the email column under a request-aware showWhen/hideWhen (QA B3). */
+function qaExportRequestWith(array $fields, int $userId): NadotaRequest
+{
+    $request = audExportRequest(['format' => 'csv', 'sortField' => 'name', 'sortDirection' => 'asc'], $userId);
+    $request->setResource(new class($fields) extends AuditExportStudentResource {
+        public function __construct(private array $qaFields)
+        {
+            parent::__construct();
+        }
+
+        public function fields(NadotaRequest $request): array
+        {
+            return array_map(fn (Closure $make) => $make(), $this->qaFields);
+        }
+    });
+
+    return $request;
+}
+
+it('does not export an exportable() field that showWhen or hideWhen hides from the user (QA B3)', function (Closure $email) {
+    $fields = [fn () => \SchoolAid\Nadota\Http\Fields\Input::make('Name', 'name'), $email];
+
+    $other = audExportCsv(app(ResourceExportService::class)->handle(qaExportRequestWith($fields, 1)));
+    $auditor = audExportCsv(app(ResourceExportService::class)->handle(qaExportRequestWith($fields, AuditExportStudentResource::AUDITOR_ID)));
+
+    expect($other[0])->not->toContain('Email')
+        ->and(collect($other)->flatten()->all())->not->toContain('ana@example.com')
+        ->and($auditor[0])->toContain('Email')
+        ->and(collect($auditor)->flatten()->all())->toContain('ana@example.com');
+})->with([
+    'showWhen' => [fn () => \SchoolAid\Nadota\Http\Fields\Input::make('Email', 'email')->hideFromIndex()->exportable()
+        ->showWhen(fn ($r) => $r?->user()?->getAuthIdentifier() === AuditExportStudentResource::AUDITOR_ID)],
+    'hideWhen' => [fn () => \SchoolAid\Nadota\Http\Fields\Input::make('Email', 'email')->exportable()
+        ->hideWhen(fn ($r) => $r?->user()?->getAuthIdentifier() !== AuditExportStudentResource::AUDITOR_ID)],
+    'section showWhen' => [fn () => \SchoolAid\Nadota\Http\Fields\Section::make('Private', [
+        \SchoolAid\Nadota\Http\Fields\Input::make('Email', 'email')->exportable(),
+    ])->showWhen(fn ($r) => $r?->user()?->getAuthIdentifier() === AuditExportStudentResource::AUDITOR_ID)],
+]);
+
+it('still exports an exportable() field hidden from the index by the plain flag (QA B3, OPS-018)', function () {
+    $fields = [
+        fn () => \SchoolAid\Nadota\Http\Fields\Input::make('Name', 'name'),
+        fn () => \SchoolAid\Nadota\Http\Fields\Input::make('Email', 'email')->hideFromIndex()->exportable(),
+    ];
+
+    $rows = audExportCsv(app(ResourceExportService::class)->handle(qaExportRequestWith($fields, 1)));
+
+    expect($rows[0])->toContain('Email')
+        ->and(collect($rows)->flatten()->all())->toContain('ana@example.com');
+});

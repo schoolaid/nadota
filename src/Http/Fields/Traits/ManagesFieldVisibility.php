@@ -92,6 +92,40 @@ trait ManagesFieldVisibility
     }
 
     /**
+     * Flat fields the request may see in at least one of the given views (isShowOnIndex,
+     * isShowOnDetail…). A section counts when it is shown in one of them or, for $passesConditions
+     * lists, when only its view flags hide it and its showWhen/hideWhen conditions pass.
+     *
+     * @param array<int, string> $visibilityMethods
+     * @param (callable(mixed): bool)|null $fieldPasses replaces the per-field check when given
+     */
+    public function flattenFieldsVisibleForAny(NadotaRequest $request, array $visibilityMethods, ?callable $fieldPasses = null, bool $sectionByConditions = false): Collection
+    {
+        $visible = function ($item) use ($request, $visibilityMethods): bool {
+            foreach ($visibilityMethods as $method) {
+                if ($item->{$method}($request)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        return collect($this->fields($request))
+            ->flatMap(function ($item) use ($request, $visible, $sectionByConditions) {
+                if ($item instanceof Section) {
+                    $shown = $visible($item) || ($sectionByConditions && $item->passesVisibilityConditions($request));
+
+                    return $shown ? $item->getFields() : [];
+                }
+
+                return [$item];
+            })
+            ->filter(fn ($field) => $fieldPasses ? $fieldPasses($field) : $visible($field))
+            ->values();
+    }
+
+    /**
      * Filter flat fields by visibility method.
      * Sections are flattened - their fields are extracted.
      */

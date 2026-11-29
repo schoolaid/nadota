@@ -94,8 +94,14 @@ trait ResourceExportable
      */
     public function getExportableFields(NadotaRequest $request): Collection
     {
-        return $this->flattenFields($request)
-            ->filter(fn($field) => $field->isShowOnIndex($request) || $field->isExportable())
+        // exportable() brings in a field hidden from the index by its flag, but never one that
+        // showWhen()/hideWhen() (or a hidden section) keeps from this request
+        return $this->flattenFieldsVisibleForAny(
+            $request,
+            ['isShowOnIndex'],
+            fn ($field) => $field->isShowOnExport($request),
+            sectionByConditions: true,
+        )
             ->filter(fn($field) => $this->isFieldExportable($field));
     }
 

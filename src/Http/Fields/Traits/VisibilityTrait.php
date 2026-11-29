@@ -125,6 +125,32 @@ trait VisibilityTrait
     }
 
     /**
+     * Whether the showWhen()/hideWhen() conditions let the request see the field, whatever the
+     * per-view flags say. Apps use these conditions as permissions, so what bypasses a view flag
+     * (exportable() over showOnIndex) still honours them.
+     */
+    public function passesVisibilityConditions(?NadotaRequest $request = null, mixed $resource = null): bool
+    {
+        return $this->evaluateVisibility(true, $request, $resource);
+    }
+
+    /**
+     * Whether the export may include the field: shown on the index, or exportable() with its
+     * visibility conditions passing. exportable() overrides only a plain showOnIndex flag; a
+     * request-aware showOnIndex callback still decides.
+     */
+    public function isShowOnExport(?NadotaRequest $request = null, mixed $resource = null): bool
+    {
+        if ($this->isShowOnIndex($request, $resource)) {
+            return true;
+        }
+
+        return method_exists($this, 'isExportable') && $this->isExportable()
+            && !is_callable($this->showOnIndex)
+            && $this->passesVisibilityConditions($request, $resource);
+    }
+
+    /**
      * Hide field from index view
      * @return static
      */
