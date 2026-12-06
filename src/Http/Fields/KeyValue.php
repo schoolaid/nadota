@@ -271,7 +271,8 @@ class KeyValue extends Field implements \SchoolAid\Nadota\Http\Fields\Contracts\
             return;
         }
 
-        $data = $request->get($requestAttribute);
+        // input(), not get(): Symfony's get() does not read a JSON body
+        $data = $request->input($requestAttribute);
         $isNullable = in_array('nullable', $this->rules);
 
         // Treat empty JSON objects/strings as null when field is nullable

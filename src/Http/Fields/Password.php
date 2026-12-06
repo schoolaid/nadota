@@ -150,7 +150,8 @@ class Password extends Field implements FillableFieldInterface
             return;
         }
 
-        $value = $request->get($attribute);
+        // input(), not get(): Symfony's get() does not read a JSON body
+        $value = $request->input($attribute);
 
         // Empty/null means the password should not be updated.
         if ($value === null || $value === '') {

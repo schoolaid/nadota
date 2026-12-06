@@ -11,6 +11,7 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ### Fixed
 - `exclude_*` rules on nested keys leave only that key out of the save: a `KeyValue::keyRules()` key (`settings.discount`), `ArrayField::itemRules()` items (`skills.*`) or a dotted attribute (`address.city`). Until now the rule keys with a dot were skipped, so the excluded key was stored with the rest of the parent value, without the rules after the exclusion (a note of the QA B2-bis review). A rule on a `KeyValue` key that has a dot in it (`a.b`) is not excluded by Laravel itself: its other rules apply.
+- `KeyValue` and `Password` read their value with `input()` instead of Symfony's `get()`, which does not look at a JSON body: a `NadotaRequest` built with a JSON body (a job, an action or a test calling the services) stored `null` for a `KeyValue` and skipped the `Password`. Through HTTP nothing changes (Laravel copies the JSON into the form bag); with both a form body and a query string, the body now wins, as for every other field.
 
 ### Added
 - `NadotaRequest::forgetInputPath(array $path)`: takes a nested input out of the query string, the form or JSON body and the uploaded files, keeping the rest of the parent value. `forgetInput()` uses it.
