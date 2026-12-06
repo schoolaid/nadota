@@ -9,6 +9,15 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- `exclude_*` rules on nested keys leave only that key out of the save: a `KeyValue::keyRules()` key (`settings.discount`), `ArrayField::itemRules()` items (`skills.*`) or a dotted attribute (`address.city`). Until now the rule keys with a dot were skipped, so the excluded key was stored with the rest of the parent value, without the rules after the exclusion (a note of the QA B2-bis review). A rule on a `KeyValue` key that has a dot in it (`a.b`) is not excluded by Laravel itself: its other rules apply.
+
+### Added
+- `NadotaRequest::forgetInputPath(array $path)`: takes a nested input out of the query string, the form or JSON body and the uploaded files, keeping the rest of the parent value. `forgetInput()` uses it.
+
+### Tests
+- `tests/Feature/Http/ExcludeRulesHttpTest.php`: `exclude_*` rules through the real HTTP routes, with the value in the JSON body, the query string and a form body, and on nested keys. The JSON body through HTTP was not covered (a note of the QA B2-bis review).
+
 ## [2.0.0] - 2026-11-29
 
 Closes the open issues of the 2026-11-02 audit ([docs/testing/ISSUES.md](docs/testing/ISSUES.md)): P1, P2 and P3, 171 issues; 195 of the 198 are now closed, 2 partly fixed and 1 open by decision. The suite has no `ISSUE` skip left. The SQL fixes were reproduced and checked on MariaDB 12.3; PostgreSQL was not run.

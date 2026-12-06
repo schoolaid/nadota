@@ -47,23 +47,97 @@ class NadotaRequest extends FormRequest
      * (the JSON or the form body), so a value also sent in the query string would still be read
      * by `input()`, `exists()` and `all()`.
      *
+     * The key is taken as is (a dot is part of it); for a nested input use forgetInputPath().
+     *
      * @param string $key
      * @return void
      */
     public function forgetInput(string $key): void
     {
-        $this->query->remove($key);
-        $this->request->remove($key);
+        $this->forgetInputPath([$key]);
+    }
 
-        if ($this->isJson()) {
-            $this->json()->remove($key);
+    /**
+     * Take a nested input (`['metadata', 'discount']` for `metadata.discount`) out of every place
+     * the request reads it from, like forgetInput(): the rest of the parent value is kept.
+     *
+     * @param array<int, string> $path
+     * @return void
+     */
+    public function forgetInputPath(array $path): void
+    {
+        $path = array_values(array_map('strval', $path));
+
+        if ($path === []) {
+            return;
         }
 
-        if ($this->files->has($key)) {
-            $this->files->remove($key);
+        $bags = [$this->query, $this->request];
+
+        if ($this->isJson()) {
+            $bags[] = $this->json();
+        }
+
+        foreach ($bags as $bag) {
+            $this->forgetPathInBag($bag, $path);
+        }
+
+        if ($this->forgetPathInBag($this->files, $path)) {
             // allFiles() caches the converted files: rebuild them without this one
             $this->convertedFiles = null;
         }
+    }
+
+    /**
+     * @param \Symfony\Component\HttpFoundation\ParameterBag $bag
+     * @param array<int, string> $path
+     * @return bool Whether something was removed.
+     */
+    private function forgetPathInBag($bag, array $path): bool
+    {
+        $root = array_shift($path);
+        $values = $bag->all();
+
+        if (!array_key_exists($root, $values)) {
+            return false;
+        }
+
+        if ($path === []) {
+            $bag->remove($root);
+
+            return true;
+        }
+
+        $value = $values[$root];
+
+        if (!self::forgetPathInArray($value, $path)) {
+            return false;
+        }
+
+        $bag->set($root, $value);
+
+        return true;
+    }
+
+    /**
+     * @param mixed $data
+     * @param array<int, string> $path
+     */
+    private static function forgetPathInArray(mixed &$data, array $path): bool
+    {
+        $segment = array_shift($path);
+
+        if (!is_array($data) || !array_key_exists($segment, $data)) {
+            return false;
+        }
+
+        if ($path === []) {
+            unset($data[$segment]);
+
+            return true;
+        }
+
+        return self::forgetPathInArray($data[$segment], $path);
     }
 
     /**

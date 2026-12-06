@@ -1,15 +1,17 @@
 <?php
 
 /*
- * Regressions found by the QA review of feat/nadota-auditoria (B1, B2, B2-bis, B5, B7), through the real
+ * Regressions found by the QA review of feat/nadota-auditoria (B1, B2, B2-bis, B5, B7, and its notes: nested keys), through the real
  * store and update services.
  */
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use SchoolAid\Nadota\Http\Fields\ArrayField;
 use SchoolAid\Nadota\Http\Fields\DateTime;
 use SchoolAid\Nadota\Http\Fields\File;
 use SchoolAid\Nadota\Http\Fields\Input;
+use SchoolAid\Nadota\Http\Fields\KeyValue;
 use SchoolAid\Nadota\Http\Fields\Radio;
 use SchoolAid\Nadota\Http\Fields\Select;
 use SchoolAid\Nadota\Http\Fields\Signature;
@@ -213,6 +215,84 @@ it('keeps an excluded file upload out of a store (QA B2-bis)', function () {
     expect($response->getStatusCode())->toBe(201)
         ->and(TestModel::where('name', 'u')->first()->description)->toBeNull()
         ->and(Storage::disk('local')->allFiles())->toBe([]);
+});
+
+// --- exclude_* on a nested key: only that key is left out of the save ------------------------
+// (QA note of the B2-bis review: dropExcludedInputs() skipped the rule keys with a dot.)
+
+function qaNestedExcludeResource(): Resource
+{
+    return qaPersistResource([
+        Input::make('Email', 'email'),
+        KeyValue::make('Metadata', 'metadata')->nullable()
+            ->keyRules('discount', ['exclude_unless:email,edit@x.com', 'integer', 'max:10']),
+    ]);
+}
+
+function qaItemExcludeResource(): Resource
+{
+    return qaPersistResource([
+        Input::make('Email', 'email'),
+        ArrayField::make('Items', 'metadata')->nullable()->itemRules(['exclude_unless:email,edit@x.com', 'max:3']),
+    ]);
+}
+
+it('keeps a nested key an exclude_* rule drops out of a store, and stores the other keys', function () {
+    $response = (new ResourceStoreService())->handle(qaPersistRequest([
+        'name' => 'n',
+        'email' => 'other@x.com',
+        'metadata' => ['discount' => '99', 'color' => 'red'],
+    ], qaNestedExcludeResource()));
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'n')->first()->metadata)->toBe(['color' => 'red']);
+});
+
+it('keeps a nested key an exclude_* rule drops out of an update', function () {
+    $model = TestModel::create(['name' => 'n', 'metadata' => ['discount' => 5]]);
+
+    $response = (new ResourceUpdateService())->handle(qaPersistRequest([
+        'name' => 'n',
+        'email' => 'other@x.com',
+        'metadata' => ['discount' => '99', 'color' => 'red'],
+    ], qaNestedExcludeResource(), 'PUT'), $model->id);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($model->fresh()->metadata)->toBe(['color' => 'red']);
+});
+
+it('keeps the items an exclude_* item rule drops out of the save (wildcard rules)', function () {
+    $response = (new ResourceStoreService())->handle(qaPersistRequest([
+        'name' => 't',
+        'email' => 'other@x.com',
+        'metadata' => ['way too long', 'also too long'],
+    ], qaItemExcludeResource()));
+    $checked = (new ResourceStoreService())->handle(qaPersistRequest([
+        'name' => 'c',
+        'email' => 'edit@x.com',
+        'metadata' => ['ok', 'way too long'],
+    ], qaItemExcludeResource()));
+    $fits = (new ResourceStoreService())->handle(qaPersistRequest([
+        'name' => 'f',
+        'email' => 'edit@x.com',
+        'metadata' => ['a', 'b'],
+    ], qaItemExcludeResource()));
+
+    expect($response->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 't')->first()->metadata ?? [])->toBe([])
+        ->and($checked->getStatusCode())->toBe(422)
+        ->and($fits->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'f')->first()->metadata)->toBe(['a', 'b']);
+});
+
+it('still validates and stores a nested key the rule does not exclude', function () {
+    $tooBig = qaPersistRequest(['name' => 'm', 'email' => 'edit@x.com', 'metadata' => ['discount' => '99']], qaNestedExcludeResource());
+    $fits = qaPersistRequest(['name' => 'k', 'email' => 'edit@x.com', 'metadata' => ['discount' => '7', 'color' => 'red']], qaNestedExcludeResource());
+
+    expect((new ResourceStoreService())->handle($tooBig)->getStatusCode())->toBe(422)
+        ->and(TestModel::where('name', 'm')->exists())->toBeFalse()
+        ->and((new ResourceStoreService())->handle($fits)->getStatusCode())->toBe(201)
+        ->and(TestModel::where('name', 'k')->first()->metadata)->toEqual(['discount' => '7', 'color' => 'red']);
 });
 
 // --- B5: 0/1 options over a boolean cast accept the false/true the form sends back -------------

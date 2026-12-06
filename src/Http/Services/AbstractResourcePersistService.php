@@ -120,21 +120,88 @@ abstract class AbstractResourcePersistService
      * without the rules that came after the exclusion. It is taken out of the query string, the
      * body (form or JSON) and the uploaded files alike (QA B2-bis).
      *
+     * Nested keys too (`metadata.discount` from KeyValue::keyRules(), `items.0` from an
+     * ArrayField's item rules): only that key goes, the rest of the parent value is kept. A `*` is
+     * expanded against the request. (The validator's own rules can't be used: it deletes the rules
+     * of what it excludes.)
+     *
      * @param array<string, mixed> $rules
      * @param array<string, mixed> $validated
      */
     protected function dropExcludedInputs(array $rules, array $validated, NadotaRequest $request): void
     {
+        $input = $request->all();
+
         foreach (array_keys($rules) as $attribute) {
-            if (!is_string($attribute) || $attribute === '' || str_contains($attribute, '.')) {
+            if (!is_string($attribute) || $attribute === '') {
                 continue;
             }
 
-            if ($request->exists($attribute) && !array_key_exists($attribute, $validated)) {
-                // From every source: a value in the query string would still be filled
-                $request->forgetInput($attribute);
+            foreach ($this->expandPath($input, $this->ruleKeyPath($attribute)) as $path) {
+                if (!$this->hasPath($validated, $path)) {
+                    // From every source: a value in the query string would still be filled
+                    $request->forgetInputPath($path);
+                }
             }
         }
+    }
+
+    /**
+     * The segments of a rule key: `metadata.discount` → `['metadata', 'discount']`. An escaped dot
+     * (`metadata.a\.b`, from KeyValue) is part of the segment.
+     *
+     * @return array<int, string>
+     */
+    private function ruleKeyPath(string $attribute): array
+    {
+        return array_map(
+            fn (string $segment) => str_replace('\\.', '.', $segment),
+            preg_split('/(?<!\\\\)\./', $attribute)
+        );
+    }
+
+    /**
+     * The paths of $data a rule key path points to, with each `*` replaced by the keys there. Only
+     * paths present in $data come back.
+     *
+     * @param array<int, string> $path
+     * @return array<int, array<int, string>>
+     */
+    private function expandPath(mixed $data, array $path, array $prefix = []): array
+    {
+        if ($path === []) {
+            return [$prefix];
+        }
+
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $segment = array_shift($path);
+        $keys = $segment === '*' ? array_keys($data) : (array_key_exists($segment, $data) ? [$segment] : []);
+        $paths = [];
+
+        foreach ($keys as $key) {
+            array_push($paths, ...$this->expandPath($data[$key], $path, [...$prefix, (string) $key]));
+        }
+
+        return $paths;
+    }
+
+    /**
+     * @param array<int, string> $path
+     */
+    private function hasPath(mixed $data, array $path): bool
+    {
+        foreach ($path as $segment) {
+            if (!is_array($data) || !array_key_exists($segment, $data)) {
+                return false;
+            }
+
+            $data = $data[$segment];
+        }
+
+        return true;
     }
 
     /**
