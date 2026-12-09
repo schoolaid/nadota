@@ -1,12 +1,9 @@
 # nadota/ui
 
-Las piezas de UI que usan nadota y resources. **Es el único punto de cambio**: el resto de
-nadota/resources importa de `@/modules/nadota/ui/<pieza>`, nunca de `shared/components/ui` ni de
-`@components` (lo vigilan `__tests__/boundary.spec.ts` y la regla `nadota/boundary` de ESLint).
+Las piezas de UI que usan nadota y resources. **Es el único punto de entrada**: el resto de
+nadota/resources importa de `@/modules/nadota/ui/<pieza>`, nunca de `ui/components/` directo ni de
+ninguna app (lo vigilan `__tests__/boundary.spec.ts` y la regla `nadota/boundary` de ESLint).
 
-Hoy cada archivo reexporta el componente shadcn-vue de la app (`src/modules/shared/components/ui`).
-Cuando nadota salga a paquete, este directorio se llena con copias propias (el paquete trae sus
-componentes) y una app puede apuntarlo a los suyos para reemplazarlos.
-
-La app anfitriona tiene que definir los tokens de tema que usan las clases (ver
-`docs/modules/nadota/README.md`).
+Cada `<pieza>.ts` reexporta la copia propia del paquete en `components/<pieza>/` (shadcn-vue copiado
+del panel de MarketAid el 2026-12-09, con `SelectAsync` y `RichTextEditor`). Los colores salen de los
+tokens de tema de la app anfitriona (lista en el README del paquete).

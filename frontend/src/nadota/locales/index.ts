@@ -5,6 +5,9 @@
  *
  * Se mudaron de `src/locales/` sin tocar el contenido: cada archivo sigue fusionándose en el mismo
  * locale de antes.
+ *
+ * `ui.json` (`nadotaUi.*`): los textos de los componentes de UI del paquete (`ui/components`), con los
+ * mismos textos que tenían en la app (`shared.*`, `common.*`).
  */
 import nadotaUtilsEn from './en/nadota-utils.json'
 import nadotaUtilsEs from './es/nadota-utils.json'
