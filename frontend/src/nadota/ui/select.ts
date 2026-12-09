@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/select'
+export * from './components/select'

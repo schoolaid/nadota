@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/tooltip'
+export * from './components/tooltip'

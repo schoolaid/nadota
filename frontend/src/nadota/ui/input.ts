@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/input'
+export * from './components/input'

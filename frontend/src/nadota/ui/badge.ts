@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/badge'
+export * from './components/badge'

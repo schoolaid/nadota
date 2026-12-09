@@ -15,6 +15,7 @@ import type {
   NadotaErrorReporter,
   NadotaHttpClient,
   NadotaI18n,
+  NadotaImageUploader,
   NadotaSavedContext,
   ResolvedNadotaConfig,
   ResourceViewKind,
@@ -35,6 +36,10 @@ const DefaultLayout = defineComponent({
 })
 
 const browserTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
+
+/** Sin `uploadImage` en el contrato: la subida falla con un error claro (el editor lo avisa). */
+const noImageUploader: NadotaImageUploader = () =>
+  Promise.reject(new Error('nadota: la app no configuró `uploadImage` en createNadota'))
 
 let current: ResolvedNadotaConfig | null = null
 let componentsPromise: Promise<ComponentMap> | null = null
@@ -61,6 +66,7 @@ function resolveConfig(config: NadotaConfig): ResolvedNadotaConfig {
     usePageTitle: config.usePageTitle ?? (() => {}),
     onSaved: config.onSaved,
     restoreConfirmText: config.restoreConfirmText ?? {},
+    uploadImage: config.uploadImage ?? noImageUploader,
   }
 }
 
@@ -121,6 +127,8 @@ export function nadotaLocale(): string {
 }
 
 export const nadotaTimezone = (): string => config().timezone()
+
+export const nadotaUploadImage = (): NadotaImageUploader => config().uploadImage
 
 export const nadotaShowFields = (): Record<string, string> => config().showFields
 

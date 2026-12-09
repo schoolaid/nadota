@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/table'
+export * from './components/table'

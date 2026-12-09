@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/textarea'
+export * from './components/textarea'

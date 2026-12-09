@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/switch'
+export * from './components/switch'

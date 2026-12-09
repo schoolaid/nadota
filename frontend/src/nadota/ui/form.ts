@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/form'
+export * from './components/form'

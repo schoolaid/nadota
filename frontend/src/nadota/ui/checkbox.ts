@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/checkbox'
+export * from './components/checkbox'

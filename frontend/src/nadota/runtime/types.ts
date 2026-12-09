@@ -103,6 +103,34 @@ export type NadotaOnSaved = (record: unknown, context: NadotaSavedContext) => vo
  */
 export type NadotaRestoreConfirmText = () => string
 
+/** Lo que devuelve la subida de una imagen (forma de `imageUploadService` de marketaid). */
+export interface NadotaImageUploadResponse {
+  success: boolean
+  message: string
+  data: {
+    id?: number
+    url: string
+    path: string
+    filename: string
+  }
+}
+
+export interface NadotaImageUploadOptions {
+  visibility?: 'public' | 'private'
+  folder?: string
+  context?: string
+}
+
+/**
+ * Sube una imagen que se pega, se suelta o se elige en el editor de texto enriquecido (RichText) y
+ * devuelve su URL pública. Es de la app porque el endpoint es suyo (en marketaid,
+ * `attachment-hub-api/file`).
+ */
+export type NadotaImageUploader = (
+  file: File,
+  options: NadotaImageUploadOptions,
+) => Promise<NadotaImageUploadResponse>
+
 export interface NadotaConfig {
   /** Obligatorio. Getter para no fijar el cliente al configurar. */
   http: () => NadotaHttpClient
@@ -131,6 +159,11 @@ export interface NadotaConfig {
    * («volverá a estar activo») no es verdad para ese recurso. Default: ninguno.
    */
   restoreConfirmText?: Record<string, NadotaRestoreConfirmText>
+  /**
+   * Sube las imágenes del editor de texto enriquecido (ver `NadotaImageUploader`). Default: ninguna;
+   * el editor avisa que no se pudo subir la imagen (insertar por URL sigue funcionando).
+   */
+  uploadImage?: NadotaImageUploader
 }
 
 /** `NadotaConfig` con los defaults aplicados: todas las claves presentes. */
@@ -149,4 +182,5 @@ export interface ResolvedNadotaConfig {
   usePageTitle: UsePageTitle
   onSaved: NadotaOnSaved | undefined
   restoreConfirmText: Record<string, NadotaRestoreConfirmText>
+  uploadImage: NadotaImageUploader
 }

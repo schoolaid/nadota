@@ -1,23 +1,28 @@
 /**
- * La frontera de nadota (fase 1): nadota y resources no importan la app. Todo lo que necesitan entra
- * por `createNadota` (src/plugins/nadota.ts). Solo pueden importar paquetes npm, entre ellos, y
- * desde `nadota/ui/**` los componentes de UI de la app (el único punto de cambio de la UI).
+ * La frontera del paquete: nadota y resources no importan ninguna app. Todo lo que necesitan entra
+ * por `createNadota(config)`; la UI son las copias propias de `nadota/ui/components` (ya no hay
+ * excepción para `nadota/ui`). Solo pueden importar paquetes npm declarados en `package.json` y a
+ * sí mismos (`@/modules/nadota/...`, `@/modules/resources/...` o rutas relativas dentro de `src/`).
  *
- * También la vigila la regla `nadota/boundary` de ESLint; este test además ve los imports relativos
- * que se escapan (`../../shared/...`) y corre con `pnpm test`.
+ * También la vigila la regla `nadota/boundary` de ESLint (`pnpm lint`); este test además ve los
+ * imports relativos que se escapan (`../../../shared/...`) y corre con `pnpm test`.
  */
 import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
+import { builtinModules } from 'node:module'
 
-const SRC = path.resolve(__dirname, '../../..')
-const MODULES = path.join(SRC, 'modules')
-const OWN = [path.join(MODULES, 'nadota') + path.sep, path.join(MODULES, 'resources') + path.sep]
-const UI_DIR = path.join(MODULES, 'nadota', 'ui') + path.sep
-const APP_UI = path.join(MODULES, 'shared', 'components', 'ui') + path.sep
+const ROOT = path.resolve(__dirname, '../../..')
+const SRC = path.join(ROOT, 'src')
+const OWN = [path.join(SRC, 'nadota') + path.sep, path.join(SRC, 'resources') + path.sep]
 
-/** Carpetas que todavía esperan su pasada. Vacía desde la fase 1, tarea 11 (los fields). */
-const PENDING_DIRS: string[] = []
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+  devDependencies?: Record<string, string>
+}
+const DECLARED = new Set([...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {})])
+const DEV_ONLY = new Set(Object.keys(pkg.devDependencies ?? {}))
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -28,10 +33,12 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-const rel = (file: string) => path.relative(path.dirname(SRC), file).split(path.sep).join('/')
+const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join('/')
 
-const files = [...walk(path.join(MODULES, 'nadota')), ...walk(path.join(MODULES, 'resources'))]
-  .filter((file) => !PENDING_DIRS.some((dir) => rel(file).startsWith(dir)))
+const files = [...walk(path.join(SRC, 'nadota')), ...walk(path.join(SRC, 'resources'))]
+
+/** Las pruebas pueden usar las devDependencies (vitest, @vue/test-utils) y los builtins de node. */
+const isTest = (file: string) => /[\\/]__tests__[\\/]|\.spec\.ts$/.test(file)
 
 /**
  * El código a revisar: en un `.vue`, solo sus bloques `<script>`; y sin comentarios (el JSDoc de
@@ -71,38 +78,70 @@ function code(file: string): string {
 // La cláusula de un import no lleva comillas ni `;`: así un import desnudo no se pega al siguiente.
 const SPECIFIER = /(?:\bimport\s+(?:type\s+)?[^'";]*?\s+from\s+|\bimport\s*\(\s*|\bimport\s+|\bexport\s+(?:type\s+)?(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+)(['"])([^'"]+)\1/g
 
-/** A dónde apunta un especificador; `null` si es un paquete npm o un builtin de node. */
+/**
+ * A dónde apunta un especificador del paquete; `null` si es un paquete npm o un builtin de node.
+ * `@/modules/nadota|resources` son el propio paquete; cualquier otro `@/…` (o `@components`, `~/`)
+ * sería la app anfitriona.
+ */
 function target(file: string, specifier: string): string | null {
-  const clean = specifier.split('?')[0]
-  if (clean.startsWith('@/')) return path.join(SRC, clean.slice(2))
-  if (clean === '@components' || clean.startsWith('@components/')) {
-    return path.join(MODULES, 'shared', 'components', clean.slice('@components'.length))
+  const clean = specifier.split('?')[0] ?? ''
+  if (clean === '@/modules/nadota' || clean.startsWith('@/modules/nadota/')) {
+    return path.join(SRC, 'nadota', clean.slice('@/modules/nadota'.length))
+  }
+  if (clean === '@/modules/resources' || clean.startsWith('@/modules/resources/')) {
+    return path.join(SRC, 'resources', clean.slice('@/modules/resources'.length))
+  }
+  if (clean.startsWith('@/') || clean === '@components' || clean.startsWith('@components/') || clean.startsWith('~/')) {
+    return path.join(ROOT, '..', '<app>', clean)
   }
   if (clean.startsWith('.')) return path.resolve(path.dirname(file), clean)
   return null
 }
 
-function allowed(file: string, to: string): boolean {
+function allowed(to: string): boolean {
   // `+ sep`: el barrel (`@/modules/nadota`) apunta a la carpeta misma.
   const dir = to + path.sep
-  if (OWN.some((own) => dir.startsWith(own))) return true
-  return file.startsWith(UI_DIR) && dir.startsWith(APP_UI)
+  return OWN.some((own) => dir.startsWith(own))
 }
 
+/** El nombre del paquete npm de un especificador (`@tiptap/vue-3/x` → `@tiptap/vue-3`). */
+function packageName(specifier: string): string {
+  const parts = specifier.split('/')
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? specifier)
+}
+
+const isBuiltin = (name: string) => name.startsWith('node:') || builtinModules.includes(name)
+
 describe('la frontera de nadota', () => {
-  it('nadota y resources no importan la app (salvo nadota/ui → UI de la app)', () => {
+  it('nadota y resources no importan la app (tampoco nadota/ui)', () => {
     const violations: string[] = []
     for (const file of files) {
       const src = code(file)
       for (const match of src.matchAll(SPECIFIER)) {
-        const to = target(file, match[2])
-        if (to && !allowed(file, to)) violations.push(`${rel(file)} → ${match[2]}`)
+        const to = target(file, match[2] ?? '')
+        if (to && !allowed(to)) violations.push(`${rel(file)} → ${match[2]}`)
       }
     }
     expect(violations).toEqual([])
   })
 
-  it('no hay import.meta.glob que busque en la app (esos globs viven en src/plugins/nadota.components.ts)', () => {
+  it('cada paquete npm que importa el código está en dependencies o peerDependencies', () => {
+    const violations: string[] = []
+    for (const file of files) {
+      const src = code(file)
+      for (const match of src.matchAll(SPECIFIER)) {
+        const specifier = match[2] ?? ''
+        if (target(file, specifier) !== null) continue
+        const name = packageName(specifier)
+        if (DECLARED.has(name)) continue
+        if (isTest(file) && (DEV_ONLY.has(name) || isBuiltin(name))) continue
+        violations.push(`${rel(file)} → ${specifier}`)
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('no hay import.meta.glob que busque en la app (esos globs viven en la app: createNadota({ components }))', () => {
     const violations: string[] = []
     for (const file of files) {
       const src = code(file)

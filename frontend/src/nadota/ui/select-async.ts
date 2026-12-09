@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/select-async'
+export * from './components/select-async'

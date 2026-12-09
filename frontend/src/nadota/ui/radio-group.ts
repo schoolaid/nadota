@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/radio-group'
+export * from './components/radio-group'

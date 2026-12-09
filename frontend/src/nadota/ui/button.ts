@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/button'
+export * from './components/button'

@@ -12,10 +12,12 @@ import nadotaCommonEn from './en/nadota-common.json'
 import nadotaCommonEs from './es/nadota-common.json'
 import engineEn from './en/engine.json'
 import engineEs from './es/engine.json'
+import uiEn from './en/ui.json'
+import uiEs from './es/ui.json'
 import resourcesEn from '../../resources/locales/en/resources.json'
 import resourcesEs from '../../resources/locales/es/resources.json'
 
 export const engineMessages: Record<'en' | 'es', Record<string, unknown>[]> = {
-  en: [nadotaUtilsEn, nadotaCommonEn, resourcesEn, engineEn],
-  es: [nadotaUtilsEs, nadotaCommonEs, resourcesEs, engineEs],
+  en: [nadotaUtilsEn, nadotaCommonEn, resourcesEn, engineEn, uiEn],
+  es: [nadotaUtilsEs, nadotaCommonEs, resourcesEs, engineEs, uiEs],
 }

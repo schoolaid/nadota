@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/empty-state'
+export * from './components/empty-state'

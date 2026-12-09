@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/calendar'
+export * from './components/calendar'

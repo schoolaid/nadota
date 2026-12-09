@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/sheet'
+export * from './components/sheet'

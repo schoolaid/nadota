@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/toggle-group'
+export * from './components/toggle-group'

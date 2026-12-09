@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/popover'
+export * from './components/popover'

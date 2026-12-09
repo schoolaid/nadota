@@ -1,0 +1,14 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.dom.json",
+  "include": ["env.d.ts", "src/**/*", "src/**/*.vue"],
+  "exclude": ["src/**/__tests__/*"],
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@/modules/nadota": ["./src/nadota"],
+      "@/modules/nadota/*": ["./src/nadota/*"],
+      "@/modules/resources/*": ["./src/resources/*"]
+    },
+    "types": ["node"]
+  }
+}

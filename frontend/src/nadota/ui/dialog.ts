@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/dialog'
+export * from './components/dialog'

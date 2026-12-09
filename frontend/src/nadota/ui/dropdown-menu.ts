@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/dropdown-menu'
+export * from './components/dropdown-menu'

@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/label'
+export * from './components/label'

@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/alert-dialog'
+export * from './components/alert-dialog'

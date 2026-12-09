@@ -1,1 +1,1 @@
-export * from '@/modules/shared/components/ui/scroll-area'
+export * from './components/scroll-area'
