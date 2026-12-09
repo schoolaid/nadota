@@ -158,7 +158,8 @@ componentes. En las pruebas de la app: `configureNadotaForTest(overrides)` de
 `@/modules/nadota/runtime/testing`.
 
 Detalle del motor (fields, vistas, piezas custom y cómo las encuentra, filtros v1, gotchas):
-`docs/motor.md` (el mapa del módulo que tenía el panel de MarketAid).
+`docs/motor.md`; de las pantallas de `/resources/:resourceName` (wrappers, adapters, rutas): `docs/resources.md`
+(los dos son los mapas que tenía el panel de MarketAid).
 
 ## Lo que exporta
 
