@@ -19,6 +19,7 @@ class Student extends Model
         'birth_date' => 'date',
         'enrolled_at' => 'datetime',
         'balance' => 'decimal:2',
+        'discount_percent' => 'decimal:2',
         'interests' => 'array',
         'settings' => 'array',
         'skills' => 'array',

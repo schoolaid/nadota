@@ -101,7 +101,7 @@ describe('fields', function () {
         $fields = $this->getJson($this->apiUrl('student', 'fields'))->assertOk()->json('data');
 
         expect(collect($fields)->pluck('key')->all())->toBe([
-            'name', 'email', 'age', 'balance', 'birth_date', 'enrolled_at', 'is_active', 'status', 'grade_id',
+            'name', 'email', 'age', 'balance', 'discount_percent', 'birth_date', 'enrolled_at', 'is_active', 'status', 'grade_id',
             'courses_count', 'notes_exists',
         ])->and(collect($fields)->every(fn ($field) => ! array_key_exists('value', $field)))->toBeTrue();
     });
@@ -112,7 +112,7 @@ describe('filters', function () {
         $filters = $this->getJson($this->apiUrl('student', 'filters'))->assertOk()->json('data');
 
         expect(collect($filters)->map(fn ($filter) => $filter['label'])->all())->toBe([
-            'Age', 'Birth Date', 'Active', 'Status', 'Grade', 'Status Filter', 'Age Range', 'Enrolled Between',
+            'Age', 'Discount', 'Birth Date', 'Active', 'Status', 'Grade', 'Status Filter', 'Age Range', 'Enrolled Between',
         ])->and($filters[0])->toHaveKeys(['key', 'label', 'component', 'type', 'options', 'value', 'props', 'isRange', 'filterKeys']);
     });
 

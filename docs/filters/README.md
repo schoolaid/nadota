@@ -60,7 +60,7 @@ Each filter key is unique within the resource. When a `filters()` filter would s
 | Field type                                   | Filter produced                          |
 | -------------------------------------------- | ---------------------------------------- |
 | `text`, `textarea`, `email`, `url`, `password` | `DefaultFilter` (LIKE match)             |
-| `number`, `currency`                         | `NumberFilter`                           |
+| `number`, `currency`, `percentage`           | `NumberFilter`                           |
 | `date`, `datetime`                           | `DateFilter`                             |
 | `time`                                       | `DateFilter` comparing times (`whereTime`) |
 | `boolean`, `checkbox`                        | `BooleanFilter`                          |

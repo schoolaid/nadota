@@ -37,6 +37,7 @@ public function fields(NadotaRequest $request): array
 | ----- | ----------- | --------- |
 | `Number` | Numeric input with `min`/`max`/`step`. | [basic-fields.md](basic-fields.md#number) |
 | `Currency` | Money input with symbol, decimals, and separators. | [basic-fields.md](basic-fields.md#currency) |
+| `Percentage` | Percentage stored as the number itself (0–100), with `min`/`max`/`step`/`decimals`. | [basic-fields.md](basic-fields.md#percentage) |
 | `Count` | Read-only count of a relation (uses `withCount`). | [basic-fields.md](basic-fields.md#count) |
 
 ### Date / Time

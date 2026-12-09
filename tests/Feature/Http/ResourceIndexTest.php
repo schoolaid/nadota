@@ -119,7 +119,7 @@ describe('composite row on the kitchen-sink resource', function () {
         $grade = Grade::create(['name' => 'First']);
         $student = Student::create([
             'name' => 'Ana', 'email' => 'ana@example.com', 'grade_id' => $grade->id, 'age' => 10,
-            'balance' => 12.5, 'birth_date' => '2015-03-04', 'enrolled_at' => '2024-01-02 03:04:05',
+            'balance' => 12.5, 'discount_percent' => 7.5, 'birth_date' => '2015-03-04', 'enrolled_at' => '2024-01-02 03:04:05',
             'is_active' => true, 'status' => 'enrolled', 'uuid' => 'u-1', 'password' => 'secret-hash',
             'bio' => 'Long bio', 'website' => 'https://ana.example',
         ]);
@@ -132,13 +132,14 @@ describe('composite row on the kitchen-sink resource', function () {
         expect($row['id'])->toBe($student->id)
             ->and($row['deletedAt'])->toBeNull()
             ->and($values->keys()->all())->toBe([
-                'name', 'email', 'age', 'balance', 'birth_date', 'enrolled_at',
+                'name', 'email', 'age', 'balance', 'discount_percent', 'birth_date', 'enrolled_at',
                 'is_active', 'status', 'grade_id', 'courses_count', 'notes_exists',
             ])
             ->and($values['name'])->toBe('Ana')
             ->and($values['email'])->toBe('ana@example.com')
             ->and($values['age'])->toBe(10)
             ->and($values['balance'])->toBe('12.50')
+            ->and($values['discount_percent'])->toBe(7.5)
             ->and($values['birth_date'])->toStartWith('2015-03-04')
             ->and($values['enrolled_at'])->toStartWith('2024-01-02')
             ->and($values['is_active'])->toBeTrue()

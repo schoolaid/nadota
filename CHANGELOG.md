@@ -9,6 +9,9 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Added
+- `Percentage` field (`type: percentage`, component `FieldPercentage`, configurable at `nadota.fields.percentage.component`): a number stored as the percentage itself (`12.5` for 12.5 %, no division by 100), with `min()` / `max()` (default `0` / `100`, `null` removes the bound), `step()` (default `0.01`) and `decimals()` (default `2`) sent in `props`. It validates `numeric` plus `min:` / `max:` (and `nullable` unless required), sends `value` as a number even when the decimal column reads as a string (`"12.50"` → `12.5`), stores a number or numeric string as a number (`""` → `null`), exports `"12.50%"`, filters like `Number` (`filterableRange()` for a range) and sorts by its column. Additive: nothing changes for apps that do not use it. See [docs/fields/basic-fields.md](docs/fields/basic-fields.md#percentage).
+
 ## [2.0.0] - 2026-11-29
 
 Closes the open issues of the 2026-11-02 audit ([docs/testing/ISSUES.md](docs/testing/ISSUES.md)): P1, P2 and P3, 171 issues; 195 of the 198 are now closed, 2 partly fixed and 1 open by decision. The suite has no `ISSUE` skip left. The SQL fixes were reproduced and checked on MariaDB 12.3; PostgreSQL was not run.

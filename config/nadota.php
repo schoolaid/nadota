@@ -33,6 +33,9 @@ return [
         'currency' => [
             'component' => 'FieldCurrency',
         ],
+        'percentage' => [
+            'component' => 'FieldPercentage',
+        ],
         'email' => [
             'component' => 'FieldEmail',
         ],

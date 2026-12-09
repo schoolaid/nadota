@@ -49,6 +49,7 @@ dataset('student scalar fields', [
     'Html' => ['html_notes', '<ul><li>note</li></ul>', '<ul><li>note</li></ul>', '<ul><li>note</li></ul>', 'show'],
     'Number' => ['age', 12, 12, 12, 'show'],
     'Currency' => ['balance', '1234.5', 1234.5, '1234.50', 'show'],
+    'Percentage (number as a string)' => ['discount_percent', '12.5', 12.5, 12.5, 'show'],
     'Date' => ['birth_date', '2014-03-05', '2014-03-05 00:00:00', '2014-03-05', 'show'],
     'DateTime (ISO from the frontend)' => ['enrolled_at', '2024-01-15T10:30:00.000Z', '2024-01-15 10:30:00', '2024-01-15 10:30:00', 'show'],
     'Time' => ['class_time', '08:30:00', '08:30:00', '08:30:00', 'show'],
@@ -103,6 +104,7 @@ it('clears nullable fields with an explicit null on update', function (string $a
     'DateTime' => ['enrolled_at', '2024-01-01 10:00:00'],
     'Textarea' => ['bio', 'text'],
     'CheckboxList' => ['interests', ['art']],
+    'Percentage' => ['discount_percent', 12.5],
 ]);
 
 it('hashes the password and never renders it', function () {
@@ -194,7 +196,7 @@ it('lists only the index fields with their rendered values', function () {
     $values = collect($row)->mapWithKeys(fn ($field) => [$field['key'] => $field['value']])->all();
 
     expect(array_keys($values))->toBe([
-        'name', 'email', 'age', 'balance', 'birth_date', 'enrolled_at', 'is_active', 'status',
+        'name', 'email', 'age', 'balance', 'discount_percent', 'birth_date', 'enrolled_at', 'is_active', 'status',
         'grade_id', 'courses_count', 'notes_exists',
     ])->and($values)->toMatchArray([
         'name' => 'Ana',
@@ -215,7 +217,7 @@ it('describes every form field on the create endpoint', function () {
     $fields = collect($create->json('data.attributes'));
 
     expect($fields->pluck('key')->all())->toBe([
-        'name', 'email', 'website', 'password', 'bio', 'rich_bio', 'html_notes', 'age', 'balance', 'birth_date',
+        'name', 'email', 'website', 'password', 'bio', 'rich_bio', 'html_notes', 'age', 'balance', 'discount_percent', 'birth_date',
         'enrolled_at', 'class_time', 'favorite_color', 'is_active', 'accept_terms', 'status', 'gender', 'interests',
         'settings', 'skills', 'meta', 'snippet', 'template', 'uuid', 'grade_id', 'courses', 'labels',
     ])->and($fields->pluck('type', 'key')->only(['name', 'balance', 'is_active', 'interests', 'skills', 'uuid'])->all())->toBe([
@@ -236,6 +238,9 @@ it('rejects invalid values with field errors', function (string $attribute, mixe
     'Number below min' => ['age', -1],
     'Number not integer' => ['age', 'twelve'],
     'Currency not numeric' => ['balance', 'ten'],
+    'Percentage not numeric' => ['discount_percent', 'ten'],
+    'Percentage above max' => ['discount_percent', 150],
+    'Percentage below min' => ['discount_percent', -1],
     'ArrayField not an array' => ['skills', 'php'],
     'KeyValue not an object' => ['settings', 'dark'],
 ]);

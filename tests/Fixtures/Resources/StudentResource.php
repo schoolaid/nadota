@@ -20,6 +20,7 @@ use SchoolAid\Nadota\Http\Fields\Json;
 use SchoolAid\Nadota\Http\Fields\KeyValue;
 use SchoolAid\Nadota\Http\Fields\Number;
 use SchoolAid\Nadota\Http\Fields\Password;
+use SchoolAid\Nadota\Http\Fields\Percentage;
 use SchoolAid\Nadota\Http\Fields\Radio;
 use SchoolAid\Nadota\Http\Fields\Relations\BelongsTo;
 use SchoolAid\Nadota\Http\Fields\Relations\BelongsToMany;
@@ -81,6 +82,7 @@ class StudentResource extends Resource
             Html::make('Html Notes', 'html_notes')->hideFromIndex(),
             Number::make('Age', 'age')->sortable()->filterable()->rules(['nullable', 'integer', 'min:0']),
             Currency::make('Balance', 'balance')->symbol('$')->sortable(),
+            Percentage::make('Discount', 'discount_percent')->sortable()->filterableRange(),
             Date::make('Birth Date', 'birth_date')->sortable()->filterable(),
             DateTime::make('Enrolled At', 'enrolled_at')->sortable(),
             Time::make('Class Time', 'class_time')->hideFromIndex(),

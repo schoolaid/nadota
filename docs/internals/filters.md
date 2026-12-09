@@ -95,14 +95,14 @@ State:
 |---|---|
 | `belongsTo` | `DynamicSelectFilter` (via `createDynamicSelectFilter`) |
 | `text`, `textarea`, `email`, `url`, `password` | `DefaultFilter` (LIKE) |
-| `number`, `currency` | `NumberFilter` (exact unless range) |
+| `number`, `currency`, `percentage` | `NumberFilter` (exact unless range) |
 | `date`, `datetime`, `time` | `DateFilter` (single unless range; `time` compares with `whereTime`) |
 | `boolean`, `checkbox` | `BooleanFilter` (via `createBooleanFilter`) |
 | `select`, `radio`, `status`, `checkboxList` | `SelectFilter` (via `createSelectFilter`; `checkboxList` matches inside the JSON array) |
 | `hidden`, `file`, `image`, `json`, `code`, `customComponent`, `keyValue`, `array`, `html` | `null` (not filterable) |
 | default | `DefaultFilter` |
 
-When `filterAsRange` is set, `createRangeFilter()` returns a `NumberFilter` (number, currency) or `DateFilter` constructed with `isRange = true`, falling back to `RangeFilter` for other types. `Count` and `Exists` override `filters()` with a `CountFilter` (`has()`) and an `ExistsFilter`.
+When `filterAsRange` is set, `createRangeFilter()` returns a `NumberFilter` (number, currency, percentage) or `DateFilter` constructed with `isRange = true`, falling back to `RangeFilter` for other types. `Count` and `Exists` override `filters()` with a `CountFilter` (`has()`) and an `ExistsFilter`.
 
 The trait uses **reflection** to copy field configuration onto the generated filter:
 

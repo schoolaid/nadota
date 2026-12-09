@@ -30,7 +30,7 @@ describe('create form', function () {
         expect(array_keys($data))->toBe(['key', 'attributes', 'title'])
             ->and($data['key'])->toBe('student')
             ->and(collect($data['attributes'])->pluck('key')->all())->toBe([
-                'name', 'email', 'website', 'password', 'bio', 'rich_bio', 'html_notes', 'age', 'balance',
+                'name', 'email', 'website', 'password', 'bio', 'rich_bio', 'html_notes', 'age', 'balance', 'discount_percent',
                 'birth_date', 'enrolled_at', 'class_time', 'favorite_color', 'is_active', 'accept_terms', 'status',
                 'gender', 'interests', 'settings', 'skills', 'meta', 'snippet', 'template', 'uuid', 'grade_id',
                 'courses', 'labels',
