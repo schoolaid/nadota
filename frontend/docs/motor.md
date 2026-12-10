@@ -145,6 +145,15 @@ un nivel arriba (`ResourceIndexContent`/`ResourceShow`/`ResourceCreate` construy
     hizo) y las ediciones solo de `remember_token`/timestamps, y `dedupeActionEvents` junta las parejas
     `Updated`/`update` de una misma edición. Prop `fieldLabels` (columna → etiqueta; ShowView la arma
     con sus campos) para no mostrar `branch_office_id`.
+    **Quién hizo el cambio** (`getActionEventActor` en `actionEventDetail.ts` → `{kind, name, email,
+    process}`): `user` si el evento trae `user.id`; `actor` si no hay usuario y `fields.actor` trae
+    `{type, id}` (un cliente de la app de clientes: se pinta `Family #123`, sin nombre); y `system` en
+    lo demás. Desde 2026-12 el backend manda en los cambios del sistema `fields.actor = {type:
+    'system', process}` (job, comando o ruta del webhook): `process` llega con la clase completa
+    (`App\Jobs\ProcessSubscriptionPayment`) y `ActionEventItem` pinta solo el último segmento en la
+    línea de fecha, con la clase entera en el `title` (también en el del nombre). Sin `process` queda
+    «Sistema» a secas. Ojo: `actor.type === 'system'` nunca cae en `actor` aunque traiga `id`.
+    La ficha propia del evento (`action-events`) **no** nombra el proceso: sigue en «Sistema».
   - **`ShowHeader.vue`** — solo acciones: «Editar» (`id: 'edit'`) como botón y el resto + refrescar en un
     ⋮. El título vive en el breadcrumb (`ResourceShow` le pone el `title` del registro o, si el backend
     manda el del recurso, `resources/utils/recordFallbackTitle.ts`).

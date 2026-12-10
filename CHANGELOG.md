@@ -9,6 +9,11 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-10
+
+### Changed
+- Frontend: what the MarketAid panel changed in its copy after the package was cut (`f2f31bb9`): `FieldMorphTo` on the index shows the type as an 11 px subtitle under the name, `Meta` (resources pagination) declares the optional `total`, and `frontend/docs/motor.md` documents who made a change in the history (`getActionEventActor`, `process` of system changes).
+
 ## [2.1.0] - 2026-12-10
 
 ### Added

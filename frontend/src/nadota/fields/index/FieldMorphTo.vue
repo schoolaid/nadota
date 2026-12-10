@@ -81,11 +81,11 @@ const linkRoute = computed(() => {
 </script>
 
 <template>
-  <div v-if="displayValue" class="text-sm flex items-start gap-2">
-    <!-- Tipo de relación polimórfica -->
-    <span v-if="typeLabel" class="text-[10px] text-muted-foreground/70 flex-shrink-0 mt-0.5">
-      {{ typeLabel }}
-    </span>
+  <!-- Tipo como subtítulo de 11 px bajo el nombre (docs/rules/ui-layout.md §3, «subtítulos por
+       celda»): delante del nombre, a 10 px y al 70 %, no se leía; como píldora le quitaba ancho
+       al nombre y lo partía en dos líneas. -->
+  <!-- min-w-36: la tabla reparte el ancho por contenido y, sin el tipo al lado, partía «Familia demo» -->
+  <div v-if="displayValue" class="text-sm min-w-36">
     <!-- Con link si resource está disponible -->
     <RouterLink
       v-if="isLinkEnabled && linkRoute"
@@ -97,6 +97,8 @@ const linkRoute = computed(() => {
     </RouterLink>
     <!-- Sin link si no hay resource -->
     <p v-else class="text-foreground leading-tight line-clamp-2">{{ displayValue }}</p>
+    <!-- Tipo de relación polimórfica -->
+    <p v-if="typeLabel" class="mt-0.5 text-[11px] leading-tight text-muted-foreground">{{ typeLabel }}</p>
   </div>
   <span v-else class="text-muted-foreground/50">—</span>
 </template>
