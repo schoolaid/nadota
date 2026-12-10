@@ -33,15 +33,15 @@ No se publica en npm. pnpm (≥ 9; probado con 11 y 12) instala la subcarpeta `f
 ```jsonc
 // package.json de la app
 "dependencies": {
-  "@schoolaid/nadota-vue": "git+ssh://git@github.com/schoolaid/nadota.git#v2.1.0&path:/frontend"
+  "@schoolaid/nadota-vue": "git+https://github.com/schoolaid/nadota.git#v2.1.0&path:/frontend"
 }
 ```
 
 - `#<tag>` es el tag del repo (o una rama o un commit mientras se prueba); `&path:/frontend` es la
   subcarpeta. npm no entiende `path:`: tiene que ser pnpm.
-- El repo es privado: quien instala (cada máquina y el CI del deploy) necesita acceso de lectura por
-  SSH. En un CI con token en vez de llave:
-  `git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "ssh://git@github.com/"`.
+- El repo es público: pnpm baja el tag como el tarball de `codeload.github.com` (el `git archive` de
+  GitHub), sin llave ni token, ni en las máquinas ni en el CI del deploy. Por eso `frontend/` **no**
+  puede ir con `export-ignore` en `.gitattributes`: el tarball saldría sin el paquete.
 - Se instala solo lo de `files`: `src/` sin `__tests__` ni `*.spec.ts`, el README y `tsconfig.json`.
 - Subir de versión = cambiar el tag en el `package.json` de la app y `pnpm install`.
 
