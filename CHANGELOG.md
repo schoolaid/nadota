@@ -19,6 +19,17 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 ### Tests
 - `tests/Feature/Http/ExcludeRulesHttpTest.php`: `exclude_*` rules through the real HTTP routes, with the value in the JSON body, the query string and a form body, and on nested keys. The JSON body through HTTP was not covered (a note of the QA B2-bis review).
 
+## [2.1.1] - 2026-12-10
+
+### Changed
+- Frontend: what the MarketAid panel changed in its copy after the package was cut (`f2f31bb9`): `FieldMorphTo` on the index shows the type as an 11 px subtitle under the name, `Meta` (resources pagination) declares the optional `total`, and `frontend/docs/motor.md` documents who made a change in the history (`getActionEventActor`, `process` of system changes).
+
+## [2.1.0] - 2026-12-10
+
+### Added
+- `Percentage` field (`type: percentage`, component `FieldPercentage`, configurable at `nadota.fields.percentage.component`): a number stored as the percentage itself (`12.5` for 12.5 %, no division by 100), with `min()` / `max()` (default `0` / `100`, `null` removes the bound), `step()` (default `0.01`) and `decimals()` (default `2`) sent in `props`. It validates `numeric` plus `min:` / `max:` (and `nullable` unless required), sends `value` as a number even when the decimal column reads as a string (`"12.50"` → `12.5`), stores a number or numeric string as a number (`""` → `null`), exports `"12.50%"`, filters like `Number` (`filterableRange()` for a range) and sorts by its column. Additive: nothing changes for apps that do not use it. See [docs/fields/basic-fields.md](docs/fields/basic-fields.md#percentage).
+- Frontend package `@schoolaid/nadota-vue` in `frontend/`: the Vue 3 nadota engine and its `resources` screens, moved from the MarketAid panel (where it was decoupled behind `createNadota(config)`), with its own UI components (shadcn-vue copies, `SelectAsync`, `RichTextEditor`) painted with the host app's theme tokens. Installed from GitHub by tag with pnpm (`#<tag>&path:/frontend`); the host aliases `@/modules/nadota` and `@/modules/resources` to it and scans it with Tailwind's `@source`. New optional contract key `uploadImage` for the rich-text editor's image uploads. See [frontend/README.md](frontend/README.md). The PHP package does not change.
+
 ## [2.0.0] - 2026-11-29
 
 Closes the open issues of the 2026-11-02 audit ([docs/testing/ISSUES.md](docs/testing/ISSUES.md)): P1, P2 and P3, 171 issues; 195 of the 198 are now closed, 2 partly fixed and 1 open by decision. The suite has no `ISSUE` skip left. The SQL fixes were reproduced and checked on MariaDB 12.3; PostgreSQL was not run.

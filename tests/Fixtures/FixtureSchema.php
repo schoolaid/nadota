@@ -54,6 +54,7 @@ class FixtureSchema
             $table->text('html_notes')->nullable();
             $table->integer('age')->nullable();
             $table->decimal('balance', 10, 2)->nullable();
+            $table->decimal('discount_percent', 5, 2)->nullable();
             $table->date('birth_date')->nullable();
             $table->dateTime('enrolled_at')->nullable();
             $table->string('class_time')->nullable();

@@ -75,7 +75,7 @@ describe('config', function () {
             ->assertJsonPath('data.columns.0', ['key' => 'name', 'label' => 'Name', 'selected' => true]);
 
         expect(collect($this->getJson($this->apiUrl('student', 'export/config'))->json('data.columns'))->pluck('key')->all())
-            ->toBe(['name', 'email', 'age', 'balance', 'birth_date', 'enrolled_at', 'is_active', 'status', 'grade_id', 'courses_count', 'notes_exists']);
+            ->toBe(['name', 'email', 'age', 'balance', 'discount_percent', 'birth_date', 'enrolled_at', 'is_active', 'status', 'grade_id', 'courses_count', 'notes_exists']);
     });
 
     it('reflects the resource formats, default columns, sync limit and exportable hidden fields', function () {
@@ -140,9 +140,9 @@ describe('csv', function () {
         $rows = exportControllerCsvRows($this->get($this->apiUrl('student', 'export?format=csv'))->assertOk());
 
         expect($rows)->toBe([
-            ['Name', 'Email', 'Age', 'Balance', 'Birth Date', 'Enrolled At', 'Active', 'Status', 'Grade', 'Courses Count', 'Has Notes'],
-            ['Ana', 'ana@school.test', '12', '', '', '', 'Yes', 'Enrolled', 'First', '1', 'No'],
-            ['Ben', '', '14', '', '', '', 'No', 'Draft', '', '0', 'Yes'],
+            ['Name', 'Email', 'Age', 'Balance', 'Discount', 'Birth Date', 'Enrolled At', 'Active', 'Status', 'Grade', 'Courses Count', 'Has Notes'],
+            ['Ana', 'ana@school.test', '12', '', '', '', '', 'Yes', 'Enrolled', 'First', '1', 'No'],
+            ['Ben', '', '14', '', '', '', '', 'No', 'Draft', '', '0', 'Yes'],
         ]);
     });
 

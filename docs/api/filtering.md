@@ -35,7 +35,7 @@ Key fields:
 | `key` | Unique filter key within the resource. A single-value filter is applied as `filters[key]`. |
 | `label` | Display label (may be a translation key). |
 | `component` | Frontend component to render. |
-| `type` | Filter type: the field type for field filters (`text`, `email`, `number`, `currency`, `date`, `datetime`, `time`, `boolean`, `checkbox`, `select`, `radio`, `status`, `belongsTo`, `hasMany`, …) or the filter's own (`select`, `number`, `date`, `boolean`, `exists`, `relation`, `dynamicSelect`). A range keeps its type; only `component` and `isRange` change. |
+| `type` | Filter type: the field type for field filters (`text`, `email`, `number`, `currency`, `percentage`, `date`, `datetime`, `time`, `boolean`, `checkbox`, `select`, `radio`, `status`, `belongsTo`, `hasMany`, …) or the filter's own (`select`, `number`, `date`, `boolean`, `exists`, `relation`, `dynamicSelect`). A range keeps its type; only `component` and `isRange` change. |
 | `options` | Options for select-style filters. |
 | `value` | Default value. |
 | `props` | Extra rendering/behavior props (endpoints, dependencies, ...). |

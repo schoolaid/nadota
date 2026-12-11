@@ -8,6 +8,7 @@ This document provides comprehensive documentation for all field types available
   - [Input](#input)
   - [Textarea](#textarea)
   - [Number](#number)
+  - [Percentage](#percentage)
   - [Email](#email)
   - [URL](#url)
   - [Hidden](#hidden)
@@ -111,6 +112,29 @@ Number::make('Price', 'price')
 - `step(float $step)` - Set increment step
 
 **Component:** `field-number`
+
+### Percentage
+
+A number read and written as a percentage. The column stores the percentage itself (`12.5` for 12.5 %, 0–100 by default), not a fraction.
+
+```php
+use SchoolAid\Nadota\Http\Fields\Percentage;
+
+Percentage::make('Descuento', 'discount_percent')
+    ->min(0)       // default 0; null = no lower bound
+    ->max(100)     // default 100; null = no upper bound
+    ->step(0.01)   // default 0.01
+    ->decimals(2); // default 2: decimals shown and exported
+```
+
+**Methods:**
+- `min(int|float|null $min)` / `max(int|float|null $max)` - Bounds, validated with `min:`/`max:`
+- `step(int|float $step)` - Step of the form input
+- `decimals(int $decimals)` - Decimals shown and exported (`"12.50%"`)
+
+`value` is always a number (a decimal column's `"12.50"` is sent as `12.5`); `null` or `""` clears it. Filters like `Number` (`filterableRange()` for a range). Full reference: [docs/fields/basic-fields.md](../../../docs/fields/basic-fields.md#percentage).
+
+**Component:** `FieldPercentage` (`nadota.fields.percentage.component`)
 
 ### Email
 

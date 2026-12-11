@@ -143,7 +143,8 @@ trait FilterableTrait
 
             // Campos numéricos - NumberFilter (por defecto exacto, puede ser range)
             FieldType::NUMBER->value,
-            FieldType::CURRENCY->value => new NumberFilter($label, $attribute, $type, null, null, false),
+            FieldType::CURRENCY->value,
+            FieldType::PERCENTAGE->value => new NumberFilter($label, $attribute, $type, null, null, false),
 
             // Campos de fecha/hora - DateFilter (por defecto single, puede ser range).
             // A TIME DateFilter compares times (whereTime), see DateFilter.
@@ -184,7 +185,8 @@ trait FilterableTrait
     {
         return match ($type) {
             FieldType::NUMBER->value,
-            FieldType::CURRENCY->value => new NumberFilter($name, $attribute, $type, null, null, true),
+            FieldType::CURRENCY->value,
+            FieldType::PERCENTAGE->value => new NumberFilter($name, $attribute, $type, null, null, true),
             FieldType::DATE->value,
             FieldType::DATETIME->value,
             FieldType::TIME->value => new DateFilter($name, $attribute, $type, null, null, true),

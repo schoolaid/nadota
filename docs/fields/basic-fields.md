@@ -157,6 +157,34 @@ Currency::make('Price', 'price')->symbol('€')->suffix()->decimals(2);
 
 ---
 
+## Percentage
+
+`Percentage` (`type: percentage`, component `FieldPercentage`, configurable at `nadota.fields.percentage.component`). A number read and written as a percentage: the column stores the percentage itself (`12.5` for 12.5 %, 0–100 by default), not a fraction; nothing is multiplied or divided between what is stored and what is shown.
+
+- Rules: `numeric`, plus `min:`/`max:` when they are not `null`, and `nullable` unless the field is required (so the field can be cleared). Out of range answers a standard 422.
+- `value` is a number: a decimal column read as a string (`"12.50"`) is sent as `12.5`.
+- Store/update accept a number or a numeric string (`12.5`, `"12.5"`) and store the number; `null` and `""` store `null`.
+- Export: `number_format($value, $decimals, '.', ',') . '%'` (`"12.50%"`); `null` stays empty.
+- `filterable()` gives an exact `NumberFilter`, `filterableRange()` a range one; `sortable()` sorts by the column.
+
+| Method | Description |
+| ------ | ----------- |
+| `min(int\|float\|null $min)` | Lowest value (default `0`); `null` removes the bound. |
+| `max(int\|float\|null $max)` | Highest value (default `100`); `null` removes the bound. |
+| `step(int\|float $step)` | Step of the form input (default `0.01`). |
+| `decimals(int $decimals)` | Decimals shown and exported (default `2`). |
+
+`props`: `{ min, max, step, decimals }` (defaults `{ "min": 0, "max": 100, "step": 0.01, "decimals": 2 }`).
+
+```php
+Percentage::make('Descuento', 'discount_percent')->required()->sortable()->filterableRange();
+
+// A growth rate that can go beyond 100 % or below 0
+Percentage::make('Growth', 'growth_rate')->min(null)->max(null)->decimals(1);
+```
+
+---
+
 ## Count
 
 `Count` (`type: number`, component `FieldCount`). Read-only, computed display of a relation count. Constructed as `Count::make(string $name, string $relation)`; the attribute is derived as `{relation}_count` (snake_case). Shown on index/detail, hidden from forms; loaded via `withCount()`.

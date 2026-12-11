@@ -124,7 +124,7 @@ it('ships config component defaults identical to the fallbacks hard-coded in the
     $declared = collect($config['fields'])->map(fn ($entry) => $entry['component'])->intersectByKeys($fallbacks)->sortKeys()->all();
     $expected = collect($fallbacks)->intersectByKeys($declared)->sortKeys()->all();
 
-    expect($declared)->toHaveCount(44)
+    expect($declared)->toHaveCount(45)
         ->and($declared)->toBe($expected);
 });
 

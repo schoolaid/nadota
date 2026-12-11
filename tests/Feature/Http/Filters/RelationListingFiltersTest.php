@@ -38,7 +38,7 @@ it('advertises the related resource filters under meta.filters', function () {
     $filters = ($this->students)()->assertOk()->json('meta.filters');
 
     expect(collect($filters)->map(fn ($f) => $f['key'] . '|' . $f['label'])->all())->toBe([
-        'age|Age', 'birth_date|Birth Date', 'is_active|Active', 'status|Status', 'grade_id|Grade',
+        'age|Age', 'discount_percent|Discount', 'birth_date|Birth Date', 'is_active|Active', 'status|Status', 'grade_id|Grade',
         'status_2|Status Filter', 'age_2|Age Range', 'enrolled_at|Enrolled Between',
     ]);
 });
