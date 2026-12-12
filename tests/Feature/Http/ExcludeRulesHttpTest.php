@@ -78,6 +78,14 @@ it('keeps the stored value of an excluded KeyValue key the panel sends back unch
     expect($this->student->fresh()->settings)->toEqual(['discount' => 5, 'color' => 'red']);
 });
 
+it('keeps the stored value of an excluded KeyValue key a form body sends back as JSON text (QA B1)', function () {
+    $this->put($this->apiUrl($this->key, $this->student->id), [
+        'name' => 'Ana', 'email' => 'other@x.com', 'settings' => json_encode(['discount' => 99, 'color' => 'red']),
+    ], ['Accept' => 'application/json'])->assertOk();
+
+    expect($this->student->fresh()->settings)->toEqual(['discount' => 5, 'color' => 'red']);
+});
+
 it('leaves the stored KeyValue alone when the request only carries an excluded key (QA B1, P4)', function (string $query, array $body) {
     $this->putJson($this->apiUrl($this->key, $this->student->id) . $query, [
         'name' => 'Ana', 'email' => 'other@x.com', ...$body,
