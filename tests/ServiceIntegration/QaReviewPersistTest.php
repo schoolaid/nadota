@@ -248,7 +248,7 @@ it('keeps a nested key an exclude_* rule drops out of a store, and stores the ot
         ->and(TestModel::where('name', 'n')->first()->metadata)->toBe(['color' => 'red']);
 });
 
-it('keeps a nested key an exclude_* rule drops out of an update', function () {
+it('keeps the stored value of a nested key an exclude_* rule drops out of an update (QA B1 of v2.1.2)', function () {
     $model = TestModel::create(['name' => 'n', 'metadata' => ['discount' => 5]]);
 
     $response = (new ResourceUpdateService())->handle(qaPersistRequest([
@@ -258,7 +258,20 @@ it('keeps a nested key an exclude_* rule drops out of an update', function () {
     ], qaNestedExcludeResource(), 'PUT'), $model->id);
 
     expect($response->getStatusCode())->toBe(200)
-        ->and($model->fresh()->metadata)->toBe(['color' => 'red']);
+        ->and($model->fresh()->metadata)->toEqual(['discount' => 5, 'color' => 'red']);
+});
+
+it('keeps the stored list when an exclude_* item rule drops items out of an update (QA B1 of v2.1.2)', function () {
+    $model = TestModel::create(['name' => 'l', 'metadata' => ['old']]);
+
+    $response = (new ResourceUpdateService())->handle(qaPersistRequest([
+        'name' => 'l',
+        'email' => 'other@x.com',
+        'metadata' => ['way too long'],
+    ], qaItemExcludeResource(), 'PUT'), $model->id);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and($model->fresh()->metadata)->toBe(['old']);
 });
 
 it('keeps the items an exclude_* item rule drops out of the save (wildcard rules)', function () {

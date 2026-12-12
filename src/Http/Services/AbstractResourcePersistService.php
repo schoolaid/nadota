@@ -125,12 +125,19 @@ abstract class AbstractResourcePersistService
      * expanded against the request. (The validator's own rules can't be used: it deletes the rules
      * of what it excludes.)
      *
+     * On an update an excluded input keeps what is stored, as an excluded attribute does (it is
+     * not filled): the request remembers what was taken out (NadotaRequest::excludedInputPaths())
+     * so KeyValue keeps the stored value of an excluded key and ArrayField the stored list. A
+     * parent the removal leaves empty goes too, so a request that only carried excluded keys does
+     * not touch the field (QA B1 of v2.1.2).
+     *
      * @param array<string, mixed> $rules
      * @param array<string, mixed> $validated
      */
     protected function dropExcludedInputs(array $rules, array $validated, NadotaRequest $request): void
     {
         $input = $request->all();
+        $excluded = [];
 
         foreach (array_keys($rules) as $attribute) {
             if (!is_string($attribute) || $attribute === '') {
@@ -139,11 +146,13 @@ abstract class AbstractResourcePersistService
 
             foreach ($this->expandPath($input, $this->ruleKeyPath($attribute)) as $path) {
                 if (!$this->hasPath($validated, $path)) {
-                    // From every source: a value in the query string would still be filled
-                    $request->forgetInputPath($path);
+                    $excluded[] = $path;
                 }
             }
         }
+
+        // From every source: a value in the query string would still be filled
+        $request->excludeInputPaths($excluded);
     }
 
     /**

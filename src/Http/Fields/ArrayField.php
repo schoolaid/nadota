@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 class ArrayField extends Field
 {
@@ -336,6 +337,23 @@ class ArrayField extends Field
         }
 
         return array_values(array_filter($value, fn ($item) => $item !== null && $item !== ''));
+    }
+
+    /**
+     * On an update where an exclude_* item rule left items out (the persist service took them out
+     * of the request), the stored list is kept as it is: an excluded item keeps what is stored, as
+     * an excluded attribute does, and a list has no clear place for it. On a store the items left
+     * are stored.
+     */
+    public function fill(Request $request, Model $model): void
+    {
+        if ($model->exists
+            && $request instanceof NadotaRequest
+            && $request->excludedInputPaths($this->getAttribute()) !== []) {
+            return;
+        }
+
+        parent::fill($request, $model);
     }
 
     public function resolveForStore(Request $request, Model $model, ?ResourceInterface $resource, $value): mixed

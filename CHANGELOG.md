@@ -13,13 +13,19 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ### Fixed
 - `exclude_*` rules on nested keys leave only that key out of the save: a `KeyValue::keyRules()` key (`settings.discount`), `ArrayField::itemRules()` items (`skills.*`) or a dotted attribute (`address.city`). Until now the rule keys with a dot were skipped, so the excluded key was stored with the rest of the parent value, without the rules after the exclusion (a note of the QA B2-bis review). A rule on a `KeyValue` key that has a dot in it (`a.b`) is not excluded by Laravel itself: its other rules apply.
+  - On an **update** what the rule excludes keeps what is stored, as an excluded attribute does: an excluded `KeyValue` key keeps its stored value (or stays absent if it was not stored) and the other keys are saved as sent; if any `ArrayField` item is excluded, the stored list is kept as it is, items the rule did not exclude included (a list has no clear place for an excluded item). The panel sends the whole object and the whole list back on every edit, so an editor the rule excludes keeps the stored value instead of erasing it.
+  - On a **store** the excluded key or items are not stored; the other keys and items are, re-indexed.
+  - A request that only carried excluded keys (`?settings[discount]=99`, `{"settings": {"discount": 99}}`, a list whose every item is excluded) does not touch the field: on an update the stored value stays, on a store the field gets its default or `null`.
+  - `afterStore`/`afterUpdate` hooks do not see the excluded key in `$request`; `$request->excludedInputPaths()` says which ones were taken out.
 - `KeyValue` and `Password` read their value with `input()` instead of Symfony's `get()`, which does not look at a JSON body: a `NadotaRequest` built with a JSON body (a job, an action or a test calling the services) stored `null` for a `KeyValue` and skipped the `Password`. Through HTTP nothing changes (Laravel copies the JSON into the form bag); with both a form body and a query string, the body now wins, as for every other field.
 
 ### Added
-- `NadotaRequest::forgetInputPath(array $path)`: takes a nested input out of the query string, the form or JSON body and the uploaded files, keeping the rest of the parent value. `forgetInput()` uses it.
+- `NadotaRequest::forgetInputPath(array $path, bool $dropEmptiedParents = false)`: takes a nested input out of the query string, the form or JSON body and the uploaded files, keeping the rest of the parent value (and, with `$dropEmptiedParents`, dropping a parent the removal leaves empty). `forgetInput()` uses it.
+- `NadotaRequest::excludeInputPaths(array $paths)` and `excludedInputPaths(?string $attribute = null)`: the persist service takes out what an `exclude_*` rule left out of the validated data and remembers it; with an attribute, the paths below it (`[['discount']]` for `settings`). `KeyValue` and `ArrayField` read it to keep what is stored.
 
 ### Tests
-- `tests/Feature/Http/ExcludeRulesHttpTest.php`: `exclude_*` rules through the real HTTP routes, with the value in the JSON body, the query string and a form body, and on nested keys. The JSON body through HTTP was not covered (a note of the QA B2-bis review).
+- `tests/Feature/Http/ExcludeRulesHttpTest.php`: `exclude_*` rules through the real HTTP routes, with the value in the JSON body, the query string and a form body, and on nested keys. The JSON body through HTTP was not covered (a note of the QA B2-bis review). On an update an excluded `KeyValue` key and `ArrayField` items keep what is stored: the panel's round trip, a new value, a request that only carries the excluded key, items excluded one by one (QA B1 of v2.1.2).
+- `tests/Unit/Requests/NadotaRequestExcludeInputTest.php`: `excludeInputPaths()` / `excludedInputPaths()`.
 
 ## [2.1.1] - 2026-12-10
 

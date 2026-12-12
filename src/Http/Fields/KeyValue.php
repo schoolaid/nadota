@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 /**
  * Implements FillableFieldInterface so the persist service calls fill() (FLD-002): without it the input
@@ -315,6 +316,14 @@ class KeyValue extends Field implements \SchoolAid\Nadota\Http\Fields\Contracts\
             }
         }
 
+        // A key an exclude_* rule left out (the persist service took it out of the request) keeps
+        // its stored value, as an excluded attribute does; on a store there is none to keep
+        foreach ($this->excludedKeys($request) as $excludedKey) {
+            if (array_key_exists($excludedKey, $existingData)) {
+                $data[$excludedKey] = $existingData[$excludedKey];
+            }
+        }
+
         // Remove keys if not allowed to add new ones
         if (!$this->allowNewKeys && !empty($this->schema)) {
             $allowedKeys = array_keys($this->schema);
@@ -332,6 +341,23 @@ class KeyValue extends Field implements \SchoolAid\Nadota\Http\Fields\Contracts\
             // No cast, encode to JSON string
             $model->{$attribute} = json_encode($data);
         }
+    }
+
+    /**
+     * The keys of this field an exclude_* rule left out of the validated data.
+     *
+     * @return array<int, string>
+     */
+    protected function excludedKeys(Request $request): array
+    {
+        if (!$request instanceof NadotaRequest) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map(
+            fn (array $path) => $path[0],
+            $request->excludedInputPaths($this->getAttribute())
+        )));
     }
 
     public function getRules(): array

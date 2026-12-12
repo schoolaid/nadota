@@ -445,7 +445,7 @@ Json::make('Settings', 'settings')->indentSize(4);
 | `keyLabels(array $labels)` / `keyLabel(string $key, string $label)` | Set labels. |
 | `readonlyKeys(string\|array $keys)` | Mark keys read-only. |
 | `hideKeys(string\|array $keys)` | Hide keys. |
-| `keyRules(string $key, array\|string $rules)` | Per-key validation rules, enforced on the server as `{attribute}.{key}` (like schema `rules`; `nullable` is added unless the rules say `required`). A JSON object sent as text is decoded first. |
+| `keyRules(string $key, array\|string $rules)` | Per-key validation rules, enforced on the server as `{attribute}.{key}` (like schema `rules`; `nullable` is added unless the rules say `required`). A JSON object sent as text is decoded first. A key an `exclude_*` rule excludes is not saved: on an update it keeps its stored value, on a store it is left out; the other keys are saved. |
 | `inputType(string $key, string $type, ?array $options = null)` | Per-key input type. |
 | `group(string $groupName, array $keys)` | Group keys together. |
 | `asTable(bool $asTable = true)` | Render as a table. |
@@ -476,7 +476,7 @@ KeyValue::make('Metadata', 'meta')
 | `sortable(bool $sortable = true)` | Make the index sortable by this column (default off). |
 | `itemPlaceholder(string $placeholder)` | Placeholder for new items. |
 | `defaultValues(array $values)` | Default array. |
-| `itemRules(array\|string $rules)` | Validation rules for each item, enforced on the server as `{attribute}.*` (with the type rule of `valueType()`). |
+| `itemRules(array\|string $rules)` | Validation rules for each item, enforced on the server as `{attribute}.*` (with the type rule of `valueType()`). If an `exclude_*` rule excludes any item, an update keeps the stored list as it is; a store saves the items left, re-indexed. |
 | `options(array $options)` | Options for select-style items. |
 | `displayAsChips(bool $on = true)` | Render as chips/tags. |
 | `addButtonText(string $text)` | Add-button label. |

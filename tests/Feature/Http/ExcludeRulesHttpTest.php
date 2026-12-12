@@ -3,6 +3,7 @@
 use SchoolAid\Nadota\ResourceManager;
 use SchoolAid\Nadota\Tests\Concerns\InteractsWithNadotaApi;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Student;
+use SchoolAid\Nadota\Tests\Fixtures\Resources\DropItemStudentResource;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\ExcludeRulesStudentResource;
 
 /**
@@ -10,16 +11,21 @@ use SchoolAid\Nadota\Tests\Fixtures\Resources\ExcludeRulesStudentResource;
  * excludes is not stored, wherever it comes from (JSON body, query string, form body) and however
  * deep (an attribute, a KeyValue key, ArrayField items). QA B2, B2-bis and the notes of the B2-bis
  * review (the JSON body through HTTP; nested keys).
+ *
+ * On an update what the rule excludes keeps its stored value, as an excluded attribute does: a
+ * KeyValue key keeps its stored value, and the stored ArrayField list is not touched (QA B1 of
+ * v2.1.2). The panel sends the whole KeyValue object and the whole list back on every edit.
  */
 uses(InteractsWithNadotaApi::class);
 
 beforeEach(function () {
     $this->bootNadotaApi();
     ResourceManager::registerResourceClass(ExcludeRulesStudentResource::class);
+    ResourceManager::registerResourceClass(DropItemStudentResource::class);
 
     $this->key = 'exclude-rules-student';
     $this->student = Student::create([
-        'name' => 'Ana', 'email' => 'ana@x.com', 'bio' => 'old', 'settings' => ['discount' => 5],
+        'name' => 'Ana', 'email' => 'ana@x.com', 'bio' => 'old', 'settings' => ['discount' => 5, 'color' => 'blue'],
         'skills' => ['php'],
     ]);
 });
@@ -56,12 +62,78 @@ it('keeps an excluded attribute sent in the query string with a form body out of
     expect($this->student->fresh()->bio)->toBe('old');
 });
 
-it('keeps an excluded KeyValue key sent in the JSON body out of an update, and stores the other keys', function () {
+it('keeps the stored value of an excluded KeyValue key sent in the JSON body, and stores the other keys', function () {
     $this->putJson($this->apiUrl($this->key, $this->student->id), [
         'name' => 'Ana', 'email' => 'other@x.com', 'settings' => ['discount' => 99, 'color' => 'red'],
     ])->assertOk();
 
-    expect($this->student->fresh()->settings)->toBe(['color' => 'red']);
+    expect($this->student->fresh()->settings)->toEqual(['discount' => 5, 'color' => 'red']);
+});
+
+it('keeps the stored value of an excluded KeyValue key the panel sends back unchanged (QA B1, P1)', function () {
+    $this->putJson($this->apiUrl($this->key, $this->student->id), [
+        'name' => 'Ana', 'email' => 'other@x.com', 'settings' => ['discount' => 5, 'color' => 'red'],
+    ])->assertOk();
+
+    expect($this->student->fresh()->settings)->toEqual(['discount' => 5, 'color' => 'red']);
+});
+
+it('leaves the stored KeyValue alone when the request only carries an excluded key (QA B1, P4)', function (string $query, array $body) {
+    $this->putJson($this->apiUrl($this->key, $this->student->id) . $query, [
+        'name' => 'Ana', 'email' => 'other@x.com', ...$body,
+    ])->assertOk();
+
+    expect($this->student->fresh()->settings)->toEqual(['discount' => 5, 'color' => 'blue']);
+})->with([
+    'in the query string' => ['?settings[discount]=99', []],
+    'in the JSON body' => ['', ['settings' => ['discount' => 99]]],
+]);
+
+it('leaves the stored ArrayField list alone when an item rule excludes the items sent (QA B1, P2)', function (array $skills) {
+    $this->putJson($this->apiUrl($this->key, $this->student->id), [
+        'name' => 'Ana', 'email' => 'other@x.com', 'skills' => $skills,
+    ])->assertOk();
+
+    expect($this->student->fresh()->skills)->toBe(['php']);
+})->with([
+    'the stored list sent back unchanged' => [['php']],
+    'another list' => [['go', 'rb']],
+]);
+
+it('leaves the stored ArrayField list alone on an update where an item rule excludes some of the items', function () {
+    $this->putJson($this->apiUrl('drop-item-student', $this->student->id), [
+        'name' => 'Ana', 'skills' => ['ab', 'drop', 'cd'],
+    ])->assertOk();
+
+    expect($this->student->fresh()->skills)->toBe(['php']);
+});
+
+it('stores the items an item rule does not exclude on a store, re-indexed (QA P5)', function () {
+    $this->postJson($this->apiUrl('drop-item-student'), [
+        'name' => 'Pia', 'skills' => ['ab', 'drop', 'cd'],
+    ])->assertCreated();
+
+    expect(Student::where('name', 'Pia')->first()->skills)->toBe(['ab', 'cd']);
+});
+
+it('still validates the items an item rule does not exclude (QA P6)', function () {
+    $this->postJson($this->apiUrl('drop-item-student'), [
+        'name' => 'Pio', 'skills' => ['ab', 'drop', 'toolong'],
+    ])->assertStatus(422);
+
+    expect(Student::where('name', 'Pio')->exists())->toBeFalse();
+});
+
+it('stores the other KeyValue keys on a store, and no value when the only key sent is excluded', function () {
+    $this->postJson($this->apiUrl($this->key), [
+        'name' => 'Dora', 'email' => 'other@x.com', 'settings' => ['discount' => 99, 'color' => 'red'],
+    ])->assertCreated();
+    $this->postJson($this->apiUrl($this->key), [
+        'name' => 'Eva', 'email' => 'other@x.com', 'settings' => ['discount' => 99],
+    ])->assertCreated();
+
+    expect(Student::where('name', 'Dora')->first()->settings)->toBe(['color' => 'red'])
+        ->and(Student::where('name', 'Eva')->first()->settings)->toBeNull();
 });
 
 it('keeps the ArrayField items an item rule excludes out of a store', function () {

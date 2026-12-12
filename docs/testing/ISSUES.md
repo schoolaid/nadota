@@ -16,7 +16,10 @@ are listed under «Breaking» in [CHANGELOG.md](../../CHANGELOG.md) [Unreleased]
   closed by `b248ed2`: the second QA review (2026-11-29) found B2-bis, an excluded attribute sent in the
   query string (or as an upload) was still stored, without the rules after the exclusion; it is closed by
   `2fee046` (`QaReviewPersistTest` › «…QA B2-bis»). In 2.1.2 the two notes of that review are closed
-  too: `exclude_*` on nested keys (`KeyValue` keys, `ArrayField` items, dotted attributes; `e948d4d`) and a
+  too: `exclude_*` on nested keys (`KeyValue` keys, `ArrayField` items, dotted attributes; `e948d4d`; the
+  QA review of 2.1.2 found that an update erased the stored value of what the rule excludes, B1: now an
+  excluded `KeyValue` key keeps its stored value and an `ArrayField` with excluded items keeps the stored
+  list, `ExcludeRulesHttpTest` › «…QA B1…») and a
   test of the JSON body through HTTP (`tests/Feature/Http/ExcludeRulesHttpTest.php`), plus `KeyValue` and
   `Password` reading a JSON body (`ee45772`, `tests/ServiceIntegration/JsonBodyFillTest.php`). Their tests:
   `tests/ServiceIntegration/QaReviewPersistTest.php`, `tests/Feature/Http/Filters/HiddenFieldFiltersTest.php`,
