@@ -9,6 +9,16 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-12
+
+### Fixed
+- Frontend: the HTML that the index of an `Html` or `RichText` field shows in its popover is contained like the detail's and the form's (`HTML_CONTENT_CLASS`: it cannot paint outside its box). SchoolAid's copy had it; the package had lost it on those two.
+- Frontend: `IndexActionFormDialog` declares all its imports at the top of its `<script setup generic>`. vue-tsc before 3.4 (SchoolAid's panel) reads an import after code there as an error (TS1232, and every component it imports as not found); the build was never affected.
+
+### Changed
+- Frontend: the `vue-router` peer accepts `^4.6.0 || ^5.0.3` and `@vueuse/core` `^13.9.0 || ^14.2.1`: the package uses nothing that changed between those majors, and SchoolAid's panel is on vue-router 4 and VueUse 13.
+- Frontend: `@internationalized/date` moves from `dependencies` (pinned `3.12.1`) to `peerDependencies` (`^3.12.1`). Pinned, an app on another patch got a second copy: a `CalendarDate` the app passes to a date filter (`minDate`) was not the package's type, and reka-ui's calendar and the package's filters could get dates from two copies. **Upgrade note:** the app lists `@internationalized/date` itself (MarketAid already does).
+
 ## [2.1.2] - 2026-12-14
 
 ### Fixed

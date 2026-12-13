@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import type { BaseFieldProps } from '@/modules/nadota'
 import { useFieldValue } from '../../composables/useFieldValue'
 import { sanitizeHtml } from '../../utils/sanitizeHtml'
+import { HTML_CONTENT_CLASS } from '../../utils/htmlPagePolicy'
 import { htmlToPlainText } from '../../utils/htmlToPlainText'
 import {
   Popover,
@@ -75,6 +76,7 @@ const sanitizedHtml = computed(() => htmlContent.value ? sanitizeHtml(htmlConten
         align="start"
       >
         <div
+          :class="HTML_CONTENT_CLASS"
           class="prose prose-sm dark:prose-invert max-w-none"
           v-html="sanitizedHtml"
         />

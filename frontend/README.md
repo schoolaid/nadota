@@ -46,9 +46,10 @@ No se publica en npm. pnpm (≥ 9; probado con 11 y 12) instala la subcarpeta `f
 - Subir de versión = cambiar el tag en el `package.json` de la app y `pnpm install`.
 
 Las `peerDependencies` (vue, vue-router, vue-i18n, pinia, @tanstack/vue-query, axios, vue-sonner,
-reka-ui, @vueuse/core, vee-validate, @vee-validate/zod, zod) las pone la app: son las instancias que
-comparte con nadota (el `<Toaster>` de vue-sonner, el `QueryClient`, el router, el i18n, pinia). El resto
-(tiptap, lucide, date-fns, dompurify…) son `dependencies` del paquete.
+reka-ui, @vueuse/core, vee-validate, @vee-validate/zod, zod, @internationalized/date) las pone la app:
+son las instancias que comparte con nadota (el `<Toaster>` de vue-sonner, el `QueryClient`, el router, el
+i18n, pinia, y las fechas `CalendarDate` que la app le pasa a los filtros y que usa el calendario de
+reka-ui). El resto (tiptap, lucide, date-fns, dompurify…) son `dependencies` del paquete.
 
 ### 2. Alias (Vite, Vitest y TypeScript)
 

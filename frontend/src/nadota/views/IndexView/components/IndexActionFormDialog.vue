@@ -3,19 +3,6 @@ import { computed, shallowRef, watch, type Component } from 'vue'
 import { resolveCustomComponent } from '@/modules/nadota/registry/customComponents'
 import { useI18n } from 'vue-i18n'
 import { actionButtonLabel } from '@/modules/nadota/utils/actionButtonLabel'
-
-const { t } = useI18n()
-
-/**
- * Helper para traducir con fallback
- * Si la key existe en i18n, traduce; si no, retorna el valor original
- */
-function translateLabel(value: string | undefined | null): string {
-  if (!value) return ''
-  // t() retorna la traducción si existe, o la key si no existe
-  return t(value)
-}
-
 import {
   Dialog,
   DialogContent,
@@ -33,6 +20,18 @@ import { FieldMode } from '@/modules/nadota/types/FieldType'
 import { resolveFieldType } from '@/modules/nadota/utils/resolveFieldType'
 import type { FieldConfig } from '@/modules/nadota/types/FieldConfig'
 import type { ApiAction, ApiActionField } from '@/modules/nadota/types/ActionTypes'
+
+const { t } = useI18n()
+
+/**
+ * Helper para traducir con fallback
+ * Si la key existe en i18n, traduce; si no, retorna el valor original
+ */
+function translateLabel(value: string | undefined | null): string {
+  if (!value) return ''
+  // t() retorna la traducción si existe, o la key si no existe
+  return t(value)
+}
 
 interface Props {
   /**

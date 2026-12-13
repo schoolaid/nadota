@@ -74,3 +74,26 @@ describe('sanitizeHtml', () => {
     expect(out).not.toContain('javascript:')
   })
 })
+
+describe('todo v-html del paquete va contenido', () => {
+  // El contenedor de cada v-html lleva HTML_CONTENT_CLASS en la misma etiqueta. El índice de Html y
+  // RichText lo había perdido (2.1.2); SchoolAid lo comprueba igual en sus propias vistas.
+  // Relativo a este archivo (`../../../` = `src/` del paquete): un glob con `/src/` buscaría en la app
+  // (ver boundary.spec.ts).
+  const sources = import.meta.glob('../../../**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+  const hosts = Object.entries(sources).flatMap(([path, src]) => {
+    const template = src.slice(src.indexOf('<template'))
+    return Array.from(template.matchAll(/\sv-html="/g), (m) => {
+      const tag = template.slice(template.lastIndexOf('<', m.index), m.index)
+      return [path.replace(/^(\.\.\/)+/, ''), tag] as const
+    })
+  })
+
+  it('encuentra los contenedores', () => {
+    expect(hosts.length).toBeGreaterThanOrEqual(5)
+  })
+
+  it.each(hosts)('%s', (_path, tag) => {
+    expect(tag).toContain(':class="HTML_CONTENT_CLASS"')
+  })
+})
