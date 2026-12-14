@@ -47,6 +47,7 @@ import IndexTableHeaderRow from './components/IndexTableHeaderRow.vue'
 import IndexTableRow from './components/IndexTableRow.vue'
 import IndexEmptyState from './components/IndexEmptyState.vue'
 import { errorsWithLabels } from '@/modules/nadota/utils/messageWithLabel'
+import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
 
 const { t } = useI18n()
 
@@ -480,19 +481,20 @@ async function executeApiAction() {
       refetch()
     }
   } catch (error) {
-    // Extraer errores de validación si existen
-    if (error && typeof error === 'object') {
-      const axiosError = error as {
-        response?: { status?: number; data?: { errors?: Record<string, string[]> } }
-      }
-      if (axiosError.response?.status === 422 && axiosError.response?.data?.errors) {
-        // G10: el backend nombra el atributo; el dialog muestra la etiqueta del field
-        const actionFields = activeApiAction.value?.fields ?? []
-        apiActionFormErrors.value = errorsWithLabels(axiosError.response.data.errors, (attribute) => {
-          const label = actionFields.find((field) => field.attribute === attribute)?.label
-          return label ? translateLabel(label) : ''
-        })
-      }
+    // Un 422 con errors: cada uno en su campo del dialog
+    const axiosError = (error && typeof error === 'object' ? error : {}) as {
+      response?: { status?: number; data?: { errors?: Record<string, string[]> } }
+    }
+    if (axiosError.response?.status === 422 && axiosError.response?.data?.errors) {
+      // G10: el backend nombra el atributo; el dialog muestra la etiqueta del field
+      const actionFields = activeApiAction.value?.fields ?? []
+      apiActionFormErrors.value = errorsWithLabels(axiosError.response.data.errors, (attribute) => {
+        const label = actionFields.find((field) => field.attribute === attribute)?.label
+        return label ? translateLabel(label) : ''
+      })
+    } else {
+      // Cualquier otro fallo (403, 404, 500, red): el message del servidor; el dialog sigue abierto
+      notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
     }
   }
 }
@@ -556,7 +558,15 @@ function apiActionToTableAction(apiAction: ApiAction): TableAction<T> {
       } else if (props.apiActions) {
         // Ejecutar directamente sin dialog
         const resourceIds = targetItems.map((i) => i.id)
-        await props.apiActions.executeAction(apiAction.key, { resources: resourceIds })
+        try {
+          await props.apiActions.executeAction(apiAction.key, { resources: resourceIds })
+        } catch (error) {
+          // En lote avisa runBulkAction; desde una fila nadie (runAction no avisa: las de CRUD lo hacen ellas)
+          if (!Array.isArray(item)) {
+            notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
+          }
+          throw error
+        }
         refetch()
       }
     },

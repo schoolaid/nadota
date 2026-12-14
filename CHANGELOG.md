@@ -9,6 +9,12 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-14
+
+### Fixed
+- Frontend: when an action fails, the toast shows the server's `message` (`response.data.message`, a non-empty string, trimmed to 300 characters) with any status code: a 500 now reads «The action could not be completed.» (or the app's translation) instead of axios' «Request failed with status code 500», and a 403, a 404 or a 422 without `errors` show their own text. Without a `message` (network error, timeout, a response that is not JSON) the toast keeps the previous text. A 422 with `errors` still marks each field. Unlike CRUD errors, a 5xx text is shown here because the action endpoint only answers a generic message unless `app.debug` is on. Covers `useApiActions`, the detail's actions (`useShowActions`) and the index's bulk actions (`useIndexActions`).
+- Frontend: an action run from its dialog (detail or index) or from an index row that fails with anything but a 422 with `errors` now shows a toast; before, the dialog stayed open with no message and the row action failed silently.
+
 ## [2.1.3] - 2026-12-12
 
 ### Fixed

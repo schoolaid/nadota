@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ShowAction } from '@/modules/nadota/types/ShowViewConfig'
 import { toast } from 'vue-sonner'
-import { resolveErrorHandling } from '@/modules/nadota/runtime'
+import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
 
 /**
  * Estado de confirmación para actions
@@ -179,13 +179,7 @@ export function useShowActions<T = unknown>() {
       }
     } catch (error) {
       console.error(`Error executing action ${action.id}:`, error)
-      const handling = resolveErrorHandling(error, 'action')
-      if (!handling.handled) {
-        toast.error(t('nadota.errorIn', { action: actionName }), {
-          description: error instanceof Error ? error.message : t('nadota.unexpectedError'),
-          ...handling.toast,
-        })
-      }
+      notifyActionFailure(error, t('nadota.errorIn', { action: actionName }), t('nadota.unexpectedError'))
       throw error
     } finally {
       loadingActions.value.delete(action.id)

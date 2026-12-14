@@ -2,7 +2,7 @@ import { ref, computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { resolveErrorHandling } from '@/modules/nadota/runtime'
+import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
 import type {
   ApiAction,
   ActionContext,
@@ -296,13 +296,8 @@ export function useApiActions(options: UseApiActionsOptions) {
         formErrors.value = extractValidationErrors(error)
         toast.error(t('nadota.pleaseFixFormErrors'))
       } else {
-        const handling = resolveErrorHandling(error, 'action')
-        if (!handling.handled) {
-          toast.error(t('nadota.actionError'), {
-            description: error instanceof Error ? error.message : t('nadota.unexpectedError'),
-            ...handling.toast,
-          })
-        }
+        // El `message` del servidor (también en un 500: el de las acciones es genérico y traducido)
+        notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
       }
 
       onActionError?.(action, error)

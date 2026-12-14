@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type { TableAction } from '@/modules/nadota/types/IndexViewConfig'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
+import { actionErrorMessage } from '@/modules/nadota/utils/actionError'
 
 /**
  * Estado de confirmación para actions
@@ -296,7 +297,7 @@ export function useIndexActions<T = unknown>() {
       } else {
         toast.error(t('nadota.errorIn', { action: actionName }), {
           id: action.id,
-          description: error instanceof Error ? error.message : t('nadota.unexpectedError'),
+          description: actionErrorMessage(error, t('nadota.unexpectedError')),
           ...handling.toast,
         })
       }
