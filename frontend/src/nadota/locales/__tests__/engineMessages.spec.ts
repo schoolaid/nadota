@@ -35,6 +35,17 @@ describe('createNadota suma los textos del motor al i18n de la app', () => {
     expect(nadotaT('nadota.actions.create')).not.toBe('nadota.actions.create')
   })
 
+  // El título del aviso de una acción fallida (useShowActions, useIndexActions) le pasa `{ action }`.
+  it('nadota.errorIn nombra la acción en es y en', () => {
+    configureNadotaForTest()
+    expect(nadotaT('nadota.errorIn', { action: 'Enviar nota' })).toBe('Error en Enviar nota')
+
+    resetNadota()
+    const en = createI18n({ locale: 'en', messages: { es: {}, en: {} }, missingWarn: false, fallbackWarn: false })
+    configureNadotaForTest({ i18n: en })
+    expect(nadotaT('nadota.errorIn', { action: 'Send note' })).toBe('Error in Send note')
+  })
+
   // Mismo i18n las dos veces, como en HMR: `configureNadotaForTest()` sin argumentos crea uno nuevo
   // cada vez y no probaría la segunda fusión.
   it('configurar dos veces sobre el mismo i18n no cambia los textos', () => {

@@ -98,7 +98,7 @@
         "dropFileHere": "Suelta el archivo aquí",
         "dropImageHere": "Suelta la imagen aquí",
         "errorDeleting": "Error al eliminar",
-        "errorIn": "Error en",
+        "errorIn": "Error en {action}",
         "errorLoadingDataShow": "Error al cargar los datos del recurso",
         "errorOccurred": "Ocurrió un error",
         "errorPermanentlyDeleting": "Error al eliminar permanentemente",

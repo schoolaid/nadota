@@ -12,6 +12,7 @@ import { Button } from '@/modules/nadota/ui/button'
 import { Plus } from 'lucide-vue-next'
 import { useResourceIndex } from '@/modules/resources/composables/index-view'
 import { useResourceExport } from '@/modules/resources/composables/useResourceExport'
+import { exportErrorMessage } from '@/modules/resources/utils/exportError'
 import { ExportDialog } from '@/modules/nadota/components/export'
 
 const route = useRoute()
@@ -61,7 +62,8 @@ const { exportData, isExporting, availableFormats, availableColumns, defaultColu
       const handling = resolveErrorHandling(error, 'query')
       if (handling.handled) return
       toast.error(t('resources.exportError'), {
-        description: error.message,
+        // El message de un 4xx (el cuerpo ya viene leído del Blob); si no, el texto del error
+        description: exportErrorMessage(error),
         ...handling.toast,
       })
     },

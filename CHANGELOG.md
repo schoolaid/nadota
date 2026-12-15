@@ -9,6 +9,15 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.5] - 2026-12-14
+
+### Fixed
+- Frontend: a failed export shows the server's `message` for a 4xx (e.g. «Too many records to export…», «Export is not enabled for this resource.») instead of axios' «Request failed with status code 422». The export asks for a `blob`, so the error body is read as JSON (in the same error, before `onExportError`, so the app's error handlers see it too); a 5xx, a body that is not JSON or no response keep the previous text, as CRUD errors do (`getApiErrorMessage`).
+- Frontend: the `nadota.errorIn` toast title now names the action: «Error en {action}» / «Error in {action}» (it read just «Error en» / «Error in»).
+
+### Changed
+- Frontend: the `catch` of an action run from its dialog (`ShowView`, `IndexView`) and the toast of an index row action without a dialog moved to `utils/apiActionFailure.ts` (`apiActionDialogFailure`, `notifyApiActionRowFailure`), now covered by tests. Same behavior as 2.1.4.
+
 ## [2.1.4] - 2026-12-14
 
 ### Fixed

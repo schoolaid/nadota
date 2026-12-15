@@ -245,9 +245,13 @@ Referencia: …» en crear/editar cuando la app pasa `report`; marketaid no lo p
 cualquier código (403, 404, 422 sin `errors`, **también 500**: `ActionController::execute()` responde un
 genérico traducido y la excepción solo con `app.debug`); sin `message` (red, timeout, sin JSON), el texto
 de axios. Un 422 con `errors` va campo por campo. `notifyActionFailure(error, title, fallback)` pasa antes
-por `resolveErrorHandling(…, 'action')`; lo usan `useApiActions`, `useShowActions` y los dialogs de acción
-de `ShowView`/`IndexView` (y una acción de fila del índice sin dialog); el lote de `useIndexActions` usa
-`actionErrorMessage` (reemplaza su «Ejecutando…» por id). Los errores de CRUD siguen sin mostrar el texto
+por `resolveErrorHandling(…, 'action')`; lo usan `useApiActions` y `useShowActions`. El `catch` de los
+dialogs de acción de `ShowView`/`IndexView` es `apiActionDialogFailure` (`utils/apiActionFailure.ts`):
+devuelve los errores por campo de un 422 con `errors` (con la etiqueta del field) o avisa y devuelve
+`null`; el dialog sigue abierto. Una acción del API sin dialog desde una fila del índice avisa con
+`notifyApiActionRowFailure` (en lote no: avisa `runBulkAction`) y relanza. El lote de `useIndexActions` usa
+`actionErrorMessage` (reemplaza su «Ejecutando…» por id). El título de los avisos de `useShowActions` y
+`useIndexActions` es `nadota.errorIn` («Error en {action}»). Los errores de CRUD siguen sin mostrar el texto
 de un 5xx (`resourceErrorMessage.ts`, `apiErrorDetail`).
 
 ### Piezas custom: dónde van y cómo las encuentra nadota

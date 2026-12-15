@@ -46,8 +46,7 @@ import IndexTableHeader from './components/IndexTableHeader.vue'
 import IndexTableHeaderRow from './components/IndexTableHeaderRow.vue'
 import IndexTableRow from './components/IndexTableRow.vue'
 import IndexEmptyState from './components/IndexEmptyState.vue'
-import { errorsWithLabels } from '@/modules/nadota/utils/messageWithLabel'
-import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
+import { apiActionDialogFailure, notifyApiActionRowFailure } from '@/modules/nadota/utils/apiActionFailure'
 
 const { t } = useI18n()
 
@@ -481,21 +480,13 @@ async function executeApiAction() {
       refetch()
     }
   } catch (error) {
-    // Un 422 con errors: cada uno en su campo del dialog
-    const axiosError = (error && typeof error === 'object' ? error : {}) as {
-      response?: { status?: number; data?: { errors?: Record<string, string[]> } }
-    }
-    if (axiosError.response?.status === 422 && axiosError.response?.data?.errors) {
-      // G10: el backend nombra el atributo; el dialog muestra la etiqueta del field
-      const actionFields = activeApiAction.value?.fields ?? []
-      apiActionFormErrors.value = errorsWithLabels(axiosError.response.data.errors, (attribute) => {
-        const label = actionFields.find((field) => field.attribute === attribute)?.label
-        return label ? translateLabel(label) : ''
-      })
-    } else {
-      // Cualquier otro fallo (403, 404, 500, red): el message del servidor; el dialog sigue abierto
-      notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
-    }
+    // Un 422 con errors: cada uno en su campo del dialog; cualquier otro fallo avisa con el message
+    // del servidor. El dialog sigue abierto.
+    const fieldErrors = apiActionDialogFailure(error, activeApiAction.value?.fields ?? [], translateLabel, {
+      title: t('nadota.actionError'),
+      fallback: t('nadota.unexpectedError'),
+    })
+    if (fieldErrors) apiActionFormErrors.value = fieldErrors
   }
 }
 
@@ -561,10 +552,11 @@ function apiActionToTableAction(apiAction: ApiAction): TableAction<T> {
         try {
           await props.apiActions.executeAction(apiAction.key, { resources: resourceIds })
         } catch (error) {
-          // En lote avisa runBulkAction; desde una fila nadie (runAction no avisa: las de CRUD lo hacen ellas)
-          if (!Array.isArray(item)) {
-            notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
-          }
+          // Desde una fila avisa (runAction no avisa); en lote ya avisa runBulkAction
+          notifyApiActionRowFailure(error, item, {
+            title: t('nadota.actionError'),
+            fallback: t('nadota.unexpectedError'),
+          })
           throw error
         }
         refetch()

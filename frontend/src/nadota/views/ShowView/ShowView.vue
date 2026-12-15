@@ -49,8 +49,7 @@ import ShowSection from './components/ShowSection.vue'
 import ShowField from './components/ShowField.vue'
 import ShowActionConfirmDialog from './components/ShowActionConfirmDialog.vue'
 import ShowActionFormDialog from './components/ShowActionFormDialog.vue'
-import { errorsWithLabels } from '@/modules/nadota/utils/messageWithLabel'
-import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
+import { apiActionDialogFailure } from '@/modules/nadota/utils/apiActionFailure'
 import ShowPaginatedRelation from './components/ShowPaginatedRelation.vue'
 import ShowActionEvents from './components/ShowActionEvents.vue'
 
@@ -306,21 +305,13 @@ async function executeApiAction() {
       refetch()
     }
   } catch (error) {
-    // Un 422 con errors: cada uno en su campo del dialog
-    const axiosError = (error && typeof error === 'object' ? error : {}) as {
-      response?: { status?: number; data?: { errors?: Record<string, string[]> } }
-    }
-    if (axiosError.response?.status === 422 && axiosError.response?.data?.errors) {
-      // G10: el backend nombra el atributo; el dialog muestra la etiqueta del field
-      const actionFields = activeApiAction.value?.fields ?? []
-      apiActionFormErrors.value = errorsWithLabels(axiosError.response.data.errors, (attribute) => {
-        const label = actionFields.find((field) => field.attribute === attribute)?.label
-        return label ? translateLabel(label) : ''
-      })
-    } else {
-      // Cualquier otro fallo (403, 404, 500, red): el message del servidor; el dialog sigue abierto
-      notifyActionFailure(error, t('nadota.actionError'), t('nadota.unexpectedError'))
-    }
+    // Un 422 con errors: cada uno en su campo del dialog; cualquier otro fallo avisa con el message
+    // del servidor. El dialog sigue abierto.
+    const fieldErrors = apiActionDialogFailure(error, activeApiAction.value?.fields ?? [], translateLabel, {
+      title: t('nadota.actionError'),
+      fallback: t('nadota.unexpectedError'),
+    })
+    if (fieldErrors) apiActionFormErrors.value = fieldErrors
   }
 }
 

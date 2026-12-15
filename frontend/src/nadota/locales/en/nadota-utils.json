@@ -98,7 +98,7 @@
     "dropFileHere": "Drop the file here",
     "dropImageHere": "Drop the image here",
     "errorDeleting": "Error deleting",
-    "errorIn": "Error in",
+    "errorIn": "Error in {action}",
     "errorLoadingDataShow": "Error loading resource data",
     "errorOccurred": "An error occurred",
     "errorPermanentlyDeleting": "Error permanently deleting",

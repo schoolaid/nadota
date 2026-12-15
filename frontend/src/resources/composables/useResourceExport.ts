@@ -1,6 +1,7 @@
 import { ref, computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { useRoute } from 'vue-router'
 import { nadotaHttp } from '@/modules/nadota/runtime'
+import { readBlobErrorBody } from '../utils/exportError'
 import type { ResourceExportConfig, ExportFormat, ExportFormatType, ExportColumn } from '../interfaces/ResourceConfig'
 
 /**
@@ -237,6 +238,8 @@ export function useResourceExport(
       options.onExportSuccess?.(filename)
     } catch (error) {
       const err = error instanceof Error ? error : new Error('Export failed')
+      // El cuerpo del error llega como Blob (responseType: 'blob'): se lee para que traiga su message
+      await readBlobErrorBody(err)
       exportError.value = err
       options.onExportError?.(err)
       throw err
