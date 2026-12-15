@@ -9,6 +9,7 @@
 return [
     'not_enabled' => 'La exportación no está habilitada para este recurso.',
     'format_not_allowed' => "El formato de exportación ':format' no está permitido. Formatos permitidos: :allowed",
+    'no_exporter' => "No hay un exportador disponible para el formato ':format'.",
     'no_exportable_columns' => 'Ninguna de las columnas pedidas se puede exportar.',
     'too_many_records' => 'Demasiados registros para exportar (:count); el límite es :limit. Acota la búsqueda o los filtros.',
 ];

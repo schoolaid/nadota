@@ -73,7 +73,7 @@ resources/
 ├── utils/
 │   ├── resourceFieldAdapter.ts           # ResourceField/ResourceFieldConfig → ColumnConfig de nadota (para IndexView)
 │   ├── resourceTitles.ts                 # ✅ VIVO — registerResourceTitle/getResourceTitle (título i18n por resourceName, para breadcrumb/Show)
-│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx; 5xx o sin respuesta → texto de axios)
+│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx; 5xx → texto de axios; sin respuesta → nadota.connectionError)
 │   └── resourceErrorMessage.ts           # ✅ VIVO — texto del toast al fallar eliminar/restaurar (FK, 403, motivo en `error` tras el «Failed to …» de nadota) y crear/editar (422 → «Revisa el campo marcado»)
 ├── stores/ (Pinia)
 │   └── resource.ts        # ✅ VIVO — único store: `info` (custom component overrides) + resourceKey
@@ -189,7 +189,7 @@ implementación independiente de `useResourceCreate` (a pesar de que el docstrin
 | `ApiResourceRepository.store/update` | POST | `/nadota-api/{r}/resource[/{id}]` (`_method=PUT` en update) | `NadotaResourceRepository` |
 | `ApiResourceManagerRepository` | POST/DELETE | `.../restore`, `.../force`, delete | `useResourceIndexActions`, `NadotaResourceRepository` |
 | `getActions`/`executeAction` | GET/POST | `.../resource/actions[/{key}]` | `ResourceShow.vue`, `ResourceIndexContent.vue` |
-| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`) |
+| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`). Sus propios errores (export deshabilitado, sin nombre de recurso, algo lanzado que no es un `Error`) salen traducidos: `nadota.exportNotEnabled`, `nadota.exportResourceNameRequired`, `nadota.exportFailed` |
 
 ## Integraciones cruzadas — el uso más importante NO es `/resources/:name`
 

@@ -4,6 +4,8 @@ use Symfony\Component\HttpFoundation\HeaderUtils;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use SchoolAid\Nadota\Contracts\ResourceExportInterface;
+use SchoolAid\Nadota\Http\Services\Exporters\CsvExporter;
 use SchoolAid\Nadota\Tests\Concerns\InteractsWithNadotaApi;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Course;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Grade;
@@ -312,6 +314,16 @@ describe('refusals', function () {
         $this->getJson($this->apiUrl('student', 'export?format=csv'))->assertForbidden();
     });
 
+    it('exports a format the app registered an exporter for (registerExporter)', function () {
+        config(['nadota.export.formats' => ['excel', 'csv', 'pdf']]);
+        app(ResourceExportInterface::class)->registerExporter('pdf', CsvExporter::class);
+        Student::create(['name' => 'Ana']);
+
+        $rows = exportControllerCsvRows($this->get($this->apiUrl('student', 'export?format=pdf&columns[]=name'))->assertOk());
+
+        expect($rows)->toBe([['Name'], ['Ana']]);
+    });
+
     it('answers 422, not 500, when columns is not a list', function () {
         $this->getJson($this->apiUrl('student', 'export?format=csv&columns=name'))->assertStatus(422);
     });
@@ -353,6 +365,19 @@ describe('refusal messages follow the app locale', function () {
     })->with([
         'en' => ['en', 'None of the requested columns can be exported.'],
         'es' => ['es', 'Ninguna de las columnas pedidas se puede exportar.'],
+    ]);
+
+    it('names a format with no exporter, with a 422 instead of a 500', function (string $locale, string $message) {
+        // An app lists a format in nadota.export.formats but never registers an exporter for it
+        config(['nadota.export.formats' => ['excel', 'csv', 'pdf']]);
+        app()->setLocale($locale);
+
+        $this->getJson($this->apiUrl('student', 'export?format=pdf'))
+            ->assertStatus(422)
+            ->assertJsonPath('message', $message);
+    })->with([
+        'en' => ['en', "No exporter is available for the format 'pdf'."],
+        'es' => ['es', "No hay un exportador disponible para el formato 'pdf'."],
     ]);
 
     it('gives the record count and the limit', function (string $locale, string $message) {

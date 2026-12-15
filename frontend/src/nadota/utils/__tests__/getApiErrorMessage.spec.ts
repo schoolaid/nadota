@@ -91,12 +91,16 @@ describe('error de red (sin respuesta del servidor)', () => {
     expect(onNetworkError).toHaveBeenLastCalledWith('Connection error')
   })
 
-  it('con texto de axios, el onNetworkError sigue recibiendo ese texto', () => {
+  // El «Network Error» de axios está en inglés fijo: el llamador recibe siempre el texto traducido.
+  it('con texto de axios, el onNetworkError recibe igual nadota.connectionError en el idioma de la app', () => {
     const onNetworkError = vi.fn()
 
     handleApiError(new Error('Network Error'), { onNetworkError })
+    expect(onNetworkError).toHaveBeenLastCalledWith('Error de conexión')
 
-    expect(onNetworkError).toHaveBeenCalledWith('Network Error')
+    useEnglish()
+    handleApiError(new Error('timeout of 30000ms exceeded'), { onNetworkError })
+    expect(onNetworkError).toHaveBeenLastCalledWith('Connection error')
   })
 
   it('el aviso por defecto es nadota.connectionError en el idioma de la app', () => {

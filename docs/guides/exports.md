@@ -142,7 +142,7 @@ Rows are sorted by the requested (or default) sort and then by the primary key, 
 Error responses:
 
 - `403` — export disabled globally or for the resource (`Export is not enabled for this resource.`), or the `viewAny` or `export` ability is denied.
-- `422` — disallowed format (`Export format '<format>' is not allowed. Allowed formats: ...`); `columns` not a list of keys or `filename` not a string (validation `errors`); no requested column can be exported (`None of the requested columns can be exported.`); more records than `getMaxExportRows()` (`Too many records to export (<n>); the limit is <max>. …`).
+- `422` — disallowed format (`Export format '<format>' is not allowed. Allowed formats: ...`); an allowed format with no exporter registered for it (`No exporter is available for the format '<format>'.`; until 2.1.6 a `500`); `columns` not a list of keys or `filename` not a string (validation `errors`); no requested column can be exported (`None of the requested columns can be exported.`); more records than `getMaxExportRows()` (`Too many records to export (<n>); the limit is <max>. …`).
 
 The `message` of those refusals is translated in the request locale (`app()->getLocale()`; the panel shows it when an export fails). The package ships `en` and `es` in `lang/{locale}/export.php`; another locale falls back to `fallback_locale`. An application changes a text in `lang/vendor/nadota/{locale}/export.php` (`--tag="nadota-lang"`, see [Installation](../getting-started/installation.md)):
 
@@ -150,6 +150,7 @@ The `message` of those refusals is translated in the request locale (`app()->get
 |---|---|---|
 | `not_enabled` (403) | — | `Export is not enabled for this resource.` |
 | `format_not_allowed` | `:format`, `:allowed` (comma separated) | `Export format ':format' is not allowed. Allowed formats: :allowed` |
+| `no_exporter` | `:format` | `No exporter is available for the format ':format'.` |
 | `no_exportable_columns` | — | `None of the requested columns can be exported.` |
 | `too_many_records` | `:count`, `:limit` | `Too many records to export (:count); the limit is :limit. Narrow the search or the filters.` |
 
@@ -164,7 +165,7 @@ Cell values that a spreadsheet would evaluate as a formula are neutralised: in X
 
 ## Registering a custom exporter
 
-`ResourceExportService::registerExporter($format, $exporterClass)` adds a format at runtime. Custom exporters implement `SchoolAid\Nadota\Contracts\ExporterInterface`:
+`ResourceExportService::registerExporter($format, $exporterClass)` adds a format at runtime (the service is a singleton: register it in a provider's `boot()`, e.g. `app(ResourceExportInterface::class)->registerExporter('pdf', PdfExporter::class)`), and the format must also be allowed (`nadota.export.formats` or `$allowedExportFormats`). An allowed format without a registered exporter answers `422` (`nadota::export.no_exporter`). Custom exporters implement `SchoolAid\Nadota\Contracts\ExporterInterface`:
 
 ```php
 public function export(LazyCollection $data, array $headers, string $filename): Response;

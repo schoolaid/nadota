@@ -1,6 +1,6 @@
 import { ref, computed, type MaybeRefOrGetter, toValue } from 'vue'
 import { useRoute } from 'vue-router'
-import { nadotaHttp } from '@/modules/nadota/runtime'
+import { nadotaHttp, nadotaT } from '@/modules/nadota/runtime'
 import { readBlobErrorBody } from '../utils/exportError'
 import type { ResourceExportConfig, ExportFormat, ExportFormatType, ExportColumn } from '../interfaces/ResourceConfig'
 
@@ -161,12 +161,12 @@ export function useResourceExport(
    */
   async function exportData(params: ExportParams): Promise<void> {
     if (!canExport.value) {
-      throw new Error('Export is not enabled for this resource')
+      throw new Error(nadotaT('nadota.exportNotEnabled'))
     }
 
     const name = computedResourceName.value
     if (!name) {
-      throw new Error('Resource name is required')
+      throw new Error(nadotaT('nadota.exportResourceNameRequired'))
     }
 
     isExporting.value = true
@@ -237,7 +237,7 @@ export function useResourceExport(
 
       options.onExportSuccess?.(filename)
     } catch (error) {
-      const err = error instanceof Error ? error : new Error('Export failed')
+      const err = error instanceof Error ? error : new Error(nadotaT('nadota.exportFailed'))
       // El cuerpo del error llega como Blob (responseType: 'blob'): se lee para que traiga su message
       await readBlobErrorBody(err)
       exportError.value = err

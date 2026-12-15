@@ -109,13 +109,16 @@ class ResourceExportService implements ResourceExportInterface
 
     /**
      * Get exporter instance for format.
+     *
+     * Refuses (422) a format the resource allows (nadota.export.formats or allowedExportFormats)
+     * but no exporter is registered for (registerExporter()).
      */
     protected function getExporter(string $format): ExporterInterface
     {
         $exporterClass = $this->exporters[$format] ?? null;
 
         if (!$exporterClass) {
-            throw new \InvalidArgumentException("No exporter available for format: {$format}");
+            abort(422, __('nadota::export.no_exporter', ['format' => $format]));
         }
 
         return app($exporterClass);

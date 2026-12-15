@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: {} }) }))
 
@@ -18,6 +19,15 @@ const failedBlob = (status: number, body: string, type = 'application/json') =>
 const TOO_MANY = 'Too many records to export (5000); the limit is 1000. Narrow the search or the filters.'
 
 afterEach(() => resetNadota())
+
+/** nadota en `en`, para ver que el texto sale del i18n y no fijo en un idioma. */
+const useEnglish = (overrides: Parameters<typeof configureNadotaForTest>[0] = {}) => {
+  resetNadota()
+  configureNadotaForTest({
+    i18n: createI18n({ locale: 'en', messages: { es: {}, en: {} }, missingWarn: false, fallbackWarn: false }),
+    ...overrides,
+  })
+}
 
 describe('readBlobErrorBody + exportErrorMessage', () => {
   it('un Blob con JSON con message: el aviso muestra el message del servidor', async () => {
@@ -50,11 +60,15 @@ describe('readBlobErrorBody + exportErrorMessage', () => {
     expect(exportErrorMessage(error)).toBe('Request failed with status code 502')
   })
 
-  it('sin respuesta (red, timeout): el texto del error', async () => {
+  // El «Network Error» (o el timeout) de axios está en inglés fijo: sale nadota.connectionError.
+  it('sin respuesta (red, timeout): nadota.connectionError en el idioma de la app', async () => {
+    configureNadotaForTest()
     const error = new Error('Network Error')
     await readBlobErrorBody(error)
+    expect(exportErrorMessage(error)).toBe('Error de conexión')
 
-    expect(exportErrorMessage(error)).toBe('Network Error')
+    useEnglish()
+    expect(exportErrorMessage(new Error('timeout of 30000ms exceeded'))).toBe('Connection error')
   })
 })
 
@@ -70,5 +84,50 @@ describe('useResourceExport: el error que recibe onExportError ya trae el cuerpo
     await expect(exportData({ format: 'csv' })).rejects.toThrow()
     expect(onExportError).toHaveBeenCalledOnce()
     expect(exportErrorMessage(onExportError.mock.calls[0]![0])).toBe(TOO_MANY)
+  })
+})
+
+describe('useResourceExport: los errores propios del composable salen en el idioma de la app', () => {
+  const http = () => {
+    const reject = () => Promise.reject(new Error('no debería pedir nada'))
+    return { get: reject, post: reject, put: reject, patch: reject, delete: reject, getBlob: reject } as NadotaHttpClient
+  }
+
+  it('export deshabilitado', async () => {
+    configureNadotaForTest({ http })
+    const disabled = useResourceExport('students', { exportConfig: { enabled: false } as never })
+    await expect(disabled.exportData({ format: 'csv' })).rejects.toThrow(
+      new Error('La exportación no está habilitada para este recurso'),
+    )
+
+    useEnglish({ http })
+    const disabledEn = useResourceExport('students', { exportConfig: { enabled: false } as never })
+    await expect(disabledEn.exportData({ format: 'csv' })).rejects.toThrow(
+      new Error('Export is not enabled for this resource'),
+    )
+  })
+
+  it('sin nombre de recurso (ni el parámetro ni la ruta)', async () => {
+    configureNadotaForTest({ http })
+    const unnamed = useResourceExport('', { exportConfig: { enabled: true } as never })
+    await expect(unnamed.exportData({ format: 'csv' })).rejects.toThrow(new Error('Falta el nombre del recurso'))
+
+    useEnglish({ http })
+    const unnamedEn = useResourceExport('', { exportConfig: { enabled: true } as never })
+    await expect(unnamedEn.exportData({ format: 'csv' })).rejects.toThrow(new Error('Resource name is required'))
+  })
+
+  it('lo que se lanza sin ser un Error (no es de axios) llega a onExportError como un Error traducido', async () => {
+    const reject = () => Promise.reject('boom')
+    const failing = { get: reject, post: reject, put: reject, patch: reject, delete: reject, getBlob: reject } as NadotaHttpClient
+    configureNadotaForTest({ http: () => failing })
+    const onExportError = vi.fn()
+    const { exportData } = useResourceExport('students', { exportConfig: { enabled: true } as never, onExportError })
+    await expect(exportData({ format: 'csv' })).rejects.toThrow(new Error('La exportación falló'))
+
+    useEnglish({ http: () => failing })
+    const english = useResourceExport('students', { exportConfig: { enabled: true } as never, onExportError })
+    await expect(english.exportData({ format: 'csv' })).rejects.toThrow(new Error('Export failed'))
+    expect(onExportError).toHaveBeenCalledTimes(2)
   })
 })

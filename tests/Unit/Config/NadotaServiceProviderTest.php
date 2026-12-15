@@ -148,7 +148,13 @@ it('loads its texts under the nadota:: namespace, in en and es', function () {
     expect(__('nadota::export.not_enabled', [], 'en'))->toBe('Export is not enabled for this resource.')
         ->and(__('nadota::export.not_enabled', [], 'es'))->toBe('La exportación no está habilitada para este recurso.')
         // A locale the package does not ship falls back to the app's fallback_locale (en)
-        ->and(__('nadota::export.not_enabled', [], 'fr'))->toBe('Export is not enabled for this resource.');
+        ->and(__('nadota::export.not_enabled', [], 'fr'))->toBe('Export is not enabled for this resource.')
+        // export.php and actions.php come from the same lang/ directory
+        ->and(__('nadota::export.no_exporter', ['format' => 'pdf'], 'en'))->toBe("No exporter is available for the format 'pdf'.")
+        ->and(__('nadota::export.no_exporter', ['format' => 'pdf'], 'es'))->toBe("No hay un exportador disponible para el formato 'pdf'.")
+        ->and(__('nadota::actions.failed', [], 'en'))->toBe('The action could not be completed.')
+        ->and(__('nadota::actions.failed', [], 'es'))->toBe('No se pudo completar la acción.')
+        ->and(__('nadota::actions.failed', [], 'fr'))->toBe('The action could not be completed.');
 });
 
 it('publishes its texts under the nadota-lang tag, to lang/vendor/nadota', function () {

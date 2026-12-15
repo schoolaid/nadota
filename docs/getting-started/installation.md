@@ -38,7 +38,7 @@ php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" -
 
 ## 4. (Optional) Publish the translations
 
-The texts the API answers to the user (today the export refusals: `nadota::export.*`) ship in English and Spanish under `lang/{en,es}` of the package and follow the request locale (`app()->getLocale()`; any other locale falls back to `fallback_locale`). To change a text, publish the files and edit the copy:
+The texts the API answers to the user (the export refusals, `nadota::export.*`, and the generic `500` of a failed action, `nadota::actions.failed`) ship in English and Spanish under `lang/{en,es}` of the package and follow the request locale (`app()->getLocale()`; any other locale falls back to `fallback_locale`). To change a text, publish the files and edit the copy:
 
 ```bash
 php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="nadota-lang"

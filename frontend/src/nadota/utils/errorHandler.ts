@@ -175,9 +175,10 @@ export function handleApiError(error: Error, options?: ErrorHandlerOptions): voi
 
   const axiosError = error as AxiosError<LaravelErrorResponse>
 
-  // Si no hay respuesta del servidor (error de red): el texto de axios o, si no trae, el de conexión
+  // Si no hay respuesta del servidor (red caída, timeout): siempre el texto de conexión traducido. El
+  // de axios («Network Error», «timeout of … exceeded») está en inglés fijo y no le dice nada al usuario.
   if (!axiosError.response) {
-    const networkMessage = error.message || t('nadota.connectionError')
+    const networkMessage = t('nadota.connectionError')
     if (options?.onNetworkError) options.onNetworkError(networkMessage)
     else defaultNetworkErrorHandler(networkMessage, toastOptions)
     options?.onError?.(error)

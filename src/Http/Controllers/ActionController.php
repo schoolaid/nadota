@@ -18,9 +18,12 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 class ActionController extends Controller
 {
     /**
-     * Message sent to the client when an action fails and app.debug is off.
+     * Message sent to the client when an action fails and app.debug is off: a translation key,
+     * passed through __(). The package text is nadota::actions.failed (lang/{en,es}/actions.php);
+     * an application changes it in lang/vendor/nadota/{locale}/actions.php, or overrides this
+     * constant in a controller it binds over this one.
      */
-    public const FAILURE_MESSAGE = 'The action could not be completed.';
+    public const FAILURE_MESSAGE = 'nadota::actions.failed';
 
     /**
      * Exceptions that already carry the response they should produce (status code and

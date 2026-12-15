@@ -28,6 +28,12 @@ beforeEach(function () {
     ]));
 });
 
+/** An application's controller that keeps the package execute() and only changes the text of the 500. */
+class CustomFailureActionController extends ActionController
+{
+    public const FAILURE_MESSAGE = 'The custom action failed.';
+}
+
 function actionControllerKeys($response): array
 {
     return collect($response->json('actions'))->pluck('key')->all();
@@ -293,9 +299,34 @@ describe('execute', function () {
 
         Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === SendGuardianEmail::FAILURE);
     })->with([
-        'debug off' => [false, ActionController::FAILURE_MESSAGE],
+        'debug off' => [false, 'The action could not be completed.'],
         'debug on' => [true, SendGuardianEmail::FAILURE],
     ]);
+
+    it('sends the generic failure text in the locale of the request (nadota::actions.failed)', function (string $locale, string $message) {
+        Exceptions::fake();
+        config(['app.debug' => false]);
+        app()->setLocale($locale);
+        $ana = Student::create(['name' => 'Ana']);
+
+        $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-email'), ['resources' => [$ana->id]])
+            ->assertStatus(500)
+            ->assertExactJson(['type' => 'danger', 'message' => $message]);
+    })->with([
+        'en' => ['en', 'The action could not be completed.'],
+        'es' => ['es', 'No se pudo completar la acción.'],
+    ]);
+
+    it('lets a subclass bound over ActionController send its own FAILURE_MESSAGE', function () {
+        Exceptions::fake();
+        config(['app.debug' => false]);
+        app()->bind(ActionController::class, CustomFailureActionController::class);
+        $ana = Student::create(['name' => 'Ana']);
+
+        $this->postJson($this->apiUrl('student-actions', 'actions/send-guardian-email'), ['resources' => [$ana->id]])
+            ->assertStatus(500)
+            ->assertExactJson(['type' => 'danger', 'message' => CustomFailureActionController::FAILURE_MESSAGE]);
+    });
 
     it('keeps the status of the validation, HTTP and not-found exceptions handle() throws', function (string $fail, int $status) {
         $response = $this->postJson($this->apiUrl('student-actions', 'actions/fail-with-exception'), ['fail' => $fail])

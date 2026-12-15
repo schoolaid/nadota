@@ -9,6 +9,14 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.7] - 2026-12-14
+
+### Fixed
+- A format the resource allows (`nadota.export.formats` or `$allowedExportFormats`) but has no exporter registered for (`registerExporter()`) answers `422` with `nadota::export.no_exporter` (`:format`; en «No exporter is available for the format 'pdf'.», es «No hay un exportador disponible para el formato 'pdf'.») instead of a `500` from an `InvalidArgumentException`. `ResourceExportService::getExporter()` aborts instead of throwing; nothing else changes.
+- The generic `500` of a failed action (`app.debug` off) is `nadota::actions.failed`, shipped in `lang/{en,es}/actions.php` (en «The action could not be completed.», the same text as before; es «No se pudo completar la acción.»), instead of `__('The action could not be completed.')`, which needed the app's JSON translation. **Upgrade note:** `ActionController::FAILURE_MESSAGE` now holds the key (`'nadota::actions.failed'`), not the English text: code that compares a response `message` with the constant compares with the key. A controller bound over `ActionController` that overrides the constant keeps working (`__(static::FAILURE_MESSAGE)`); an app's JSON translation of «The action could not be completed.» is no longer used (override `lang/vendor/nadota/{locale}/actions.php` instead).
+- Frontend: without a response from the server (network down, timeout), the caller's `onNetworkError` of `handleApiError` and the toast of a failed export (`exportErrorMessage`) get `nadota.connectionError` («Error de conexión» / «Connection error») instead of axios' fixed English «Network Error». With a response nothing changes.
+- Frontend: the errors `useResourceExport().exportData` throws itself are translated: `nadota.exportNotEnabled` («La exportación no está habilitada para este recurso» / «Export is not enabled for this resource»), `nadota.exportResourceNameRequired` («Falta el nombre del recurso» / «Resource name is required») and `nadota.exportFailed` («La exportación falló» / «Export failed», when what failed is not an `Error`). The English texts are the same as before.
+
 ## [2.1.6] - 2026-12-14
 
 ### Fixed

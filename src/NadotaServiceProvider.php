@@ -22,7 +22,8 @@ class NadotaServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // nadota::export.* (the export refusals); an application overrides them in lang/vendor/nadota
+        // nadota::export.* (the export refusals) and nadota::actions.* (the generic 500 of a failed
+        // action); an application overrides them in lang/vendor/nadota
         $this->loadTranslationsFrom(__DIR__ . '/../lang', 'nadota');
 
         if ($this->app->runningInConsole()) {

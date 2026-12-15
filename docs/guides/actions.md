@@ -374,7 +374,7 @@ Content-Type: application/json
 Success returns the `ActionResponse` body (HTTP 200). Exceptions thrown by `handle()`:
 
 - a `ValidationException` answers 422 with its `errors`; an HTTP exception (`abort(403)`), `AuthorizationException`, `AuthenticationException` or `ModelNotFoundException` keeps its own status;
-- anything else is reported to the exception handler (logged) and answered `500 { "type": "danger", "message": "The action could not be completed." }`. The exception message is sent instead only when `app.debug` is `true`. A `failed` action event with the message has already been logged either way. The Vue frontend (`@schoolaid/nadota-vue` ≥ 2.1.4) shows this `message` in its error toast for any status code, so keep whatever an action puts in `message` fit for the user.
+- anything else is reported to the exception handler (logged) and answered `500 { "type": "danger", "message": "The action could not be completed." }`. That text is `nadota::actions.failed`, in the request locale (`es`: «No se pudo completar la acción.»; see [Installation](../getting-started/installation.md) to change it); `ActionController::FAILURE_MESSAGE` holds the key, so a controller bound over `ActionController` can override the constant with its own key or text. The exception message is sent instead only when `app.debug` is `true`. A `failed` action event with the message has already been logged either way. The Vue frontend (`@schoolaid/nadota-vue` ≥ 2.1.4) shows this `message` in its error toast for any status code, so keep whatever an action puts in `message` fit for the user.
 
 An unknown key returns `404 { "message": "Action not found." }`.
 

@@ -346,7 +346,7 @@ Errors: field not found `404`; not a multi-record relation `422`; relation metho
 { "type": "openInNewTab", "url": "https://example.com/report", "openInNewTab": true }
 ```
 
-Field values that fail the action fields' rules answer `422` with `errors` before anything runs. A `ValidationException` or HTTP exception thrown by `handle()` keeps its status (422, 403, …). Any other exception is logged and answered `500` with `{ "type": "danger", "message": "The action could not be completed." }`; the exception message is sent instead only when `app.debug` is on. See the [actions guide](../guides/actions.md).
+Field values that fail the action fields' rules answer `422` with `errors` before anything runs. A `ValidationException` or HTTP exception thrown by `handle()` keeps its status (422, 403, …). Any other exception is logged and answered `500` with `{ "type": "danger", "message": "The action could not be completed." }` (`nadota::actions.failed`, in the request locale); the exception message is sent instead only when `app.debug` is on. See the [actions guide](../guides/actions.md).
 
 ## Action events
 
