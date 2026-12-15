@@ -9,6 +9,15 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.6] - 2026-12-14
+
+### Fixed
+- The export refusals of `ResourceExportService` are translated in the request locale (`app()->getLocale()`) instead of fixed English; the panel shows them since 2.1.5. Keys `nadota::export.not_enabled` (403), `format_not_allowed` (`:format`, `:allowed`), `no_exportable_columns` and `too_many_records` (`:count`, `:limit`), with the same English texts as before and their Spanish ones (e.g. «Demasiados registros para exportar (5000); el límite es 1000. Acota la búsqueda o los filtros.»). Status codes do not change.
+- Frontend: `handleApiError` without a response (network error) passes `nadota.connectionError` to the caller's `onNetworkError` when axios gives no text, instead of the fixed Spanish «Error de conexión». With axios' text (`error.message`) it still passes that one, and the default toast is still `nadota.connectionError`.
+
+### Added
+- The package ships its translations in `lang/{en,es}` (loaded with `loadTranslationsFrom(…, 'nadota')`). An application overrides a text in `lang/vendor/nadota/{locale}/export.php`; `php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="nadota-lang"` copies the files there. Another locale falls back to the app's `fallback_locale`.
+
 ## [2.1.5] - 2026-12-14
 
 ### Fixed

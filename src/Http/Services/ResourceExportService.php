@@ -37,7 +37,7 @@ class ResourceExportService implements ResourceExportInterface
 
         // Validate export is enabled (globally with nadota.export.enabled, and on the resource)
         if (!config('nadota.export.enabled', true) || !$resource->isExportEnabled()) {
-            abort(403, 'Export is not enabled for this resource.');
+            abort(403, __('nadota::export.not_enabled'));
         }
 
         $request->validate([
@@ -52,7 +52,10 @@ class ResourceExportService implements ResourceExportInterface
         $allowedFormats = $resource->getAllowedExportFormats();
 
         if (!in_array($format, $allowedFormats)) {
-            abort(422, "Export format '{$format}' is not allowed. Allowed formats: " . implode(', ', $allowedFormats));
+            abort(422, __('nadota::export.format_not_allowed', [
+                'format' => $format,
+                'allowed' => implode(', ', $allowedFormats),
+            ]));
         }
 
         // columns is a list of field keys (a scalar would be a TypeError in the DTO)
@@ -93,7 +96,7 @@ class ResourceExportService implements ResourceExportInterface
         $headers = $dto->getHeaders();
 
         if (empty($fields)) {
-            abort(422, 'None of the requested columns can be exported.');
+            abort(422, __('nadota::export.no_exportable_columns'));
         }
 
         $this->guardRowCount($processedDto);
@@ -133,7 +136,7 @@ class ResourceExportService implements ResourceExportInterface
         $count = (clone $dto->query)->toBase()->getCountForPagination();
 
         if ($count > $maxRows) {
-            abort(422, "Too many records to export ({$count}); the limit is {$maxRows}. Narrow the search or the filters.");
+            abort(422, __('nadota::export.too_many_records', ['count' => $count, 'limit' => $maxRows]));
         }
     }
 

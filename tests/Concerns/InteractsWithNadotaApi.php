@@ -53,6 +53,8 @@ trait InteractsWithNadotaApi
 
         (new ServiceBindingServiceProvider($this->app))->register();
         $this->app->register(RouteServiceProvider::class, true);
+        // What NadotaServiceProvider::boot() does with loadTranslationsFrom(): the nadota:: texts
+        $this->app['translator']->addNamespace('nadota', dirname(__DIR__, 2) . '/lang');
         $this->app['router']->getRoutes()->refreshNameLookups();
 
         // ServiceBindingServiceProvider binds the real authorization service; keep tests on the mock.

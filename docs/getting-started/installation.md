@@ -36,7 +36,17 @@ Nadota can publish a starter `App\Providers\NadotaServiceProvider` where you can
 php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="nadota-provider"
 ```
 
-## 4. Run migrations
+## 4. (Optional) Publish the translations
+
+The texts the API answers to the user (today the export refusals: `nadota::export.*`) ship in English and Spanish under `lang/{en,es}` of the package and follow the request locale (`app()->getLocale()`; any other locale falls back to `fallback_locale`). To change a text, publish the files and edit the copy:
+
+```bash
+php artisan vendor:publish --provider="SchoolAid\Nadota\NadotaServiceProvider" --tag="nadota-lang"
+```
+
+They land in `lang/vendor/nadota/{locale}/` (`lang_path()`: `resources/lang` if the app still uses it). Only the keys a published file defines replace the package's; to add a language, add its folder there.
+
+## 5. Run migrations
 
 [Action Events](../guides/action-events.md) (enabled by default) require an `action_events` table. The package registers its migrations automatically, so you only need to run:
 
@@ -46,7 +56,7 @@ php artisan migrate
 
 To disable Action Events entirely and skip the table, set `NADOTA_TRACK_ACTIONS=false` in your `.env` **before** migrating — the migrations are only registered while tracking is enabled.
 
-## 5. Verify
+## 6. Verify
 
 Resources placed in `app/Nadota` are auto-discovered. Once you create your first resource (see the [Quick Start](quick-start.md)), the API is served under the `nadota-api` prefix:
 

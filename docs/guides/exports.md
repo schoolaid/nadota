@@ -144,6 +144,15 @@ Error responses:
 - `403` — export disabled globally or for the resource (`Export is not enabled for this resource.`), or the `viewAny` or `export` ability is denied.
 - `422` — disallowed format (`Export format '<format>' is not allowed. Allowed formats: ...`); `columns` not a list of keys or `filename` not a string (validation `errors`); no requested column can be exported (`None of the requested columns can be exported.`); more records than `getMaxExportRows()` (`Too many records to export (<n>); the limit is <max>. …`).
 
+The `message` of those refusals is translated in the request locale (`app()->getLocale()`; the panel shows it when an export fails). The package ships `en` and `es` in `lang/{locale}/export.php`; another locale falls back to `fallback_locale`. An application changes a text in `lang/vendor/nadota/{locale}/export.php` (`--tag="nadota-lang"`, see [Installation](../getting-started/installation.md)):
+
+| Key (`nadota::export.…`) | Parameters | `en` |
+|---|---|---|
+| `not_enabled` (403) | — | `Export is not enabled for this resource.` |
+| `format_not_allowed` | `:format`, `:allowed` (comma separated) | `Export format ':format' is not allowed. Allowed formats: :allowed` |
+| `no_exportable_columns` | — | `None of the requested columns can be exported.` |
+| `too_many_records` | `:count`, `:limit` | `Too many records to export (:count); the limit is :limit. Narrow the search or the filters.` |
+
 Cell values that a spreadsheet would evaluate as a formula are neutralised: in XLSX a string starting with `=` is written as text, and in CSV a cell starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` (numbers such as `-5` are kept).
 
 ## Size and memory

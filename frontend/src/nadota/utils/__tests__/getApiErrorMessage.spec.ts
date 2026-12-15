@@ -1,9 +1,10 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 
 const toastError = vi.fn()
 vi.mock('vue-sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }))
 
-import { nadotaT } from '@/modules/nadota/runtime'
+import { nadotaT, resetNadota } from '@/modules/nadota/runtime'
 import { configureNadotaForTest } from '@/modules/nadota/runtime/testing'
 import { apiErrorDetail, getApiErrorMessage, handleApiError } from '../errorHandler'
 
@@ -62,5 +63,48 @@ describe('un 4xx sí explica', () => {
 
   it('sin respuesta es error de conexión', () => {
     expect(getApiErrorMessage(new Error('Network Error'))).toBe(nadotaT('nadota.connectionError'))
+  })
+})
+
+describe('error de red (sin respuesta del servidor)', () => {
+  afterEach(() => {
+    resetNadota()
+    configureNadotaForTest()
+  })
+
+  /** nadota en `en`, para ver que el texto sale del i18n y no fijo en español. */
+  const useEnglish = () => {
+    resetNadota()
+    configureNadotaForTest({
+      i18n: createI18n({ locale: 'en', messages: { es: {}, en: {} }, missingWarn: false, fallbackWarn: false }),
+    })
+  }
+
+  it('sin texto de axios, el onNetworkError recibe nadota.connectionError en el idioma de la app', () => {
+    const onNetworkError = vi.fn()
+
+    handleApiError(new Error(''), { onNetworkError })
+    expect(onNetworkError).toHaveBeenLastCalledWith('Error de conexión')
+
+    useEnglish()
+    handleApiError(new Error(''), { onNetworkError })
+    expect(onNetworkError).toHaveBeenLastCalledWith('Connection error')
+  })
+
+  it('con texto de axios, el onNetworkError sigue recibiendo ese texto', () => {
+    const onNetworkError = vi.fn()
+
+    handleApiError(new Error('Network Error'), { onNetworkError })
+
+    expect(onNetworkError).toHaveBeenCalledWith('Network Error')
+  })
+
+  it('el aviso por defecto es nadota.connectionError en el idioma de la app', () => {
+    handleApiError(new Error('Network Error'))
+    expect(toastError).toHaveBeenLastCalledWith('Error de conexión', undefined)
+
+    useEnglish()
+    handleApiError(new Error(''))
+    expect(toastError).toHaveBeenLastCalledWith('Connection error', undefined)
   })
 })

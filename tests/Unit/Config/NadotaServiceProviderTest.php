@@ -141,3 +141,45 @@ it('boots when the resources directory does not exist yet', function () {
 
     expect(ResourceManager::exists('action-event'))->toBeTrue();
 });
+
+it('loads its texts under the nadota:: namespace, in en and es', function () {
+    audBootNadota();
+
+    expect(__('nadota::export.not_enabled', [], 'en'))->toBe('Export is not enabled for this resource.')
+        ->and(__('nadota::export.not_enabled', [], 'es'))->toBe('La exportación no está habilitada para este recurso.')
+        // A locale the package does not ship falls back to the app's fallback_locale (en)
+        ->and(__('nadota::export.not_enabled', [], 'fr'))->toBe('Export is not enabled for this resource.');
+});
+
+it('publishes its texts under the nadota-lang tag, to lang/vendor/nadota', function () {
+    audBootNadota();
+
+    $paths = ServiceProvider::pathsToPublish(NadotaServiceProvider::class, 'nadota-lang');
+
+    expect(array_map('realpath', array_keys($paths)))->toBe([realpath(dirname(__DIR__, 3) . '/lang')])
+        ->and(array_values($paths))->toBe([app()->langPath('vendor/nadota')]);
+});
+
+it('lets the application override a text in lang/vendor/nadota/{locale}/export.php', function () {
+    $appLang = sys_get_temp_dir() . '/nadota-lang-' . uniqid();
+    mkdir("{$appLang}/vendor/nadota/es", 0777, true);
+    file_put_contents(
+        "{$appLang}/vendor/nadota/es/export.php",
+        "<?php return ['too_many_records' => 'Máximo :limit filas (hay :count).'];"
+    );
+
+    try {
+        audBootNadota();
+        app('translator')->getLoader()->addPath($appLang); // the application's lang_path()
+
+        expect(__('nadota::export.too_many_records', ['count' => 3, 'limit' => 2], 'es'))->toBe('Máximo 2 filas (hay 3).')
+            // the keys the application did not override keep the package text
+            ->and(__('nadota::export.not_enabled', [], 'es'))->toBe('La exportación no está habilitada para este recurso.');
+    } finally {
+        @unlink("{$appLang}/vendor/nadota/es/export.php");
+        @rmdir("{$appLang}/vendor/nadota/es");
+        @rmdir("{$appLang}/vendor/nadota");
+        @rmdir("{$appLang}/vendor");
+        @rmdir($appLang);
+    }
+});

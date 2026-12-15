@@ -175,10 +175,11 @@ export function handleApiError(error: Error, options?: ErrorHandlerOptions): voi
 
   const axiosError = error as AxiosError<LaravelErrorResponse>
 
-  // Si no hay respuesta del servidor (error de red)
+  // Si no hay respuesta del servidor (error de red): el texto de axios o, si no trae, el de conexión
   if (!axiosError.response) {
-    if (options?.onNetworkError) options.onNetworkError(error.message || 'Error de conexión')
-    else defaultNetworkErrorHandler(error.message || 'Error de conexión', toastOptions)
+    const networkMessage = error.message || t('nadota.connectionError')
+    if (options?.onNetworkError) options.onNetworkError(networkMessage)
+    else defaultNetworkErrorHandler(networkMessage, toastOptions)
     options?.onError?.(error)
     return
   }

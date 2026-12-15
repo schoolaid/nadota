@@ -316,3 +316,57 @@ describe('refusals', function () {
         $this->getJson($this->apiUrl('student', 'export?format=csv&columns=name'))->assertStatus(422);
     });
 });
+
+/**
+ * The refusals (ResourceExportService abort()s) are the `message` the panel shows when an export
+ * fails: they come from lang/{locale}/export.php (nadota::export.*) in the locale of the request.
+ */
+describe('refusal messages follow the app locale', function () {
+    it('says the export is not enabled', function (string $locale, string $message) {
+        app()->setLocale($locale);
+
+        $this->getJson($this->apiUrl('enrollment-form', 'export?format=csv'))
+            ->assertForbidden()
+            ->assertJsonPath('message', $message);
+    })->with([
+        'en' => ['en', 'Export is not enabled for this resource.'],
+        'es' => ['es', 'La exportación no está habilitada para este recurso.'],
+    ]);
+
+    it('names the format and the allowed ones', function (string $locale, string $message) {
+        app()->setLocale($locale);
+
+        $this->getJson($this->apiUrl('student', 'export?format=pdf'))
+            ->assertStatus(422)
+            ->assertJsonPath('message', $message);
+    })->with([
+        'en' => ['en', "Export format 'pdf' is not allowed. Allowed formats: excel, csv"],
+        'es' => ['es', "El formato de exportación 'pdf' no está permitido. Formatos permitidos: excel, csv"],
+    ]);
+
+    it('says none of the requested columns can be exported', function (string $locale, string $message) {
+        app()->setLocale($locale);
+
+        $this->getJson($this->apiUrl('student', 'export?format=csv&columns[]=nope'))
+            ->assertStatus(422)
+            ->assertJsonPath('message', $message);
+    })->with([
+        'en' => ['en', 'None of the requested columns can be exported.'],
+        'es' => ['es', 'Ninguna de las columnas pedidas se puede exportar.'],
+    ]);
+
+    it('gives the record count and the limit', function (string $locale, string $message) {
+        config(['nadota.export.max_rows' => 2]);
+        foreach (['Ana', 'Bob', 'Cleo'] as $name) {
+            Student::create(['name' => $name]);
+        }
+        app()->setLocale($locale);
+
+        $this->getJson($this->apiUrl('student', 'export?format=csv'))
+            ->assertStatus(422)
+            ->assertJsonPath('message', $message);
+    })->with([
+        'en' => ['en', 'Too many records to export (3); the limit is 2. Narrow the search or the filters.'],
+        'es' => ['es', 'Demasiados registros para exportar (3); el límite es 2. Acota la búsqueda o los filtros.'],
+    ]);
+});

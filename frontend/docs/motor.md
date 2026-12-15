@@ -239,7 +239,10 @@ restaurar y borrar definitivo), `action` (acciones de listado, ficha y API), `up
 `query` (historial y export) u `other` (`handleApiError` sin `origin`). Todos esos caminos pasan por
 `resolveErrorHandling` (`runtime/errors.ts`). `reportServerError(error, 'save' | 'load')` y
 `serverErrorText(report)` (reexportados por `utils/errorHandler`) muestran «Error del servidor.
-Referencia: …» en crear/editar cuando la app pasa `report`; marketaid no lo pasa.
+Referencia: …» en crear/editar cuando la app pasa `report`; marketaid no lo pasa. Sin respuesta del
+servidor (red, CORS, timeout), `handleApiError` avisa con `nadota.connectionError` («Error de conexión» /
+«Connection error»); un `onNetworkError` del llamador recibe el texto de axios (`error.message`) o, si
+viene vacío, `nadota.connectionError` (hasta 2.1.5, «Error de conexión» fijo).
 
 **Acciones que fallan** (`utils/actionError.ts`): el aviso lleva el `message` de la respuesta con
 cualquier código (403, 404, 422 sin `errors`, **también 500**: `ActionController::execute()` responde un

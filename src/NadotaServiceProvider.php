@@ -22,6 +22,9 @@ class NadotaServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // nadota::export.* (the export refusals); an application overrides them in lang/vendor/nadota
+        $this->loadTranslationsFrom(__DIR__ . '/../lang', 'nadota');
+
         if ($this->app->runningInConsole()) {
             $this->registerPublishing();
         }
@@ -42,5 +45,9 @@ class NadotaServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../config/nadota.php' => config_path('nadota.php'),
         ], 'nadota-config');
+
+        $this->publishes([
+            __DIR__ . '/../lang' => $this->app->langPath('vendor/nadota'),
+        ], 'nadota-lang');
     }
 }
