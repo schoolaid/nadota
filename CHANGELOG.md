@@ -9,6 +9,8 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.1.8] - 2026-12-23
+
 ### Fixed
 - An upload the disk does not store no longer loses the previous file. Laravel's disks answer `false` when a write fails (they only throw with `'throw' => true`), and `File`, `Image`, `MultiImage` and `Signature` (disk mode) did not look: the record kept the path of a file that was never written, the save answered `200` and the file it replaced was deleted. Now the save stops with a `422` on the field, `nadota::files.not_stored` (en «The file could not be saved. Try again.», es «No se pudo guardar el archivo. Intenta otra vez.»), it is rolled back and the failure is reported. A disk that throws (`FilesystemException`) gets the same `422` instead of a `500`.
 - Other ways a save could leave a record without its file:
