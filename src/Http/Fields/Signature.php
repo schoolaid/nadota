@@ -7,11 +7,15 @@ use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\StoresUploads;
 
 class Signature extends Field
 {
+    use StoresUploads;
+
     /**
      * Storage mode: 'base64' or 'disk'
      */
@@ -582,7 +586,9 @@ class Signature extends Field
         $data = $this->extractBase64Data($dataUrl);
 
         if (!$data) {
-            return null;
+            throw ValidationException::withMessages([
+                $this->getAttribute() => [__('nadota::files.not_readable')],
+            ]);
         }
 
         $disk = $this->disk ?? config('filesystems.default');
@@ -598,7 +604,7 @@ class Signature extends Field
         $this->queueOldFileDeletion($model);
 
         // Store the file
-        Storage::disk($disk)->put($fullPath, $data);
+        $this->storeOrFail(fn () => Storage::disk($disk)->put($fullPath, $data));
         $this->pendingStoredFiles[] = [$disk, $fullPath];
 
         return $fullPath;
@@ -610,7 +616,7 @@ class Signature extends Field
     protected function extractBase64Data(string $dataUrl): ?string
     {
         // Remove data URL prefix
-        if (preg_match('/^data:image\/\w+;base64,(.+)$/', $dataUrl, $matches)) {
+        if (preg_match('/^data:image\/[\w.+-]+;base64,(.+)$/', $dataUrl, $matches)) {
             return base64_decode($matches[1]);
         }
 

@@ -7,12 +7,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use League\Flysystem\FilesystemException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\StoresUploads;
 use Symfony\Component\Mime\MimeTypes;
 
 class File extends Field
 {
+    use StoresUploads;
+
     /** Request value that removes the stored file (see fill()). */
     public const CLEAR_VALUE = 'clear';
 
@@ -548,7 +552,7 @@ class File extends Field
 
             // Use custom store callback if provided
             if ($this->storeCallback) {
-                $result = call_user_func(
+                $result = $this->storeOrFail(fn () => call_user_func(
                     $this->storeCallback,
                     $request,
                     $model,
@@ -556,9 +560,9 @@ class File extends Field
                     $requestAttribute,
                     $disk,
                     $storagePath
-                );
+                ));
 
-                if ($result === $oldPath) {
+                if ($oldPath && is_string($result) && $this->isSameFile($disk, $result, $oldPath)) {
                     array_pop($this->pendingReplacedFiles);
                 }
 
@@ -577,18 +581,20 @@ class File extends Field
             // Use custom filename callback if provided
             if ($this->filenameCallback) {
                 $filename = call_user_func($this->filenameCallback, $request, $requestAttribute);
-                $request->file($requestAttribute)->storeAs($storagePath, $filename, $options);
                 $relativePath = $storagePath . '/' . $filename;
+                $overwrites = $this->mayExist($disk, $relativePath);
+                $this->storeOrFail(fn () => $request->file($requestAttribute)->storeAs($storagePath, $filename, $options));
             } else {
-                $request->file($requestAttribute)->store($storagePath, $options);
+                $this->storeOrFail(fn () => $request->file($requestAttribute)->store($storagePath, $options));
                 $relativePath = $storagePath . '/' . $request->file($requestAttribute)->hashName();
+                $overwrites = false;
             }
 
-            if ($relativePath === $oldPath) {
+            if ($oldPath && $this->isSameFile($disk, $relativePath, $oldPath)) {
                 // Stored over the old file: nothing to delete on commit, and deleting
                 // it on rollback would remove the only copy
                 array_pop($this->pendingReplacedFiles);
-            } else {
+            } elseif (!$overwrites) {
                 $this->pendingStoredFiles[] = [$disk, $relativePath];
             }
 
@@ -598,6 +604,27 @@ class File extends Field
             } else {
                 $model->{$this->getAttribute()} = $relativePath;
             }
+        }
+    }
+
+    /**
+     * Whether two stored values (path or disk URL, with or without a leading slash) name one file.
+     */
+    private function isSameFile(string $disk, string $new, string $old): bool
+    {
+        return ltrim($this->storagePathFor($disk, $new), '/') === ltrim($this->storagePathFor($disk, $old), '/');
+    }
+
+    /**
+     * Whether a storeAs() name may already be taken, by this record or another one: a rolled-back
+     * save must not delete that file. A disk that cannot tell counts as taken.
+     */
+    private function mayExist(string $disk, string $path): bool
+    {
+        try {
+            return Storage::disk($disk)->exists($path);
+        } catch (FilesystemException) {
+            return true;
         }
     }
 
@@ -642,7 +669,13 @@ class File extends Field
         }
 
         if ($this->deleteCallback) {
-            call_user_func($this->deleteCallback, $model, $disk, $oldPath);
+            try {
+                call_user_func($this->deleteCallback, $model, $disk, $oldPath);
+            } catch (\Throwable $e) {
+                // The save is committed: a failed cleanup does not undo it
+                report($e);
+            }
+
             return;
         }
 

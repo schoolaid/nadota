@@ -135,7 +135,7 @@ class MultiImage extends File
 
         foreach ($uploads as $upload) {
 
-            $upload->store($storagePath, $options);
+            $this->storeOrFail(fn () => $upload->store($storagePath, $options));
             $paths[] = $storagePath.'/'.$upload->hashName();
             $this->pendingStoredFiles[] = [$disk, end($paths)];
         }

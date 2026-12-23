@@ -154,7 +154,9 @@ it('loads its texts under the nadota:: namespace, in en and es', function () {
         ->and(__('nadota::export.no_exporter', ['format' => 'pdf'], 'es'))->toBe("No hay un exportador disponible para el formato 'pdf'.")
         ->and(__('nadota::actions.failed', [], 'en'))->toBe('The action could not be completed.')
         ->and(__('nadota::actions.failed', [], 'es'))->toBe('No se pudo completar la acción.')
-        ->and(__('nadota::actions.failed', [], 'fr'))->toBe('The action could not be completed.');
+        ->and(__('nadota::actions.failed', [], 'fr'))->toBe('The action could not be completed.')
+        ->and(__('nadota::files.not_stored', [], 'en'))->toBe('The file could not be saved. Try again.')
+        ->and(__('nadota::files.not_stored', [], 'es'))->toBe('No se pudo guardar el archivo. Intenta otra vez.');
 });
 
 it('publishes its texts under the nadota-lang tag, to lang/vendor/nadota', function () {

@@ -254,3 +254,21 @@ it('refuses an update that would take the photos beyond maxFiles', function () {
 
     expect(json_decode(mediaColumn($id, 'photos'), true))->toHaveCount(2);
 });
+
+it('answers 422 on the field and keeps the old file when the disk refuses the upload', function () {
+    $id = mediaPost($this, ['name' => 'Ana', 'document' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')])->assertCreated()->json('data.id');
+    $stored = mediaColumn($id, 'document');
+    $disk = Storage::disk(StudentMediaResource::DISK);
+    chmod($disk->path('documents'), 0555);
+
+    try {
+        mediaPut($this, $id, ['name' => 'Ana 2', 'document' => UploadedFile::fake()->create('cv2.pdf', 10, 'application/pdf')])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.document', [__('nadota::files.not_stored')]);
+    } finally {
+        chmod($disk->path('documents'), 0755);
+    }
+
+    expect(mediaColumn($id, 'document'))->toBe($stored)->and(mediaColumn($id, 'name'))->toBe('Ana');
+    $disk->assertExists($stored);
+})->skip(fn () => function_exists('posix_getuid') && posix_getuid() === 0, 'root ignores the folder permissions');
