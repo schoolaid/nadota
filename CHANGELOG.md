@@ -11,7 +11,14 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ### Fixed
 - An upload the disk does not store no longer loses the previous file. Laravel's disks answer `false` when a write fails (they only throw with `'throw' => true`), and `File`, `Image`, `MultiImage` and `Signature` (disk mode) did not look: the record kept the path of a file that was never written, the save answered `200` and the file it replaced was deleted. Now the save stops with a `422` on the field, `nadota::files.not_stored` (en «The file could not be saved. Try again.», es «No se pudo guardar el archivo. Intenta otra vez.»), it is rolled back and the failure is reported. A disk that throws (`FilesystemException`) gets the same `422` instead of a `500`.
-  - **Upgrade note:** a field whose uploads were failing without anyone noticing (e.g. `public()` on an S3 bucket with ACLs disabled) now answers `422` on every upload until its disk or `visibility()` is fixed. A `store()` callback that returns `false` is a refusal; one that returns `null` or a path works as before.
+- Other ways a save could leave a record without its file:
+  - `storeAs()` with a name that repeats plus `storedAsUrl()`: the upload that replaced the file was deleted after the commit, because its path was compared with the stored URL.
+  - `storeAs()` with the name of a file that already existed (another record's): a save that failed later deleted it. It costs one existence check per `storeAs()` upload.
+  - An after-commit callback that fails (a queue that is down): the new file was deleted although the record was saved with it. The answer is still the `500`.
+  - A model event that cancels the save (`saving`/`updating` returns `false`): the old file was deleted although the record kept it. The answer does not change.
+  - `Signature` in disk mode with a value that cannot be decoded emptied the column with a `200`; it answers `422` with `nadota::files.not_readable`. SVG signatures (`svg()`) always hit this: `image/svg+xml` was not recognized.
+  - A `deleteUsing()` callback that throws is reported instead of answering an error for a save that was committed, and the other fields still delete their replaced files.
+- **Upgrade note:** a field whose uploads were failing without anyone noticing (e.g. `public()` on an S3 bucket with ACLs disabled) now answers `422` on every upload until its disk or `visibility()` is fixed. A `store()` callback that returns `false` is a refusal; one that returns `null` or a path works as before.
 
 ## [2.1.7] - 2026-12-14
 

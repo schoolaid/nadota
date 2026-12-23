@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
+use League\Flysystem\FilesystemException;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
 use SchoolAid\Nadota\Http\Fields\Traits\StoresUploads;
@@ -580,18 +581,20 @@ class File extends Field
             // Use custom filename callback if provided
             if ($this->filenameCallback) {
                 $filename = call_user_func($this->filenameCallback, $request, $requestAttribute);
-                $this->storeOrFail(fn () => $request->file($requestAttribute)->storeAs($storagePath, $filename, $options));
                 $relativePath = $storagePath . '/' . $filename;
+                $overwrites = $this->mayExist($disk, $relativePath);
+                $this->storeOrFail(fn () => $request->file($requestAttribute)->storeAs($storagePath, $filename, $options));
             } else {
                 $this->storeOrFail(fn () => $request->file($requestAttribute)->store($storagePath, $options));
                 $relativePath = $storagePath . '/' . $request->file($requestAttribute)->hashName();
+                $overwrites = false;
             }
 
-            if ($relativePath === $oldPath) {
+            if ($oldPath && $relativePath === $this->storagePathFor($disk, $oldPath)) {
                 // Stored over the old file: nothing to delete on commit, and deleting
                 // it on rollback would remove the only copy
                 array_pop($this->pendingReplacedFiles);
-            } else {
+            } elseif (!$overwrites) {
                 $this->pendingStoredFiles[] = [$disk, $relativePath];
             }
 
@@ -601,6 +604,19 @@ class File extends Field
             } else {
                 $model->{$this->getAttribute()} = $relativePath;
             }
+        }
+    }
+
+    /**
+     * Whether a storeAs() name may already be taken, by this record or another one: a rolled-back
+     * save must not delete that file. A disk that cannot tell counts as taken.
+     */
+    private function mayExist(string $disk, string $path): bool
+    {
+        try {
+            return Storage::disk($disk)->exists($path);
+        } catch (FilesystemException) {
+            return true;
         }
     }
 
@@ -645,7 +661,13 @@ class File extends Field
         }
 
         if ($this->deleteCallback) {
-            call_user_func($this->deleteCallback, $model, $disk, $oldPath);
+            try {
+                call_user_func($this->deleteCallback, $model, $disk, $oldPath);
+            } catch (\Throwable $e) {
+                // The save is committed: a failed cleanup does not undo it
+                report($e);
+            }
+
             return;
         }
 

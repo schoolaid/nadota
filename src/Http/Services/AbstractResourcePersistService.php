@@ -74,6 +74,9 @@ abstract class AbstractResourcePersistService
         // Store original data for update tracking
         $originalData = $this->isUpdate() ? $model->getAttributes() : null;
 
+        $transactionLevel = DB::transactionLevel();
+        $committing = false;
+
         try {
             DB::beginTransaction();
 
@@ -84,7 +87,7 @@ abstract class AbstractResourcePersistService
             $this->processFields($fields, $request, $model, $resource, $validatedData);
 
             // Save the model
-            $model->save();
+            $saved = $model->save();
 
             // Process afterSave for fields that need it (relations)
             $this->processAfterSave($fields, $request, $model);
@@ -95,10 +98,17 @@ abstract class AbstractResourcePersistService
             // Track the action
             $this->trackAction($model, $request, $validatedData, $originalData);
 
+            $committing = true;
             DB::commit();
         } catch (\Throwable $e) {
-            DB::rollBack();
-            $this->discardPendingFiles($fields);
+            if ($committing && DB::transactionLevel() <= $transactionLevel) {
+                // The save is committed and an after-commit callback failed: the record already
+                // points to the new files
+                $this->settlePendingFiles($fields, $model, $saved);
+            } else {
+                DB::rollBack();
+                $this->discardPendingFiles($fields);
+            }
 
             // abort(403), a ValidationException (422)... keep their status
             if ($this->carriesHttpResponse($e)) {
@@ -108,7 +118,7 @@ abstract class AbstractResourcePersistService
             return $this->errorResponse($e);
         }
 
-        $this->commitPendingFiles($fields, $model);
+        $this->settlePendingFiles($fields, $model, $saved);
 
         return $this->successResponse($model, $request, $resource);
     }
@@ -423,6 +433,15 @@ abstract class AbstractResourcePersistService
                 $field->afterSave($request, $model);
             }
         });
+    }
+
+    /**
+     * Delete the files the committed save left without a record: the replaced ones, or the new ones
+     * when a model event cancelled the save (`saving`, `updating`... returned false).
+     */
+    private function settlePendingFiles(Collection $fields, Model $model, bool $saved): void
+    {
+        $saved ? $this->commitPendingFiles($fields, $model) : $this->discardPendingFiles($fields);
     }
 
     /**

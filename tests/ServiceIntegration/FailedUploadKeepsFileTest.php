@@ -2,6 +2,7 @@
 
 use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -120,6 +121,8 @@ beforeEach(function () {
     $this->refused = ['description' => [__('nadota::files.not_stored')]];
 });
 
+afterEach(fn () => TestModel::flushEventListeners());
+
 dataset('upload fields', [
     'File' => [fn () => File::make('Doc', 'description')->disk('local')->path('docs')],
     'Image' => [fn () => Image::make('Doc', 'description')->disk('local')->path('docs')],
@@ -207,3 +210,84 @@ it('still takes null from a store() callback', function () {
 
     expect($response->getStatusCode())->toBe(200)->and($this->model->fresh()->description)->toBeNull();
 });
+
+it('keeps the new file stored over the old one when the column holds its url', function (bool $laterFailure) {
+    $field = fn () => File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'old.png')->storedAsUrl();
+    $this->model->update(['description' => Storage::disk('local')->url('docs/old.png')]);
+    TestModel::saved(fn () => $laterFailure ? throw new RuntimeException('later') : null);
+
+    refusedUploadSave([$field()], ['name' => 'After'], ['description' => UploadedFile::fake()->createWithContent('new.png', 'new')], $this->model->id)();
+
+    expect(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+})->with(['saved' => false, 'rolled back' => true]);
+
+it('does not delete a file that was already there when a later step fails', function () {
+    Storage::disk('local')->put('docs/other-record.png', 'other');
+    TestModel::saved(fn () => throw new RuntimeException('later'));
+
+    refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'other-record.png')],
+        ['name' => 'New'], ['description' => UploadedFile::fake()->image('new.png')])();
+
+    expect(Storage::disk('local')->allFiles())->toBe(['docs/old.png', 'docs/other-record.png']);
+});
+
+it('keeps the old file when a model event cancels the save', function () {
+    TestModel::updating(fn () => false);
+
+    refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')], ['name' => 'After'], ['description' => UploadedFile::fake()->image('new.png')], $this->model->id)();
+
+    expect($this->model->fresh()->description)->toBe('docs/old.png')
+        ->and(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+});
+
+it('keeps the new file when something fails after the commit', function () {
+    TestModel::saved(fn () => DB::afterCommit(fn () => throw new RuntimeException('queue down')));
+
+    $response = refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')], ['name' => 'After'], ['description' => UploadedFile::fake()->image('new.png')], $this->model->id)();
+
+    expect($response->getStatusCode())->toBe(500)
+        ->and($this->model->fresh()->name)->toBe('After')
+        ->and(Storage::disk('local')->allFiles())->toBe([$this->model->fresh()->description]);
+});
+
+it('finishes the save when deleteUsing() fails, and the other fields still delete theirs', function () {
+    Storage::disk('local')->put('docs/name.png', 'old');
+    $this->model->update(['name' => 'docs/name.png']);
+
+    $response = refusedUploadSave([
+        File::make('Doc', 'description')->disk('local')->path('docs')->deleteUsing(fn () => throw new RuntimeException('no')),
+        File::make('Other', 'name')->disk('local')->path('docs'),
+    ], [], ['description' => UploadedFile::fake()->image('a.png'), 'name' => UploadedFile::fake()->image('b.png')], $this->model->id)();
+
+    expect($response->getStatusCode())->toBe(200);
+    Storage::disk('local')->assertMissing('docs/name.png');
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('keeps the signature when the new one cannot be read', function () {
+    $errors = refusedUploadErrors(refusedUploadSave([Signature::make('Sign', 'description')->storeOnDisk('local', 'docs')],
+        ['name' => 'After', 'description' => 'data:image/png;base64'], [], $this->model->id));
+
+    expect($errors)->toBe(['description' => [__('nadota::files.not_readable')]])
+        ->and($this->model->fresh()->description)->toBe('docs/old.png')
+        ->and(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+});
+
+it('stores an svg signature on the disk', function () {
+    refusedUploadSave([Signature::make('Sign', 'description')->svg()->storeOnDisk('local', 'docs')],
+        ['name' => 'After', 'description' => 'data:image/svg+xml;base64,' . base64_encode('<svg/>')], [], $this->model->id)();
+
+    expect(Storage::disk('local')->get($this->model->fresh()->description))->toBe('<svg/>');
+});
+
+it('answers on the field and drops the upload through a DynamicField too', function (Closure $inner, array $input, array $files) {
+    refuseUploads();
+    $field = DynamicField::make('Value', 'description')->basedOn('name')->types(['After' => $inner()]);
+
+    expect(refusedUploadErrors(refusedUploadSave([$field], ['name' => 'After', ...$input], $files, $this->model->id)))->toBe($this->refused)
+        ->and($this->model->fresh()->description)->toBe('docs/old.png')
+        ->and(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+})->with([
+    'File' => [fn () => File::make('Value', 'description')->disk('local'), [], fn () => ['description' => UploadedFile::fake()->image('new.png')]],
+    'Signature' => [fn () => Signature::make('Value', 'description')->storeOnDisk('local', 'docs'), ['description' => REFUSED_SIGNATURE_PNG], fn () => []],
+]);
