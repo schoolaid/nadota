@@ -9,10 +9,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\StoresUploads;
 use Symfony\Component\Mime\MimeTypes;
 
 class File extends Field
 {
+    use StoresUploads;
+
     /** Request value that removes the stored file (see fill()). */
     public const CLEAR_VALUE = 'clear';
 
@@ -548,7 +551,7 @@ class File extends Field
 
             // Use custom store callback if provided
             if ($this->storeCallback) {
-                $result = call_user_func(
+                $result = $this->storeOrFail(fn () => call_user_func(
                     $this->storeCallback,
                     $request,
                     $model,
@@ -556,7 +559,7 @@ class File extends Field
                     $requestAttribute,
                     $disk,
                     $storagePath
-                );
+                ));
 
                 if ($result === $oldPath) {
                     array_pop($this->pendingReplacedFiles);
@@ -577,10 +580,10 @@ class File extends Field
             // Use custom filename callback if provided
             if ($this->filenameCallback) {
                 $filename = call_user_func($this->filenameCallback, $request, $requestAttribute);
-                $request->file($requestAttribute)->storeAs($storagePath, $filename, $options);
+                $this->storeOrFail(fn () => $request->file($requestAttribute)->storeAs($storagePath, $filename, $options));
                 $relativePath = $storagePath . '/' . $filename;
             } else {
-                $request->file($requestAttribute)->store($storagePath, $options);
+                $this->storeOrFail(fn () => $request->file($requestAttribute)->store($storagePath, $options));
                 $relativePath = $storagePath . '/' . $request->file($requestAttribute)->hashName();
             }
 

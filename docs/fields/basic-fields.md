@@ -549,6 +549,8 @@ File::make('Document', 'document_path')
 - If any entry is a MIME type (`'application/pdf'`, `'image/*'`), the whole list becomes a single `mimetypes:` rule, with extensions translated to their MIME types. Laravel would otherwise require a file to pass both `mimes` and `mimetypes`.
 - With no `accept()`, any type is allowed. Always set `accept()` on fields stored on a public disk.
 
+**When the disk does not store the file.** A disk whose config has no `'throw' => true` answers `false` instead of failing. `File`, `Image`, `MultiImage` and `Signature` (disk mode) look at that answer: the save stops with a `422` on the field (`nadota::files.not_stored`), is rolled back and is reported to the app's exception handler. The record and the file it had stay as they were, and what the same request had already stored is removed. A `store()` callback that returns `false` (what `$file->store()` answers) is a refusal too; `null` is still stored as it is. Files a callback wrote itself are not tracked, so a later failure leaves them on the disk. The order of a replacement is: write the new file, check the answer, save the record, commit, delete the old file.
+
 Unless the field is `required()`, the rules also get `nullable`. On edit, the form sends `null` for a file input the user left alone, and the stored file is kept. To require a file only when creating, use `creationRules(['required'])`. A plain `required()` also rejects edits that don't upload a new file.
 
 ---

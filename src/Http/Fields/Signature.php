@@ -9,9 +9,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use SchoolAid\Nadota\Contracts\ResourceInterface;
 use SchoolAid\Nadota\Http\Fields\Enums\FieldType;
+use SchoolAid\Nadota\Http\Fields\Traits\StoresUploads;
 
 class Signature extends Field
 {
+    use StoresUploads;
+
     /**
      * Storage mode: 'base64' or 'disk'
      */
@@ -598,7 +601,7 @@ class Signature extends Field
         $this->queueOldFileDeletion($model);
 
         // Store the file
-        Storage::disk($disk)->put($fullPath, $data);
+        $this->storeOrFail(fn () => Storage::disk($disk)->put($fullPath, $data));
         $this->pendingStoredFiles[] = [$disk, $fullPath];
 
         return $fullPath;
