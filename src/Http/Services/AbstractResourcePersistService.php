@@ -98,6 +98,8 @@ abstract class AbstractResourcePersistService
             // Track the action
             $this->trackAction($model, $request, $validatedData, $originalData);
 
+            // Cancelled by a model event, and not saved some other way (an observer's saveQuietly())
+            $saved = $saved !== false || !$model->isDirty();
             $committing = true;
             DB::commit();
         } catch (\Throwable $e) {

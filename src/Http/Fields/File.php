@@ -562,7 +562,7 @@ class File extends Field
                     $storagePath
                 ));
 
-                if ($result === $oldPath) {
+                if ($oldPath && is_string($result) && $this->isSameFile($disk, $result, $oldPath)) {
                     array_pop($this->pendingReplacedFiles);
                 }
 
@@ -590,7 +590,7 @@ class File extends Field
                 $overwrites = false;
             }
 
-            if ($oldPath && $relativePath === $this->storagePathFor($disk, $oldPath)) {
+            if ($oldPath && $this->isSameFile($disk, $relativePath, $oldPath)) {
                 // Stored over the old file: nothing to delete on commit, and deleting
                 // it on rollback would remove the only copy
                 array_pop($this->pendingReplacedFiles);
@@ -605,6 +605,14 @@ class File extends Field
                 $model->{$this->getAttribute()} = $relativePath;
             }
         }
+    }
+
+    /**
+     * Whether two stored values (path or disk URL, with or without a leading slash) name one file.
+     */
+    private function isSameFile(string $disk, string $new, string $old): bool
+    {
+        return ltrim($this->storagePathFor($disk, $new), '/') === ltrim($this->storagePathFor($disk, $old), '/');
     }
 
     /**

@@ -580,7 +580,7 @@ class Signature extends Field
     /**
      * Store base64 data as a file.
      */
-    protected function storeBase64AsFile(string $dataUrl, Model $model): string
+    protected function storeBase64AsFile(string $dataUrl, Model $model): ?string
     {
         // Extract base64 data
         $data = $this->extractBase64Data($dataUrl);

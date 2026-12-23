@@ -211,23 +211,30 @@ it('still takes null from a store() callback', function () {
     expect($response->getStatusCode())->toBe(200)->and($this->model->fresh()->description)->toBeNull();
 });
 
-it('keeps the new file stored over the old one when the column holds its url', function (bool $laterFailure) {
-    $field = fn () => File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'old.png')->storedAsUrl();
+it('keeps the new file stored over the old one when the column holds its url', function (Closure $field, bool $laterFailure) {
     $this->model->update(['description' => Storage::disk('local')->url('docs/old.png')]);
     TestModel::saved(fn () => $laterFailure ? throw new RuntimeException('later') : null);
 
-    refusedUploadSave([$field()], ['name' => 'After'], ['description' => UploadedFile::fake()->createWithContent('new.png', 'new')], $this->model->id)();
+    $response = refusedUploadSave([$field()], ['name' => 'After'], ['description' => UploadedFile::fake()->createWithContent('new.png', 'new')], $this->model->id)();
 
-    expect(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
-})->with(['saved' => false, 'rolled back' => true]);
+    expect($response->getStatusCode())->toBe($laterFailure ? 500 : 200)
+        ->and(Storage::disk('local')->allFiles())->toBe(['docs/old.png'])
+        ->and(Storage::disk('local')->get('docs/old.png'))->toBe('new');
+})->with([
+    'storeAs()' => [fn () => File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'old.png')->storedAsUrl()],
+    'a path with a slash' => [fn () => File::make('Doc', 'description')->disk('local')->path('/docs')->storeAs(fn () => 'old.png')->storedAsUrl()],
+    'store()' => [fn () => File::make('Doc', 'description')->disk('local')->storedAsUrl()
+        ->store(fn ($request, $model, $attribute) => $request->file($attribute)->storeAs('docs', 'old.png', 'local'))],
+])->with(['saved' => false, 'rolled back' => true]);
 
 it('does not delete a file that was already there when a later step fails', function () {
     Storage::disk('local')->put('docs/other-record.png', 'other');
     TestModel::saved(fn () => throw new RuntimeException('later'));
 
-    refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'other-record.png')],
-        ['name' => 'New'], ['description' => UploadedFile::fake()->image('new.png')])();
+    $response = refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')->storeAs(fn () => 'other-record.png')],
+        ['name' => 'New'], ['description' => UploadedFile::fake()->createWithContent('new.png', 'new')])();
 
+    expect($response->getStatusCode())->toBe(500)->and(Storage::disk('local')->get('docs/other-record.png'))->toBe('new');
     expect(Storage::disk('local')->allFiles())->toBe(['docs/old.png', 'docs/other-record.png']);
 });
 
@@ -280,7 +287,7 @@ it('stores an svg signature on the disk', function () {
     expect(Storage::disk('local')->get($this->model->fresh()->description))->toBe('<svg/>');
 });
 
-it('answers on the field and drops the upload through a DynamicField too', function (Closure $inner, array $input, array $files) {
+it('answers on the field through a DynamicField too', function (Closure $inner, array $input, array $files) {
     refuseUploads();
     $field = DynamicField::make('Value', 'description')->basedOn('name')->types(['After' => $inner()]);
 
@@ -291,3 +298,67 @@ it('answers on the field and drops the upload through a DynamicField too', funct
     'File' => [fn () => File::make('Value', 'description')->disk('local'), [], fn () => ['description' => UploadedFile::fake()->image('new.png')]],
     'Signature' => [fn () => Signature::make('Value', 'description')->storeOnDisk('local', 'docs'), ['description' => REFUSED_SIGNATURE_PNG], fn () => []],
 ]);
+
+it('drops what a DynamicField stored when a later step fails', function () {
+    TestModel::saved(fn () => throw new RuntimeException('later'));
+    $field = DynamicField::make('Value', 'description')->basedOn('name')->types(['After' => File::make('Value', 'description')->disk('local')]);
+
+    $response = refusedUploadSave([$field], ['name' => 'After'], ['description' => UploadedFile::fake()->image('new.png')], $this->model->id)();
+
+    expect($response->getStatusCode())->toBe(500)->and(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+});
+
+it('keeps the new file when an observer saves the record itself and cancels the save', function () {
+    TestModel::updating(function (TestModel $model) {
+        $model->saveQuietly();
+
+        return false;
+    });
+
+    refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')], ['name' => 'After'], ['description' => UploadedFile::fake()->image('new.png')], $this->model->id)();
+
+    expect($this->model->fresh()->name)->toBe('After');
+    Storage::disk('local')->assertExists($this->model->fresh()->description);
+});
+
+it('saves a model whose save() returns nothing', function () {
+    $resource = refusedUploadResource([File::make('Doc', 'description')->disk('local')->path('docs')]);
+    $resource->model = VoidSaveModel::class;
+    $request = new NadotaRequest();
+    $request->merge(['name' => 'After']);
+    $request->files->set('description', UploadedFile::fake()->image('new.png'));
+    $request->setResource($resource);
+
+    $response = (new ResourceUpdateService())->handle($request, $this->model->id);
+
+    expect($response->getStatusCode())->toBe(200)
+        ->and(Storage::disk('local')->allFiles())->toBe([$this->model->fresh()->description]);
+});
+
+it('keeps the old file when a hook undoes the transaction and fails, or the commit itself fails', function (Closure $fail) {
+    $fail();
+
+    refusedUploadErrors(refusedUploadSave([File::make('Doc', 'description')->disk('local')->path('docs')], ['name' => 'After'], ['description' => UploadedFile::fake()->image('new.png')], $this->model->id));
+
+    expect(Storage::disk('local')->allFiles())->toBe(['docs/old.png']);
+})->with([
+    'hook' => [fn () => TestModel::saved(function () {
+        DB::rollBack();
+        throw new RuntimeException('undone');
+    })],
+    'commit' => [function () {
+        $manager = Mockery::mock(DB::getFacadeRoot())->makePartial();
+        $manager->shouldReceive('commit')->andThrow(new RuntimeException('commit failed'));
+        DB::swap($manager);
+    }],
+]);
+
+class VoidSaveModel extends TestModel
+{
+    protected $table = 'test_models';
+
+    public function save(array $options = [])
+    {
+        parent::save($options);
+    }
+}
