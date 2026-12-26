@@ -1,4 +1,6 @@
+import type { ExternalToast } from 'vue-sonner'
 import { nadotaI18n } from '@/modules/nadota/runtime'
+import { noticeOptions, refusalOptions } from '@/modules/nadota/utils/noticeOptions'
 
 interface ServerErrorBody {
   message?: unknown
@@ -90,6 +92,13 @@ function explainedMessage(response: ServerError['response']): string | null {
   return null
 }
 
+/** Cuántos campos marcó un 422 con `errors`; 0 si el error es otro. */
+function fieldErrorCount(response: ServerError['response']): number {
+  const fieldErrors = response?.data?.errors
+  if (response?.status !== 422 || !fieldErrors || typeof fieldErrors !== 'object') return 0
+  return Object.keys(fieldErrors).length
+}
+
 /**
  * Mensaje para el toast cuando falla crear o editar. Un 422 con `errors` ya dejó el texto en cada
  * campo (CreateView los pinta), así que el toast solo avisa que hay campos que revisar, igual que la
@@ -97,17 +106,21 @@ function explainedMessage(response: ServerError['response']): string | null {
  */
 export function resourceSaveErrorMessage(error: unknown, fallback: string): string {
   const response = serverResponse(error)
-  const fieldErrors = response?.data?.errors
+  const count = fieldErrorCount(response)
 
-  if (response?.status === 422 && fieldErrors && typeof fieldErrors === 'object') {
-    const count = Object.keys(fieldErrors).length
-
-    if (count > 0) return nadotaI18n().global.t('nadota.formHasErrors', { count }, count)
-  }
+  if (count > 0) return nadotaI18n().global.t('nadota.formHasErrors', { count }, count)
 
   if (response?.status === 403) {
     return nadotaI18n().global.t('resources.notAuthorizedForAction')
   }
 
   return explainedMessage(response) ?? fallback
+}
+
+/**
+ * Cuánto dura ese aviso: un rechazo se queda hasta que lo cierren. «Revisa el campo marcado» no: el motivo
+ * ya está en el campo, y el aviso seguiría ahí después de corregirlo y guardar.
+ */
+export function resourceSaveErrorOptions(error: unknown, message: string, options?: ExternalToast): ExternalToast | undefined {
+  return fieldErrorCount(serverResponse(error)) > 0 ? noticeOptions(message, options) : refusalOptions(message, options)
 }

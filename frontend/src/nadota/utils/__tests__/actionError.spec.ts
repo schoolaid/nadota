@@ -7,6 +7,9 @@ import { actionErrorMessage, notifyActionFailure } from '../actionError'
 import { configureNadotaForTest } from '../../runtime/testing'
 import { resetNadota } from '../../runtime'
 
+/** Un rechazo se queda hasta que lo cierren, con su botón. */
+const refused = (options: object = {}) => expect.objectContaining({ duration: Infinity, closeButton: true, ...options })
+
 /** Un error de axios con su respuesta, como lo rechaza el cliente HTTP. */
 const failed = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data } })
@@ -54,7 +57,7 @@ describe('notifyActionFailure', () => {
   it('avisa con el título y el message del servidor', () => {
     configureNadotaForTest()
     notifyActionFailure(failed(403, { message: 'No puedes hacer esto.' }), 'Error en la acción', 'Error inesperado')
-    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'No puedes hacer esto.' })
+    expect(toastError).toHaveBeenCalledWith('Error en la acción', refused({ description: 'No puedes hacer esto.' }))
   })
 
   it('suma las opciones del handler de la app, y calla si el handler ya avisó', () => {

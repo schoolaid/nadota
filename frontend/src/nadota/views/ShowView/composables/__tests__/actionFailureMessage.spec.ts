@@ -17,6 +17,9 @@ import { configureNadotaForTest } from '../../../../runtime/testing'
 import { resetNadota } from '../../../../runtime'
 import type { ApiAction } from '../../../../types/ActionTypes'
 
+/** Un rechazo se queda hasta que lo cierren, con su botón. */
+const refused = (options: object = {}) => expect.objectContaining({ duration: Infinity, closeButton: true, ...options })
+
 /** Un error de axios con su respuesta, como lo rechaza el cliente HTTP. */
 const failed = (status: number, data: unknown) =>
   Object.assign(new Error(`Request failed with status code ${status}`), { isAxiosError: true, response: { status, data } })
@@ -46,13 +49,13 @@ describe('useApiActions: el aviso de una acción fallida', () => {
   it('un 500 muestra el message del servidor, no el texto de axios', async () => {
     const { executeAction } = apiActions(failed(500, { message: GENERIC_500 }))
     expect(await executeAction(action, [7])).toBeNull()
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: GENERIC_500 })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', refused({ description: GENERIC_500 }))
   })
 
   it('un 403 muestra su message', async () => {
     const { executeAction } = apiActions(failed(403, { message: 'This action is unauthorized.' }))
     await executeAction(action, [7])
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'This action is unauthorized.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', refused({ description: 'This action is unauthorized.' }))
   })
 
   it('un 422 con errors los deja por campo y avisa que hay que corregir el formulario', async () => {
@@ -66,13 +69,13 @@ describe('useApiActions: el aviso de una acción fallida', () => {
   it('un 422 sin errors muestra su message', async () => {
     const { executeAction } = apiActions(failed(422, { message: 'No resources selected.' }))
     await executeAction(action, [7])
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'No resources selected.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', refused({ description: 'No resources selected.' }))
   })
 
   it('sin respuesta del servidor queda el texto del error como respaldo', async () => {
     const { executeAction } = apiActions(new Error('Network Error'))
     await executeAction(action, [7])
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'Network Error' })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', refused({ description: 'Network Error' }))
   })
 })
 
@@ -81,14 +84,14 @@ describe('useShowActions: una acción de la ficha que falla', () => {
     const { executeAction } = useShowActions<{ id: number }>()
     const showAction = { id: 'api-send-note', label: 'Enviar', handler: vi.fn().mockRejectedValue(failed(404, { message: 'Action not found.' })) }
     await expect(executeAction(showAction, { id: 7 })).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', { description: 'Action not found.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', refused({ description: 'Action not found.' }))
   })
 
   it('sin respuesta, el texto del error', async () => {
     const { executeAction } = useShowActions<{ id: number }>()
     const showAction = { id: 'api-send-note', label: 'Enviar', handler: vi.fn().mockRejectedValue(new Error('timeout of 30000ms exceeded')) }
     await expect(executeAction(showAction, { id: 7 })).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', { description: 'timeout of 30000ms exceeded' })
+    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', refused({ description: 'timeout of 30000ms exceeded' }))
   })
 })
 
@@ -97,6 +100,6 @@ describe('useIndexActions: una acción en lote que falla', () => {
     const { executeBulkAction } = useIndexActions<{ id: number }>()
     const bulk = { id: 'api-send-note', label: 'Enviar', handler: vi.fn().mockRejectedValue(failed(500, { message: GENERIC_500 })) }
     await expect(executeBulkAction(bulk, [{ id: 1 }, { id: 2 }])).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', { id: 'api-send-note', description: GENERIC_500 })
+    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', refused({ id: 'api-send-note', description: GENERIC_500 }))
   })
 })

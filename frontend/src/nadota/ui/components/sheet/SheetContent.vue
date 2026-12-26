@@ -10,6 +10,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@/modules/nadota/utils/cn"
+import { isOnNotice } from "@/modules/nadota/utils/noticeOptions"
 import SheetOverlay from "./SheetOverlay.vue"
 
 interface SheetContentProps extends DialogContentProps {
@@ -29,6 +30,11 @@ const emits = defineEmits<DialogContentEmits>()
 const delegatedProps = reactiveOmit(props, "class", "side")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
+
+/** Cerrar un aviso con el dialog abierto no lo cierra (se perdería lo escrito). */
+function keepOpenOnNotice(event: Parameters<typeof isOnNotice>[0] & Event) {
+  if (isOnNotice(event)) event.preventDefault()
+}
 </script>
 
 <template>
@@ -48,6 +54,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           && 'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom inset-x-0 bottom-0 h-auto border-t',
         props.class)"
       v-bind="{ ...$attrs, ...forwarded }"
+      @pointer-down-outside="keepOpenOnNotice"
     >
       <slot />
 
