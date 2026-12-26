@@ -4,6 +4,7 @@ import type { TableAction } from '@/modules/nadota/types/IndexViewConfig'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
 import { actionErrorMessage } from '@/modules/nadota/utils/actionError'
+import { noticeOptions, refusalOptions, TIMED_NOTICE } from '@/modules/nadota/utils/noticeOptions'
 
 /**
  * Estado de confirmación para actions
@@ -272,6 +273,8 @@ export function useIndexActions<T = unknown>() {
       const itemText = items.length === 1 ? t('nadota.item') : t('nadota.items')
       if (!action.silent) {
         toast.loading(t('nadota.executing', { action: actionName }), {
+          // Mismo id que el resultado: sin esto heredaría el «hasta que lo cierren» de una falla anterior
+          ...TIMED_NOTICE,
           id: action.id,
           description: t('nadota.processing', { count: items.length, item: itemText })
         })
@@ -282,9 +285,13 @@ export function useIndexActions<T = unknown>() {
 
       // Feedback de éxito (solo si no es silenciosa)
       if (!action.silent) {
-        toast.success(t('nadota.actionCompleted', { action: actionName }), {
-          id: action.id,
-          description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
+        const title = t('nadota.actionCompleted', { action: actionName })
+        toast.success(title, {
+          ...TIMED_NOTICE,
+          ...noticeOptions(title, {
+            id: action.id,
+            description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
+          }),
         })
       }
     } catch (error) {
@@ -295,11 +302,12 @@ export function useIndexActions<T = unknown>() {
         // El handler de la app ya avisó: se cierra el «Ejecutando…» que tenía este id.
         toast.dismiss(action.id)
       } else {
-        toast.error(t('nadota.errorIn', { action: actionName }), {
+        const title = t('nadota.errorIn', { action: actionName })
+        toast.error(title, refusalOptions(title, {
           id: action.id,
           description: actionErrorMessage(error, t('nadota.unexpectedError')),
           ...handling.toast,
-        })
+        }))
       }
       throw error
     } finally {

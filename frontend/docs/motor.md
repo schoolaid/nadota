@@ -257,6 +257,23 @@ devuelve los errores por campo de un 422 con `errors` (con la etiqueta del field
 `useIndexActions` es `nadota.errorIn` («Error en {action}»). Los errores de CRUD siguen sin mostrar el texto
 de un 5xx (`resourceErrorMessage.ts`, `apiErrorDetail`).
 
+### Cuánto dura un aviso
+
+La regla vive en `utils/noticeOptions.ts`; un aviso nuevo pasa por ahí, no pone su propia `duration`:
+
+- **Lo que se pidió y no se pudo** (`refusalOptions`: `Action::danger`, una acción, guardar, borrar,
+  restaurar, adjuntar, exportar o `handleApiError` que fallan, con o sin respuesta) se queda hasta que lo
+  cierren, con su botón. El mismo texto repetido es un solo aviso.
+- **Un aviso largo**, de cualquier tipo (`noticeOptions`, más de `LONG_NOTICE_LENGTH` = 80 caracteres entre
+  título y descripción), también se queda. `useNotify` ya lo aplica.
+- **El resto** se va solo: éxitos cortos, validaciones del navegador y «Revisa el campo marcado» (el motivo
+  está en el campo).
+
+Una `duration` de quien llama, o del `toast` de un handler de error de la app, manda. Un aviso que reusa el
+`id` de otro lleva `TIMED_NOTICE` antes: vue-sonner hereda las opciones del anterior. Con un dialog abierto,
+el aviso se puede cerrar sin que se cierre el dialog (`isOnNotice`); un dialog propio de la app que no use
+los de `nadota/ui` necesita la misma guarda en `@pointer-down-outside`.
+
 ### Piezas custom: dónde van y cómo las encuentra nadota
 
 | Pieza | Dónde vive | Cómo la pide el backend |
@@ -286,7 +303,7 @@ La app anfitriona tiene que definir los tokens de tema que usan las clases de na
 
 Puras, para no importar la app. **Si se cambia una, cambiar la otra:**
 `composables/utilities/useUserPreferences` (mismas claves `schoolaid:prefs:<scope>:<tipo>[:<sub>]`),
-`useNotify` (mismas duraciones que `useSonner`), `useNadotaDates` + `utils/dateFormat` (misma salida que
+`useNotify` (mismas duraciones que `useSonner`, salvo un texto largo, que se queda), `useNadotaDates` + `utils/dateFormat` (misma salida que
 `stores/app/timezone`; lo compara `stores/__tests__/timezoneNadotaParity.spec.ts`), `utils/cn` y
 `useObjectToFormData`.
 

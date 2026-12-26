@@ -1,5 +1,6 @@
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '../runtime/errors'
+import { noticeOptions, refusalOptions } from './noticeOptions'
 
 interface ActionFailure {
   response?: { data?: unknown }
@@ -32,14 +33,24 @@ export function actionErrorMessage(error: unknown, fallback: string): string {
 
 /**
  * Avisa que una acción falló: pregunta antes a los handlers de la app (`resolveErrorHandling`, origen
- * `action`) y, si ninguno la atendió, un `toast.error` con `title` y el texto de `actionErrorMessage`.
+ * `action`) y, si ninguno la atendió, un `toast.error` con `title` y el texto de `actionErrorMessage`,
+ * que se queda hasta que lo cierren.
  */
 export function notifyActionFailure(error: unknown, title: string, fallback: string): void {
   const handling = resolveErrorHandling(error, 'action')
   if (handling.handled) return
 
-  toast.error(title, {
+  toast.error(title, refusalOptions(title, {
     description: actionErrorMessage(error, fallback),
     ...handling.toast,
-  })
+  }))
+}
+
+/**
+ * Muestra lo que contestó una acción (`Action::message` / `Action::danger`). Un `danger` es un rechazo: se
+ * queda hasta que lo cierren. Un `message`, solo si es largo.
+ */
+export function notifyActionAnswer(type: 'message' | 'danger', message: string): void {
+  if (type === 'danger') toast.error(message, refusalOptions(message))
+  else toast.success(message, noticeOptions(message))
 }

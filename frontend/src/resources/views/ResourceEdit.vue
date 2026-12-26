@@ -12,7 +12,7 @@ import { useResourceEdit } from '@/modules/resources/composables/useResourceEdit
 import { nadotaUsePageTitle } from '@/modules/nadota/runtime'
 import { recordTitleOrNull } from '@/modules/resources/utils/resourceTitles'
 import { recordFallbackTitle } from '@/modules/resources/utils/recordFallbackTitle'
-import { resourceSaveErrorMessage } from '@/modules/resources/utils/resourceErrorMessage'
+import { resourceSaveErrorMessage, resourceSaveErrorOptions } from '@/modules/resources/utils/resourceErrorMessage'
 import { notifyNadotaSaved, reportServerError, resolveErrorHandling, serverErrorText } from '@/modules/nadota/runtime'
 
 const props = defineProps<{
@@ -76,7 +76,7 @@ const handleError = (error: unknown) => {
   const handling = resolveErrorHandling(error, 'update')
   if (!handling.handled) {
     const message = report ? serverErrorText(report) : resourceSaveErrorMessage(error, t('resources.errorUpdatingResource'))
-    toast.error(message, handling.toast)
+    toast.error(message, resourceSaveErrorOptions(error, message, handling.toast))
   }
   console.error(error)
 }

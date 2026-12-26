@@ -9,6 +9,15 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Changed
+- Frontend: a notice that says something could not be done stays until the user closes it (with a close button) instead of leaving after 4 or 5 seconds: `Action::danger`, and a failed action, save, delete, restore, attach, export or `handleApiError`. The same refusal repeated shows one notice, not a pile.
+- Frontend: a long notice of any type (over 80 characters, title and description) stays too, including those of `useNotify` and `Action::message`. Short successes, browser checks and «check the marked field» still leave on their own.
+- The rule lives in `utils/noticeOptions.ts`. A `duration` set by the caller, or by the `toast` of an app's error handler, still wins.
+
+### Fixed
+- Frontend: a notice can be closed while a nadota dialog or sheet is open. The click went through to the overlay, closed the dialog and left the notice there.
+- **Upgrade note:** a dialog of the application that does not use the ones in `nadota/ui` closes when a notice is clicked, as before; it needs `isOnNotice` in its `@pointer-down-outside`. The close button's accessible name comes from the application's `<Toaster>` (`toastOptions.closeButtonAriaLabel`).
+
 ## [2.1.8] - 2026-12-23
 
 ### Fixed

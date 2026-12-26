@@ -2,7 +2,7 @@ import { ref, computed, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
-import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
+import { notifyActionAnswer, notifyActionFailure } from '@/modules/nadota/utils/actionError'
 import type {
   ApiAction,
   ActionContext,
@@ -326,11 +326,11 @@ export function useApiActions(options: UseApiActionsOptions) {
   function handleActionResponse(response: ActionResponse, action: ApiAction): void {
     switch (response.type) {
       case 'message':
-        toast.success(translateMessage(response.message) || t('nadota.actionCompleted', { action: translateLabel(action.name) }))
+        notifyActionAnswer('message', translateMessage(response.message) || t('nadota.actionCompleted', { action: translateLabel(action.name) }))
         break
 
       case 'danger':
-        toast.error(translateMessage(response.message) || t('nadota.actionError'))
+        notifyActionAnswer('danger', translateMessage(response.message) || t('nadota.actionError'))
         break
 
       case 'redirect':

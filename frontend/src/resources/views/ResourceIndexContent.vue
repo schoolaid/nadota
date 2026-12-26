@@ -2,6 +2,8 @@
 import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
+import { refusalOptions } from '@/modules/nadota/utils/noticeOptions'
+import { notifyActionAnswer } from '@/modules/nadota/utils/actionError'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
 import { useI18n } from 'vue-i18n'
 import { IndexView } from '@/modules/nadota'
@@ -61,11 +63,11 @@ const { exportData, isExporting, availableFormats, availableColumns, defaultColu
     onExportError: (error) => {
       const handling = resolveErrorHandling(error, 'query')
       if (handling.handled) return
-      toast.error(t('resources.exportError'), {
+      toast.error(t('resources.exportError'), refusalOptions(t('resources.exportError'), {
         // El message de un 4xx (el cuerpo ya viene leído del Blob); si no, el texto del error
         description: exportErrorMessage(error),
         ...handling.toast,
-      })
+      }))
     },
   })
 
@@ -205,11 +207,11 @@ async function executeAction(
 function handleActionResponse(response: ActionResponse) {
   switch (response.type) {
     case 'message':
-      toast.success(translateMessage(response.message) || t('resources.actionCompleted'))
+      notifyActionAnswer('message', translateMessage(response.message) || t('resources.actionCompleted'))
       break
 
     case 'danger':
-      toast.error(translateMessage(response.message) || t('nadota.actionError'))
+      notifyActionAnswer('danger', translateMessage(response.message) || t('nadota.actionError'))
       break
 
     case 'redirect':

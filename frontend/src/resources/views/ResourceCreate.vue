@@ -10,7 +10,7 @@ import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
 import { CreateView } from '@/modules/nadota/views/CreateView'
 import { useResourceCreate } from '@/modules/resources/composables/useResourceCreate'
 import { useCreateContext } from '@/modules/nadota/composables/useCreateContext'
-import { resourceSaveErrorMessage } from '@/modules/resources/utils/resourceErrorMessage'
+import { resourceSaveErrorMessage, resourceSaveErrorOptions } from '@/modules/resources/utils/resourceErrorMessage'
 import { notifyNadotaSaved, reportServerError, resolveErrorHandling, serverErrorText } from '@/modules/nadota/runtime'
 
 const props = defineProps<{
@@ -67,7 +67,7 @@ const handleError = (error: unknown) => {
   const handling = resolveErrorHandling(error, 'create')
   if (!handling.handled) {
     const message = report ? serverErrorText(report) : resourceSaveErrorMessage(error, t('resources.errorCreatingResource'))
-    toast.error(message, handling.toast)
+    toast.error(message, resourceSaveErrorOptions(error, message, handling.toast))
   }
   console.error(error)
 }
