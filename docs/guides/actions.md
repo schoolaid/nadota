@@ -214,8 +214,8 @@ Return one of the static `ActionResponse` factories (also exposed as static help
 
 | Helper | `type` | Extra fields | Frontend behavior |
 |--------|--------|--------------|-------------------|
-| `Action::message($text)` | `message` | `message` | Success toast; refresh list |
-| `Action::danger($text)` | `danger` | `message` | Error toast; do not refresh |
+| `Action::message($text)` | `message` | `message` | Success toast (stays until closed if it is long); refresh list |
+| `Action::danger($text)` | `danger` | `message` | Error toast that stays until closed; do not refresh |
 | `Action::redirect($url)` | `redirect` | `url` | Navigate to URL |
 | `Action::download($url, $name)` | `download` | `url`, `filename` | Trigger file download |
 | `Action::openInNewTab($url)` | `openInNewTab` | `url`, `openInNewTab: true` | Open URL in a new tab |

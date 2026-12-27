@@ -11,6 +11,7 @@ import {
   useForwardPropsEmits,
 } from "reka-ui"
 import { cn } from "@/modules/nadota/utils/cn"
+import { isOnNotice } from "@/modules/nadota/utils/noticeOptions"
 
 defineOptions({
   inheritAttrs: false,
@@ -38,6 +39,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         "
         v-bind="{ ...$attrs, ...forwarded }"
         @pointer-down-outside="(event) => {
+          if (isOnNotice(event)) return event.preventDefault();
           const originalEvent = event.detail.originalEvent;
           const target = originalEvent.target as HTMLElement;
           if (originalEvent.offsetX > target.clientWidth || originalEvent.offsetY > target.clientHeight) {

@@ -1,7 +1,8 @@
 import type { AxiosError } from 'axios'
-import { toast, type ExternalToast } from 'vue-sonner'
+import type { ExternalToast } from 'vue-sonner'
 import { nadotaI18n } from '@/modules/nadota/runtime'
 import { resolveErrorHandling } from '../runtime/errors'
+import { showRefusal } from './noticeOptions'
 import type { ErrorOrigin } from '../runtime/types'
 
 const t = (key: string) => nadotaI18n().global.t(key)
@@ -84,12 +85,12 @@ export function defaultValidationErrorHandler(
   console.error('Field Errors:', errors)
 
   // Mostrar mensaje principal
-  toast.error(message, toastOptions)
+  showRefusal(message, toastOptions)
 
-  // Mostrar el primer error de cada campo
-  Object.values(errors).forEach((messages) => {
-    const first = messages[0]
-    if (first) toast.error(first)
+  // Mostrar el primer error de cada campo, sin repetir un texto (Laravel copia el primero en `message`)
+  const firsts = new Set(Object.values(errors).map((messages) => messages[0]))
+  firsts.forEach((first) => {
+    if (first && first !== message) showRefusal(first)
   })
 }
 
@@ -98,7 +99,7 @@ export function defaultValidationErrorHandler(
  */
 export function defaultServerErrorHandler(message: string, toastOptions?: ErrorToastOptions): void {
   console.error('Server Error:', message)
-  toast.error(message || t('nadota.serverError'), toastOptions)
+  showRefusal(message || t('nadota.serverError'), toastOptions)
 }
 
 /**
@@ -113,17 +114,17 @@ export function defaultClientErrorHandler(
 
   switch (statusCode) {
     case 401:
-      toast.error(t('nadota.unauthorized'), toastOptions)
+      showRefusal(t('nadota.unauthorized'), toastOptions)
       break
     case 403:
-      toast.error(t('nadota.noPermissions'), toastOptions)
+      showRefusal(t('nadota.noPermissions'), toastOptions)
       break
     case 404:
-      toast.error(t('nadota.resourceNotFound'), toastOptions)
+      showRefusal(t('nadota.resourceNotFound'), toastOptions)
       break
     default:
       // Los handlers de dominio de la app pueden sumar opciones (p. ej. caja por turno: «Abrir turno»).
-      toast.error(message || t('nadota.errorOccurred'), toastOptions)
+      showRefusal(message || t('nadota.errorOccurred'), toastOptions)
   }
 }
 
@@ -132,7 +133,7 @@ export function defaultClientErrorHandler(
  */
 export function defaultNetworkErrorHandler(message: string, toastOptions?: ErrorToastOptions): void {
   console.error('Network Error:', message)
-  toast.error(t('nadota.connectionError'), toastOptions)
+  showRefusal(t('nadota.connectionError'), toastOptions)
 }
 
 /**

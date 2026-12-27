@@ -31,6 +31,7 @@
 import { ref, computed, toValue, type Ref, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
+import { showRefusal } from '@/modules/nadota/utils/noticeOptions'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
 import { AttachmentService } from '../services/AttachmentService'
 import type {
@@ -310,7 +311,7 @@ export function useAttachment(options: UseAttachmentOptions): UseAttachmentResul
       if (showToasts) {
         const handling = resolveErrorHandling(error, 'update')
         if (!handling.handled) {
-          toast.error('Error al agregar elementos', {
+          showRefusal('Error al agregar elementos', {
             description: parsedError.message,
             ...handling.toast,
           })
@@ -362,7 +363,7 @@ export function useAttachment(options: UseAttachmentOptions): UseAttachmentResul
       if (showToasts) {
         const handling = resolveErrorHandling(error, 'update')
         if (!handling.handled) {
-          toast.error('Error al separar elementos', {
+          showRefusal('Error al separar elementos', {
             description: parsedError.message,
             ...handling.toast,
           })
@@ -416,7 +417,7 @@ export function useAttachment(options: UseAttachmentOptions): UseAttachmentResul
       if (showToasts) {
         const handling = resolveErrorHandling(error, 'update')
         if (!handling.handled) {
-          toast.error('Error al sincronizar', {
+          showRefusal('Error al sincronizar', {
             description: parsedError.message,
             ...handling.toast,
           })

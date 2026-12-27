@@ -2,11 +2,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 
 const toastError = vi.fn()
-vi.mock('vue-sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }))
+vi.mock('vue-sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args), dismiss: vi.fn() } }))
 
 import { nadotaT, resetNadota } from '@/modules/nadota/runtime'
 import { configureNadotaForTest } from '@/modules/nadota/runtime/testing'
 import { apiErrorDetail, getApiErrorMessage, handleApiError } from '../errorHandler'
+
+/** Un rechazo se queda hasta que lo cierren, con su botón. */
+const refused = (options: object = {}) => expect.objectContaining({ duration: Infinity, closeButton: true, ...options })
 
 beforeAll(() => configureNadotaForTest())
 afterEach(() => toastError.mockReset())
@@ -105,10 +108,10 @@ describe('error de red (sin respuesta del servidor)', () => {
 
   it('el aviso por defecto es nadota.connectionError en el idioma de la app', () => {
     handleApiError(new Error('Network Error'))
-    expect(toastError).toHaveBeenLastCalledWith('Error de conexión', undefined)
+    expect(toastError).toHaveBeenLastCalledWith('Error de conexión', refused())
 
     useEnglish()
     handleApiError(new Error(''))
-    expect(toastError).toHaveBeenLastCalledWith('Connection error', undefined)
+    expect(toastError).toHaveBeenLastCalledWith('Connection error', refused())
   })
 })

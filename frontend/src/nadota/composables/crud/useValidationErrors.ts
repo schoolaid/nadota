@@ -1,5 +1,6 @@
 import { ref, computed } from 'vue'
 import { toast } from 'vue-sonner'
+import { noticeOptions } from '@/modules/nadota/utils/noticeOptions'
 import {
   handleApiError,
   type ValidationErrors,
@@ -148,7 +149,7 @@ export function useValidationErrors(options: UseValidationErrorsOptions = {}) {
       onValidationError: (message, validationErrors) => {
         errors.value = validationErrors
         if (showToast) {
-          toast.error(message)
+          toast.error(message, noticeOptions(message))
         }
       },
       onServerError,
@@ -165,7 +166,7 @@ export function useValidationErrors(options: UseValidationErrorsOptions = {}) {
     onValidationError: (message, validationErrors) => {
       errors.value = validationErrors
       if (showToast) {
-        toast.error(message)
+        toast.error(message, noticeOptions(message))
       }
     },
     onServerError,

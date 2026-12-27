@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { toast } from 'vue-sonner'
+import { notifyActionAnswer } from '@/modules/nadota/utils/actionError'
 import { NadotaResourceRepository } from '@/modules/resources/infrastructure/NadotaResourceRepository'
 import { resourceFieldToShowField } from '@/modules/resources/adapters/resourceToShowConfig'
 import { adaptResourceSectionsToShowSections } from '@/modules/resources/adapters/resourceSectionAdapter'
@@ -120,11 +120,11 @@ async function executeAction(actionKey: string, payload: ExecuteActionPayload): 
 function handleActionResponse(response: ActionResponse) {
   switch (response.type) {
     case 'message':
-      toast.success(translateMessage(response.message) || t('resources.actionCompletedSuccessfully'))
+      notifyActionAnswer('message', translateMessage(response.message) || t('resources.actionCompletedSuccessfully'))
       break
 
     case 'danger':
-      toast.error(translateMessage(response.message) || t('resources.errorExecutingAction'))
+      notifyActionAnswer('danger', translateMessage(response.message) || t('resources.errorExecutingAction'))
       break
 
     case 'redirect':

@@ -8,7 +8,7 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key }),
 }))
 const toastError = vi.fn()
-vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args) } }))
+vi.mock('vue-sonner', () => ({ toast: { success: vi.fn(), error: (...args: unknown[]) => toastError(...args), dismiss: vi.fn() } }))
 
 import { afterEach } from 'vitest'
 import { useShowCrudActions } from '../useShowCrudActions'
@@ -59,15 +59,16 @@ function crud(repository: Record<string, unknown>, item: Row) {
 describe('una negativa al borrar o restaurar desde la ficha', () => {
   const alive: Row = { id: 4, name: 'Emisor', deletedAt: null, permissions: { restore: true, delete: true } as never }
   const deleted: Row = { ...alive, deletedAt: '2026-12-01', permissions: { restore: true, forceDelete: true } as never }
+  const stays = { duration: Infinity, closeButton: true }
   const reason = 'Este es el emisor de facturas por defecto; primero elige otro emisor por defecto'
 
-  it('borrar: el aviso trae el motivo del 422, no «Request failed with status code 422»', async () => {
+  it('borrar: el aviso se queda y trae el motivo del 422, no «Request failed with status code 422»', async () => {
     configureNadotaForTest()
     const { deleteAction } = crud({ delete: vi.fn().mockRejectedValue(failure(422, { message: reason })) }, alive)
 
     await deleteAction.value!.handler(alive)
 
-    expect(toastError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ description: reason }))
+    expect(toastError).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ ...stays, description: reason }))
   })
 
   it('restaurar y borrar definitivo: igual', async () => {
@@ -79,7 +80,7 @@ describe('una negativa al borrar o restaurar desde la ficha', () => {
     await forceDeleteAction.value!.handler(deleted)
 
     expect(toastError).toHaveBeenCalledTimes(2)
-    for (const call of toastError.mock.calls) expect(call[1]).toEqual(expect.objectContaining({ description: reason }))
+    for (const call of toastError.mock.calls) expect(call[1]).toEqual(expect.objectContaining({ ...stays, description: reason }))
   })
 
   it('un 500 nunca muestra su texto: va el genérico', async () => {

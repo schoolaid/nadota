@@ -4,6 +4,7 @@ import { nadotaI18n } from '@/modules/nadota/runtime'
 import type { AxiosResponse } from 'axios'
 import type { ValidationErrors } from './errorHandler'
 import type { ApiResponse } from '../interfaces'
+import { noticeOptions } from './noticeOptions'
 
 const t = (key: string) => nadotaI18n().global.t(key)
 
@@ -109,7 +110,7 @@ export function createSuccessHandler<T>(
     const message = data.data.message || defaultMessage || t('nadota.successOperation')
 
     // Mostrar toast de éxito
-    toast.success(message)
+    toast.success(message, noticeOptions(message))
 
     // Ejecutar callback adicional si existe
     callback?.(data)

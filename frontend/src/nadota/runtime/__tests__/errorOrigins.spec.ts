@@ -3,7 +3,7 @@ import { createApp, effectScope } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 const toastError = vi.hoisted(() => vi.fn())
-vi.mock('vue-sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
+vi.mock('vue-sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }))
 
 import { useDelete } from '../../composables/crud/useDelete'
 import { useStore } from '../../composables/crud/useStore'

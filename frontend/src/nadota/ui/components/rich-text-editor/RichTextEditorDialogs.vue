@@ -14,6 +14,7 @@ import {
 } from '@/modules/nadota/ui/components/dialog'
 import { Image, Loader2, Upload } from 'lucide-vue-next'
 import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
+import { showRefusal } from '@/modules/nadota/utils/noticeOptions'
 import {
   uploadImage,
   uploadImageFromUrl,
@@ -145,11 +146,11 @@ const addImage = async () => {
         props.editor.chain().focus().setImage({ src: response.data.url }).run()
         toast.success(t('nadotaUi.imageUploadedSuccessfully'))
       } else {
-        toast.error(response.message || t('nadotaUi.errorUploadingImage'))
+        showRefusal(response.message || t('nadotaUi.errorUploadingImage'))
       }
     } catch (error: any) {
       const message = error.response?.data?.message || t('nadotaUi.errorUploadingImage')
-      toast.error(message)
+      showRefusal(message)
     } finally {
       isUploading.value = false
       closeImageDialog()
@@ -165,11 +166,11 @@ const addImage = async () => {
         props.editor.chain().focus().setImage({ src: response.data.url }).run()
         toast.success(t('nadotaUi.imageUploadedSuccessfully'))
       } else {
-        toast.error(response.message || t('nadotaUi.errorUploadingImage'))
+        showRefusal(response.message || t('nadotaUi.errorUploadingImage'))
       }
     } catch (error: any) {
       const message = error.response?.data?.message || t('nadotaUi.errorUploadingImageFromUrl')
-      toast.error(message)
+      showRefusal(message)
     } finally {
       isUploading.value = false
       closeImageDialog()
