@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type { TableAction } from '@/modules/nadota/types/IndexViewConfig'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
-import { actionErrorMessage } from '@/modules/nadota/utils/actionError'
+import { actionErrorMessage, wasRefused } from '@/modules/nadota/utils/actionError'
 import { freshNoticeId, noticeOptions, showRefusal } from '@/modules/nadota/utils/noticeOptions'
 
 /**
@@ -211,9 +211,9 @@ export function useIndexActions<T = unknown>() {
   }
 
   /**
-   * Ejecutar bulk action (multiple items)
+   * Ejecutar bulk action (multiple items). Devuelve `false` si el servidor la rechazó.
    */
-  async function executeBulkAction(action: TableAction<T>, items: T[]) {
+  async function executeBulkAction(action: TableAction<T>, items: T[]): Promise<boolean | undefined> {
     // Prevenir ejecución concurrente
     if (executingBulkAction.value) {
       toast.warning(t('nadota.actionInProgress'), {
@@ -242,7 +242,7 @@ export function useIndexActions<T = unknown>() {
 
     try {
       // Ejecutar directamente
-      await runBulkAction(action, items)
+      return await runBulkAction(action, items)
     } finally {
       executingBulkAction.value = false
     }
@@ -261,9 +261,9 @@ export function useIndexActions<T = unknown>() {
   }
 
   /**
-   * Ejecutar handler de bulk action
+   * Ejecutar handler de bulk action. Devuelve `false` si el servidor la rechazó.
    */
-  async function runBulkAction(action: TableAction<T>, items: T[]) {
+  async function runBulkAction(action: TableAction<T>, items: T[]): Promise<boolean> {
     const actionName = action.label ? translateLabel(action.label) : action.id
     // «Ejecutando…» y su resultado son un solo aviso; el de la corrida anterior se cierra.
     const noticeId = action.silent ? undefined : freshNoticeId(action.id)
@@ -281,7 +281,11 @@ export function useIndexActions<T = unknown>() {
       }
 
       // Ejecutar handler
-      await action.handler(items)
+      if (wasRefused(await action.handler(items))) {
+        // El rechazo ya está en pantalla: se cierra el «Ejecutando…» y no se dice que se completó.
+        if (noticeId) toast.dismiss(noticeId)
+        return false
+      }
 
       // Feedback de éxito (solo si no es silenciosa)
       if (!action.silent) {
@@ -291,6 +295,7 @@ export function useIndexActions<T = unknown>() {
           description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
         }))
       }
+      return true
     } catch (error) {
       // Feedback de error
       console.error(`Error executing bulk action ${action.id}:`, error)

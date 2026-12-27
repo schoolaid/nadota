@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ShowAction } from '@/modules/nadota/types/ShowViewConfig'
 import { toast } from 'vue-sonner'
-import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
+import { notifyActionFailure, wasRefused } from '@/modules/nadota/utils/actionError'
 
 /**
  * Estado de confirmación para actions
@@ -171,10 +171,10 @@ export function useShowActions<T = unknown>() {
 
     try {
       loadingActions.value.add(action.id)
-      await action.handler(item)
+      const answer = await action.handler(item)
 
-      // Feedback de éxito solo si no es destructiva y no es silenciosa
-      if (action.variant !== 'destructive' && !action.silent) {
+      // Feedback de éxito solo si no la rechazaron, no es destructiva y no es silenciosa
+      if (!wasRefused(answer) && action.variant !== 'destructive' && !action.silent) {
         toast.success(t('nadota.actionCompleted', { action: actionName }))
       }
     } catch (error) {

@@ -1,4 +1,5 @@
 import type { FieldConfig } from './FieldConfig'
+import type { ActionResponse } from './ActionTypes'
 import type { Component } from 'vue'
 
 /**
@@ -57,9 +58,10 @@ export interface TableAction<T = any> {
 
   /**
    * Handler de la acción
-   * Recibe el item (o array de items para bulk actions) sobre el que se ejecuta
+   * Recibe el item (o array de items para bulk actions) sobre el que se ejecuta.
+   * Si devuelve lo que contestó el servidor y es un `danger`, no se avisa que se completó.
    */
-  handler: (item: T | T[]) => void | Promise<void>
+  handler: (item: T | T[]) => void | ActionResponse | Promise<void | ActionResponse>
 
   /**
    * Si requiere confirmación
