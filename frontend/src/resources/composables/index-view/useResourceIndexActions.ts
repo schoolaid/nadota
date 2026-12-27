@@ -2,12 +2,11 @@ import { computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useI18n } from 'vue-i18n'
-import type { ExternalToast } from 'vue-sonner'
 import type { TableAction } from '@/modules/nadota'
 import { Eye, Edit, Trash2, RotateCcw, Trash } from 'lucide-vue-next'
 import { ApiResourceManagerRepository } from '@/modules/resources/infrastructure/ApiResourceManagerRepository'
 import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
-import { refusalOptions } from '@/modules/nadota/utils/noticeOptions'
+import { showRefusal } from '@/modules/nadota/utils/noticeOptions'
 import { nadotaRestoreConfirmText, notifyNadotaSaved, resolveErrorHandling } from '@/modules/nadota/runtime'
 import type { Resource } from '@/modules/resources/interfaces/Resource'
 import { resourceActionErrorMessage } from '@/modules/resources/utils/resourceErrorMessage'
@@ -33,8 +32,6 @@ export function useResourceIndexActions() {
   const router = useRouter()
   const route = useRoute()
   const toast = useNotify()
-  /** No se pudo: el aviso se queda hasta que lo cierren. */
-  const refuse = (message: string, options?: ExternalToast) => toast.error(message, refusalOptions(message, options))
   const queryClient = useQueryClient()
   const { t } = useI18n()
 
@@ -109,7 +106,7 @@ export function useResourceIndexActions() {
             toast.success(t('resources.resourceDeletedSuccessfully')) 
           } catch (error) {
             const handling = resolveErrorHandling(error, 'delete')
-            if (!handling.handled) refuse(getErrorMessage(error, t('resources.errorDeletingResource')), handling.toast)
+            if (!handling.handled) showRefusal(getErrorMessage(error, t('resources.errorDeletingResource')), handling.toast)
             throw error
           }
         }
@@ -137,7 +134,7 @@ export function useResourceIndexActions() {
             notifyNadotaSaved(restored?.data ?? null, { resourceName: resourceName.value, operation: 'restore' })
           } catch (error) {
             const handling = resolveErrorHandling(error, 'delete')
-            if (!handling.handled) refuse(getErrorMessage(error, t('resources.errorRestoreResource')), handling.toast)
+            if (!handling.handled) showRefusal(getErrorMessage(error, t('resources.errorRestoreResource')), handling.toast)
             throw error
           }
         }
@@ -165,7 +162,7 @@ export function useResourceIndexActions() {
             toast.success(t('resources.resourcePermanentlyDeleted'))
           } catch (error) {
             const handling = resolveErrorHandling(error, 'delete')
-            if (!handling.handled) refuse(getErrorMessage(error, t('resources.errorPermanentlyDeletingResource')), handling.toast)
+            if (!handling.handled) showRefusal(getErrorMessage(error, t('resources.errorPermanentlyDeletingResource')), handling.toast)
             throw error
           }
         }

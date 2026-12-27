@@ -261,18 +261,20 @@ de un 5xx (`resourceErrorMessage.ts`, `apiErrorDetail`).
 
 La regla vive en `utils/noticeOptions.ts`; un aviso nuevo pasa por ahí, no pone su propia `duration`:
 
-- **Lo que se pidió y no se pudo** (`refusalOptions`: `Action::danger`, una acción, guardar, borrar,
+- **Lo que se pidió y no se pudo** (`showRefusal`: `Action::danger`, una acción, guardar, borrar,
   restaurar, adjuntar, exportar o `handleApiError` que fallan, con o sin respuesta) se queda hasta que lo
-  cierren, con su botón. El mismo texto repetido es un solo aviso.
+  cierren, con su botón. El mismo texto repetido es un solo aviso, y vuelve al frente:
+  actualizado en su lugar, detrás de tres más nuevos, quien reintenta no vería nada.
 - **Un aviso largo**, de cualquier tipo (`noticeOptions`, más de `LONG_NOTICE_LENGTH` = 80 caracteres entre
   título y descripción), también se queda. `useNotify` ya lo aplica.
 - **El resto** se va solo: éxitos cortos, validaciones del navegador y «Revisa el campo marcado» (el motivo
   está en el campo).
 
-Una `duration` de quien llama, o del `toast` de un handler de error de la app, manda. Un aviso que reusa el
-`id` de otro lleva `TIMED_NOTICE` antes: vue-sonner hereda las opciones del anterior. Con un dialog abierto,
-el aviso se puede cerrar sin que se cierre el dialog (`isOnNotice`); un dialog propio de la app que no use
-los de `nadota/ui` necesita la misma guarda en `@pointer-down-outside`.
+Una `duration` de quien llama, o del `toast` de un handler de error de la app, manda. Un aviso que
+reemplaza a otro (el «Ejecutando…» de una acción en lote) pide su `id` a `freshNoticeId`, que cierra el
+anterior; no se reusa un `id` de una vez a otra: vue-sonner lo dejaría en su lugar y con las opciones viejas.
+Con un dialog abierto, el aviso se puede cerrar sin que se cierre el dialog (`isOnNotice`); un dialog propio
+de la app que no use los de `nadota/ui` necesita la misma guarda en `@pointer-down-outside`.
 
 ### Piezas custom: dónde van y cómo las encuentra nadota
 

@@ -1,6 +1,7 @@
 import type { ExternalToast } from 'vue-sonner'
 import { nadotaI18n } from '@/modules/nadota/runtime'
-import { noticeOptions, refusalOptions } from '@/modules/nadota/utils/noticeOptions'
+import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
+import { showRefusal } from '@/modules/nadota/utils/noticeOptions'
 
 interface ServerErrorBody {
   message?: unknown
@@ -118,9 +119,10 @@ export function resourceSaveErrorMessage(error: unknown, fallback: string): stri
 }
 
 /**
- * Cuánto dura ese aviso: un rechazo se queda hasta que lo cierren. «Revisa el campo marcado» no: el motivo
- * ya está en el campo, y el aviso seguiría ahí después de corregirlo y guardar.
+ * Muestra ese aviso. Un rechazo se queda hasta que lo cierren. «Revisa el campo marcado» no: el motivo ya
+ * está en el campo, y el aviso seguiría ahí después de corregirlo y guardar.
  */
-export function resourceSaveErrorOptions(error: unknown, message: string, options?: ExternalToast): ExternalToast | undefined {
-  return fieldErrorCount(serverResponse(error)) > 0 ? noticeOptions(message, options) : refusalOptions(message, options)
+export function notifySaveFailure(error: unknown, message: string, options?: ExternalToast): void {
+  if (fieldErrorCount(serverResponse(error)) > 0) useNotify().error(message, options)
+  else showRefusal(message, options)
 }

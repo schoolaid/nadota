@@ -1,6 +1,6 @@
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '../runtime/errors'
-import { noticeOptions, refusalOptions } from './noticeOptions'
+import { noticeOptions, showRefusal } from './noticeOptions'
 
 interface ActionFailure {
   response?: { data?: unknown }
@@ -40,10 +40,10 @@ export function notifyActionFailure(error: unknown, title: string, fallback: str
   const handling = resolveErrorHandling(error, 'action')
   if (handling.handled) return
 
-  toast.error(title, refusalOptions(title, {
+  showRefusal(title, {
     description: actionErrorMessage(error, fallback),
     ...handling.toast,
-  }))
+  })
 }
 
 /**
@@ -51,6 +51,6 @@ export function notifyActionFailure(error: unknown, title: string, fallback: str
  * queda hasta que lo cierren. Un `message`, solo si es largo.
  */
 export function notifyActionAnswer(type: 'message' | 'danger', message: string): void {
-  if (type === 'danger') toast.error(message, refusalOptions(message))
+  if (type === 'danger') showRefusal(message)
   else toast.success(message, noticeOptions(message))
 }

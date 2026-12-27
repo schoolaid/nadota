@@ -100,6 +100,6 @@ describe('useIndexActions: una acción en lote que falla', () => {
     const { executeBulkAction } = useIndexActions<{ id: number }>()
     const bulk = { id: 'api-send-note', label: 'Enviar', handler: vi.fn().mockRejectedValue(failed(500, { message: GENERIC_500 })) }
     await expect(executeBulkAction(bulk, [{ id: 1 }, { id: 2 }])).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', refused({ id: 'api-send-note', description: GENERIC_500 }))
+    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', refused({ description: GENERIC_500 }))
   })
 })

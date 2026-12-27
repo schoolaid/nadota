@@ -10,7 +10,7 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 ## [Unreleased]
 
 ### Changed
-- Frontend: a notice that says something could not be done stays until the user closes it (with a close button) instead of leaving after 4 or 5 seconds: `Action::danger`, and a failed action, save, delete, restore, attach, export or `handleApiError`. The same refusal repeated shows one notice, not a pile.
+- Frontend: a notice that says something could not be done stays until the user closes it (with a close button) instead of leaving after 4 or 5 seconds: `Action::danger`, and a failed action, save, delete, restore, attach, export or `handleApiError`. An image upload that fails in the rich text editor stays too. The same refusal repeated shows one notice, not a pile, and brings it back to the front: updated in place, behind three newer ones, nobody would see it.
 - Frontend: a long notice of any type (over 80 characters, title and description) stays too, including those of `useNotify` and `Action::message`. Short successes, browser checks and «check the marked field» still leave on their own.
 - The rule lives in `utils/noticeOptions.ts`. A `duration` set by the caller, or by the `toast` of an app's error handler, still wins.
 

@@ -1,8 +1,8 @@
-import type { ExternalToast } from 'vue-sonner'
+import { toast, type ExternalToast } from 'vue-sonner'
 
 /**
  * Cuánto dura un aviso. Un solo lugar para la regla:
- * - lo que se pidió y no se pudo (rechazo del servidor, error, sin respuesta) → `refusalOptions`: queda
+ * - lo que se pidió y no se pudo (rechazo del servidor, error, sin respuesta) → `showRefusal`: queda
  *   hasta que lo cierren;
  * - un aviso largo, de cualquier tipo → `noticeOptions`: también queda, no da tiempo de leerlo;
  * - el resto se va solo, como siempre.
@@ -12,12 +12,6 @@ import type { ExternalToast } from 'vue-sonner'
 
 /** Más de esto (título + descripción) no se alcanza a leer en los 4 s de vue-sonner. */
 export const LONG_NOTICE_LENGTH = 80
-
-/** Duración por defecto de vue-sonner. */
-export const NOTICE_DURATION = 4000
-
-/** Vuelve a uno normal un aviso que reusa el `id` de otro que se quedaba: vue-sonner hereda sus opciones. */
-export const TIMED_NOTICE = { duration: NOTICE_DURATION, closeButton: false } satisfies ExternalToast
 
 function stay(options?: ExternalToast): ExternalToast {
   return {
@@ -40,14 +34,33 @@ export function noticeOptions(message: string, options?: ExternalToast): Externa
   return stay(options)
 }
 
+const lastNotice = new Map<string, string>()
+let notices = 0
+
 /**
- * Opciones de un rechazo o una falla: se queda hasta que lo cierren. El `id` sale del texto: repetir el
- * intento con la misma respuesta deja un aviso, no una pila que cerrar uno por uno.
+ * `id` para un aviso que reemplaza al anterior con la misma `key`, y cierra ese anterior. No se reusa el
+ * mismo `id`: vue-sonner lo actualizaría en su lugar, que puede ser detrás de otros tres, donde no se ve,
+ * y con las opciones del viejo. Con uno nuevo sale siempre al frente.
  */
-export function refusalOptions(message: string, options?: ExternalToast): ExternalToast {
-  if (options?.duration !== undefined) return options
+export function freshNoticeId(key: string): string {
+  const previous = lastNotice.get(key)
+  if (previous) toast.dismiss(previous)
+  const id = `${key}#${++notices}`
+  lastNotice.set(key, id)
+  return id
+}
+
+/**
+ * Muestra un rechazo o una falla: se queda hasta que lo cierren. Repetir el intento con la misma respuesta
+ * deja un solo aviso, otra vez al frente, y no una pila que cerrar uno por uno.
+ */
+export function showRefusal(message: string, options?: ExternalToast): void {
+  if (options?.duration !== undefined) {
+    toast.error(message, options)
+    return
+  }
   const description = typeof options?.description === 'string' ? options.description : ''
-  return { id: `refusal:${message}|${description}`, ...stay(options) }
+  toast.error(message, { ...stay(options), id: options?.id ?? freshNoticeId(`refusal:${message}|${description}`) })
 }
 
 /** ¿El evento cayó sobre un aviso? Los dialogs no se cierran por eso: cerrar un aviso no es salir. */

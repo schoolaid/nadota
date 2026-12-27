@@ -2,7 +2,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 
 const toastError = vi.fn()
-vi.mock('vue-sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args) } }))
+vi.mock('vue-sonner', () => ({ toast: { error: (...args: unknown[]) => toastError(...args), dismiss: vi.fn() } }))
 
 import { nadotaT, resetNadota } from '@/modules/nadota/runtime'
 import { configureNadotaForTest } from '@/modules/nadota/runtime/testing'

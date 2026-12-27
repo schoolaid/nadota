@@ -4,7 +4,7 @@ import type { TableAction } from '@/modules/nadota/types/IndexViewConfig'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
 import { actionErrorMessage } from '@/modules/nadota/utils/actionError'
-import { noticeOptions, refusalOptions, TIMED_NOTICE } from '@/modules/nadota/utils/noticeOptions'
+import { freshNoticeId, noticeOptions, showRefusal } from '@/modules/nadota/utils/noticeOptions'
 
 /**
  * Estado de confirmación para actions
@@ -265,6 +265,8 @@ export function useIndexActions<T = unknown>() {
    */
   async function runBulkAction(action: TableAction<T>, items: T[]) {
     const actionName = action.label ? translateLabel(action.label) : action.id
+    // «Ejecutando…» y su resultado son un solo aviso; el de la corrida anterior se cierra.
+    const noticeId = action.silent ? undefined : freshNoticeId(action.id)
 
     try {
       loadingActions.value.add(action.id)
@@ -273,9 +275,7 @@ export function useIndexActions<T = unknown>() {
       const itemText = items.length === 1 ? t('nadota.item') : t('nadota.items')
       if (!action.silent) {
         toast.loading(t('nadota.executing', { action: actionName }), {
-          // Mismo id que el resultado: sin esto heredaría el «hasta que lo cierren» de una falla anterior
-          ...TIMED_NOTICE,
-          id: action.id,
+          id: noticeId,
           description: t('nadota.processing', { count: items.length, item: itemText })
         })
       }
@@ -286,13 +286,10 @@ export function useIndexActions<T = unknown>() {
       // Feedback de éxito (solo si no es silenciosa)
       if (!action.silent) {
         const title = t('nadota.actionCompleted', { action: actionName })
-        toast.success(title, {
-          ...TIMED_NOTICE,
-          ...noticeOptions(title, {
-            id: action.id,
-            description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
-          }),
-        })
+        toast.success(title, noticeOptions(title, {
+          id: noticeId,
+          description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
+        }))
       }
     } catch (error) {
       // Feedback de error
@@ -300,14 +297,14 @@ export function useIndexActions<T = unknown>() {
       const handling = resolveErrorHandling(error, 'action')
       if (handling.handled) {
         // El handler de la app ya avisó: se cierra el «Ejecutando…» que tenía este id.
-        toast.dismiss(action.id)
+        if (noticeId) toast.dismiss(noticeId)
       } else {
         const title = t('nadota.errorIn', { action: actionName })
-        toast.error(title, refusalOptions(title, {
-          id: action.id,
+        showRefusal(title, {
+          id: noticeId ?? freshNoticeId(action.id),
           description: actionErrorMessage(error, t('nadota.unexpectedError')),
           ...handling.toast,
-        }))
+        })
       }
       throw error
     } finally {

@@ -2,7 +2,7 @@ import { computed, ref, markRaw, type Ref, type ComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
-import { refusalOptions } from '@/modules/nadota/utils/noticeOptions'
+import { showRefusal } from '@/modules/nadota/utils/noticeOptions'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
 import { apiErrorDetail } from '../../../utils/errorHandler'
 import { Edit, Trash2, RotateCcw, Trash } from 'lucide-vue-next'
@@ -212,10 +212,10 @@ export function useShowCrudActions<T extends { id: string | number }>(
           console.error('Error deleting item:', error)
           const handling = resolveErrorHandling(error, 'delete')
           if (!handling.handled) {
-            toast.error(t('nadota.errorDeleting'), refusalOptions(t('nadota.errorDeleting'), {
+            showRefusal(t('nadota.errorDeleting'), {
               description: failureDescription(error),
               ...handling.toast,
-            }))
+            })
           }
 
           if (callbacks?.onDeleteError) {
@@ -276,10 +276,10 @@ export function useShowCrudActions<T extends { id: string | number }>(
           console.error('Error restoring item:', error)
           const handling = resolveErrorHandling(error, 'delete')
           if (!handling.handled) {
-            toast.error(t('nadota.errorRestoring'), refusalOptions(t('nadota.errorRestoring'), {
+            showRefusal(t('nadota.errorRestoring'), {
               description: failureDescription(error),
               ...handling.toast,
-            }))
+            })
           }
 
           if (callbacks?.onRestoreError) {
@@ -339,10 +339,10 @@ export function useShowCrudActions<T extends { id: string | number }>(
           console.error('Error force deleting item:', error)
           const handling = resolveErrorHandling(error, 'delete')
           if (!handling.handled) {
-            toast.error(t('nadota.errorPermanentlyDeleting'), refusalOptions(t('nadota.errorPermanentlyDeleting'), {
+            showRefusal(t('nadota.errorPermanentlyDeleting'), {
               description: failureDescription(error),
               ...handling.toast,
-            }))
+            })
           }
 
           if (callbacks?.onForceDeleteError) {
