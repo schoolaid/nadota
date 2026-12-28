@@ -242,7 +242,7 @@ class ActionEventService
             \Log::error('Failed to log action event', [
                 'action' => $action,
                 'model' => $data['model_type'] ?? 'unknown',
-                'error' => $e->getMessage(),
+                'error' => ActionEvent::describeError($e),
             ]);
 
             try {
@@ -258,10 +258,10 @@ class ActionEventService
                     'model_id' => $data['model_id'],
                     'fields' => [],
                     'status' => 'failed',
-                    'exception' => $e->getMessage(),
+                    'exception' => ActionEvent::describeError($e),
                 ]);
             } catch (\Exception $inner) {
-                \Log::error('Failed to create failed action event record', ['error' => $inner->getMessage()]);
+                \Log::error('Failed to create failed action event record', ['error' => ActionEvent::describeError($inner)]);
 
                 return new ActionEvent(['status' => 'failed', 'name' => $action]);
             }

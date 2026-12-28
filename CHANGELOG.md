@@ -9,6 +9,9 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- An audit event that could not be saved no longer leaks the row to the log. The `LogActionEvent` job logged its whole payload (`original` and `changes` included), and the message of a `QueryException` carries the SQL with its values: it was logged, and stored in `action_events.exception`, by the job, `ActionEventService`, the attachment services, failed action runs and `markAsFailed()`. Now they keep the exception class and its codes (`ActionEvent::describeError()`, e.g. `Illuminate\Database\QueryException: SQLSTATE[22001] 1406`), and the job's log line has `action`, `batch_id`, `user_id`, `model_type` and `model_id` instead of `data`. Errors that do not come from the database keep their message. Log lines and events already written are not changed.
+
 ## [2.1.8] - 2026-12-23
 
 ### Fixed

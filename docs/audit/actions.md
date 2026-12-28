@@ -97,7 +97,8 @@ sequenceDiagram
 ## Events and logging
 
 - One `action_events` row per handled model, `name = "action:<key>"`, `actionable_type` = resource class,
-  `status` `finished` or `failed` (with `exception` = message). A standalone run without models logs one
+  `status` `finished` or `failed` (with `exception` = message; of a database error, only its class and codes,
+  never its SQL). A standalone run without models logs one
   row against `new $resource->model` with `model_id` null. Nothing is logged when
   `action_events.enabled` is `false`.
 - `fields` = the whole request payload (`resources` included), sanitized by `action_events.exclude_fields`
@@ -204,6 +205,7 @@ controllers and jobs; no route uses it (decision: kept, documented).
 | Controller: context filter, 403 `viewAny`, fields + 404, execute 404 / 422 / standalone / 500, field rules, `ValidationException` / `HttpException` status | `tests/Unit/Actions/ActionControllerTest.php` |
 | Service: `canRun` filtering, danger when none authorized, standalone, default message, trashed models, tracking switch, custom primary key, query scoping | `tests/Unit/Actions/ActionExecutionTest.php` |
 | Logging per model / failed / standalone / batched | `tests/Unit/Services/ActionExecutionServiceTest.php` |
+| No row values in the log or in `exception` when a query fails | `tests/ServiceIntegration/ActionEventFailureTest.php` |
 | HTTP: list/fields/execute, validation 422, exception mapping (422/403/404/500, `app.debug`, report), records on index/fields (default from the record, 404, 403 `view`, 422) | `tests/Feature/Http/Actions/ActionControllerTest.php` |
 
 Fixtures: `tests/Fixtures/Actions/` — `SendReminder` / `SendReminders` (key collision), `ArchiveStudents`

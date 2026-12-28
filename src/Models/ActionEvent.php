@@ -159,13 +159,31 @@ class ActionEvent extends Model
     }
 
     /**
+     * The text of an error for the audit trail (the `exception` column and the log), without row values.
+     *
+     * A database error's message carries the SQL with its bindings, and the driver's own text can
+     * quote a value ("Duplicate entry 'x' for key …"), so only its class and codes are kept.
+     */
+    public static function describeError(\Throwable $e): string
+    {
+        if (!$e instanceof \PDOException) {
+            return $e->getMessage();
+        }
+
+        $state = $e->errorInfo[0] ?? $e->getCode();
+        $code = $e->errorInfo[1] ?? null;
+
+        return get_class($e) . ": SQLSTATE[{$state}]" . ($code === null ? '' : " {$code}");
+    }
+
+    /**
      * Mark the action as failed with an exception message.
      */
     public function markAsFailed($exception): self
     {
         $this->update([
             'status' => 'failed',
-            'exception' => $exception instanceof \Exception ? $exception->getMessage() : $exception,
+            'exception' => $exception instanceof \Exception ? static::describeError($exception) : $exception,
         ]);
         return $this;
     }

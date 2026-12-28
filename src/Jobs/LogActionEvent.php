@@ -48,8 +48,11 @@ class LogActionEvent implements ShouldQueue
         } catch (\Exception $e) {
             \Log::error('Failed to log action event in queue', [
                 'action' => $this->action,
-                'error' => $e->getMessage(),
-                'data' => $this->data,
+                'batch_id' => $this->data['batch_id'] ?? null,
+                'user_id' => $this->data['user_id'] ?? null,
+                'model_type' => $this->data['model_type'] ?? null,
+                'model_id' => $this->data['model_id'] ?? null,
+                'error' => ActionEvent::describeError($e),
             ]);
 
             // Create a failed event record
@@ -65,7 +68,7 @@ class LogActionEvent implements ShouldQueue
                 'model_id' => $this->data['model_id'] ?? null,
                 'fields' => [],
                 'status' => 'failed',
-                'exception' => $e->getMessage(),
+                'exception' => ActionEvent::describeError($e),
             ]);
         }
     }
