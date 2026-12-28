@@ -15,7 +15,7 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 - The rule lives in `utils/noticeOptions.ts`. A `duration` set by the caller, or by the `toast` of an app's error handler, still wins.
 
 ### Fixed
-- Frontend: an action without a dialog that the server refuses with `Action::danger` no longer also says it was completed, in bulk or from the detail page. In bulk, the selection is kept so it can be tried again. An action's `handler` may return the server's answer; anything else it returns is ignored, as before.
+- Frontend: an action without a dialog that the server refuses with `Action::danger` no longer also says it was completed, in bulk or from the detail page. An action's `handler` may return the server's answer; anything else it returns is ignored, as before.
 - Frontend: a notice can be closed while a nadota dialog or sheet is open. The click went through to the overlay, closed the dialog and left the notice there.
 - **Upgrade note:** a dialog of the application that does not use the ones in `nadota/ui` closes when a notice is clicked, as before; it needs `isOnNotice` in its `@pointer-down-outside`. The close button's accessible name comes from the application's `<Toaster>` (`toastOptions.closeButtonAriaLabel`).
 

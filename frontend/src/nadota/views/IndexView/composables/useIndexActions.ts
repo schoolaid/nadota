@@ -211,9 +211,9 @@ export function useIndexActions<T = unknown>() {
   }
 
   /**
-   * Ejecutar bulk action (multiple items). Devuelve `false` si el servidor la rechazó.
+   * Ejecutar bulk action (multiple items)
    */
-  async function executeBulkAction(action: TableAction<T>, items: T[]): Promise<boolean | undefined> {
+  async function executeBulkAction(action: TableAction<T>, items: T[]) {
     // Prevenir ejecución concurrente
     if (executingBulkAction.value) {
       toast.warning(t('nadota.actionInProgress'), {
@@ -242,7 +242,7 @@ export function useIndexActions<T = unknown>() {
 
     try {
       // Ejecutar directamente
-      return await runBulkAction(action, items)
+      await runBulkAction(action, items)
     } finally {
       executingBulkAction.value = false
     }
@@ -261,9 +261,9 @@ export function useIndexActions<T = unknown>() {
   }
 
   /**
-   * Ejecutar handler de bulk action. Devuelve `false` si el servidor la rechazó.
+   * Ejecutar handler de bulk action
    */
-  async function runBulkAction(action: TableAction<T>, items: T[]): Promise<boolean> {
+  async function runBulkAction(action: TableAction<T>, items: T[]) {
     const actionName = action.label ? translateLabel(action.label) : action.id
     // «Ejecutando…» y su resultado son un solo aviso; el de la corrida anterior se cierra.
     const noticeId = action.silent ? undefined : freshNoticeId(action.id)
@@ -284,7 +284,7 @@ export function useIndexActions<T = unknown>() {
       if (wasRefused(await action.handler(items))) {
         // El rechazo ya está en pantalla: se cierra el «Ejecutando…» y no se dice que se completó.
         if (noticeId) toast.dismiss(noticeId)
-        return false
+        return
       }
 
       // Feedback de éxito (solo si no es silenciosa)
@@ -295,7 +295,6 @@ export function useIndexActions<T = unknown>() {
           description: t('nadota.itemsProcessedSuccessfully', { count: items.length, item: itemText })
         }))
       }
-      return true
     } catch (error) {
       // Feedback de error
       console.error(`Error executing bulk action ${action.id}:`, error)

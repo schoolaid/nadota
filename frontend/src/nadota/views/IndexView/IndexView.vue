@@ -389,9 +389,10 @@ async function handleBulkAction(action: TableAction<T>, selectedItemsParam: T[])
 
   try {
     // Ejecutar con solo los items válidos
-    const done = await executeBulkAction(action, validItems)
-    // Limpiar selección solo después de éxito
-    if (done !== false) clearSelection()
+    await executeBulkAction(action, validItems)
+    // El servidor contestó, aunque sea un rechazo: pudo hacer una parte antes de rechazar el resto y no
+    // dice cuál. Con la selección puesta, un clic la repetiría entera.
+    clearSelection()
   } catch (error) {
     // Si hay error, no limpiar selección (usuario puede querer reintentar)
     console.error('Bulk action failed:', error)

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Una acción del API sin dialog que el servidor contesta con `danger`, contra el `<Toaster>` real: queda el
- * rechazo y nada dice que se completó. `executeAction` avisa como lo hace la vista del recurso.
+ * rechazo, nada dice que se completó y lo que se ve se vuelve a pedir. `executeAction` avisa como lo hace la vista del recurso.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, shallowMount } from '@vue/test-utils'
@@ -33,8 +33,9 @@ const action = {
   key: 'send', name: 'Enviar', fields: [], confirmText: null, showOnIndex: true, showOnDetail: true,
 } as unknown as ApiAction
 
-function apiActions(answer: ActionResponse) {
+function apiActions(answer: ActionResponse | Error) {
   const executeAction = vi.fn(async () => {
+    if (answer instanceof Error) throw answer
     notifyActionAnswer(answer.type as 'message' | 'danger', answer.message!)
     return answer
   })
@@ -44,8 +45,8 @@ function apiActions(answer: ActionResponse) {
 const repository = {
   modelKey: () => 'students',
   queryKey: () => ['students'],
-  index: async () => ({ data: { data: [student], meta: {}, links: {} } }),
-  show: async () => ({ data: { data: student } }),
+  index: vi.fn(async () => ({ data: { data: [student], meta: {}, links: {} } })),
+  show: vi.fn(async () => ({ data: { data: student } })),
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,27 +74,35 @@ const refused: ActionResponse = { type: 'danger', message: 'No se puede enviar' 
 const accepted: ActionResponse = { type: 'message', message: 'Enviado' }
 
 describe('en lote, desde el listado', () => {
-  async function runBulk(answer: ActionResponse) {
+  /** Cuántos quedan seleccionados y cuántas veces se volvió a pedir el listado. */
+  async function runBulk(answer: ActionResponse | Error) {
     const api = apiActions(answer)
     const wrapper = await open(IndexView, { config: { selectable: true }, apiActions: api })
     const bar = () => wrapper.findComponent(IndexBulkActions)
     wrapper.vm.toggleAll()
     await flushPromises()
     expect(bar().props('selectedCount')).toBe(1)
+    repository.index.mockClear()
     bar().vm.$emit('execute', bar().props('actions')[0], [student])
     await settle()
     expect(api.executeAction).toHaveBeenCalledWith('send', { resources: [7] })
-    return bar().props('selectedCount')
+    return { selected: bar().props('selectedCount'), reloads: repository.index.mock.calls.length }
   }
 
-  it('rechazada: solo el rechazo, y la selección sigue para reintentar', async () => {
-    expect(await runBulk(refused)).toBe(1)
+  it('rechazada: solo el rechazo; limpia la selección, porque una parte pudo hacerse, y recarga', async () => {
+    expect(await runBulk(refused)).toEqual({ selected: 0, reloads: 1 })
     expect(titles()).toEqual(['No se puede enviar'])
   })
 
-  it('aceptada: dice que se completó y limpia la selección', async () => {
-    expect(await runBulk(accepted)).toBe(0)
+  it('aceptada: dice que se completó, limpia la selección y recarga', async () => {
+    expect(await runBulk(accepted)).toEqual({ selected: 0, reloads: 1 })
     expect(titles()).toContain('nadota.actionCompleted')
+  })
+
+  it('si la petición falla, avisa y la selección sigue', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect((await runBulk(new Error('Network Error'))).selected).toBe(1)
+    expect(titles()).toEqual(['nadota.errorIn'])
   })
 })
 
@@ -102,17 +111,19 @@ describe('desde la ficha', () => {
     const api = apiActions(answer)
     const wrapper = await open(ShowView, { resourceId: 7, apiActions: api })
     const header = wrapper.findComponent(ShowHeader)
+    repository.show.mockClear()
     header.vm.$emit('execute', header.props('actions').find((a: { id: string }) => a.id === 'api-send'))
     await settle()
     expect(api.executeAction).toHaveBeenCalledWith('send', { resources: [7] })
+    expect(repository.show).toHaveBeenCalledTimes(1)
   }
 
-  it('rechazada: solo el rechazo', async () => {
+  it('rechazada: solo el rechazo, y recarga', async () => {
     await runOne(refused)
     expect(titles()).toEqual(['No se puede enviar'])
   })
 
-  it('aceptada: dice que se completó', async () => {
+  it('aceptada: dice que se completó, y recarga', async () => {
     await runOne(accepted)
     expect(titles()).toContain('nadota.actionCompleted')
   })
