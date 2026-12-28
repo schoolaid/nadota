@@ -73,7 +73,7 @@ resources/
 ├── utils/
 │   ├── resourceFieldAdapter.ts           # ResourceField/ResourceFieldConfig → ColumnConfig de nadota (para IndexView)
 │   ├── resourceTitles.ts                 # ✅ VIVO — registerResourceTitle/getResourceTitle (título i18n por resourceName, para breadcrumb/Show)
-│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx; 5xx → texto de axios; sin respuesta → nadota.connectionError)
+│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx, y sin message nadota.exportFailed; 5xx → nadota.serverError; sin respuesta → nadota.connectionError)
 │   └── resourceErrorMessage.ts           # ✅ VIVO — texto del toast al fallar eliminar/restaurar (FK, 403, motivo en `error` tras el «Failed to …» de nadota) y crear/editar (422 → «Revisa el campo marcado»)
 ├── stores/ (Pinia)
 │   └── resource.ts        # ✅ VIVO — único store: `info` (custom component overrides) + resourceKey

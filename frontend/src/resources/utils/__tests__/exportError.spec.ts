@@ -45,19 +45,38 @@ describe('readBlobErrorBody + exportErrorMessage', () => {
     expect(exportErrorMessage(error)).toBe('Export is not enabled for this resource.')
   })
 
-  it('un 5xx no muestra su texto (como los CRUD): queda el texto del error', async () => {
+  // El «Request failed with status code …» de axios está en inglés fijo, como el «Network Error».
+  it('un 5xx no muestra su texto (como los CRUD) ni el de axios: nadota.serverError en el idioma de la app', async () => {
+    configureNadotaForTest()
     const error = failedBlob(500, JSON.stringify({ message: 'SQLSTATE[42S22]: Column not found' }))
     await readBlobErrorBody(error)
+    expect(exportErrorMessage(error)).toBe('Error del servidor')
 
-    expect(exportErrorMessage(error)).toBe('Request failed with status code 500')
+    useEnglish()
+    expect(exportErrorMessage(error)).toBe('Server error')
   })
 
-  it('un Blob que no es JSON: queda el Blob y el respaldo de hoy (el texto del error)', async () => {
+  it('un 5xx que no es JSON (la página del proxy): queda el Blob y sale nadota.serverError', async () => {
+    configureNadotaForTest()
     const error = failedBlob(502, '<html>Bad Gateway</html>', 'text/html')
     await readBlobErrorBody(error)
 
     expect(error.response.data).toBeInstanceOf(Blob)
-    expect(exportErrorMessage(error)).toBe('Request failed with status code 502')
+    expect(exportErrorMessage(error)).toBe('Error del servidor')
+  })
+
+  it('un 4xx sin message utilizable: nadota.exportFailed en el idioma de la app', async () => {
+    configureNadotaForTest()
+    const page = failedBlob(413, '<html>Request Entity Too Large</html>', 'text/html')
+    await readBlobErrorBody(page)
+    expect(exportErrorMessage(page)).toBe('La exportación falló')
+
+    const empty = failedBlob(404, JSON.stringify({ message: '' }))
+    await readBlobErrorBody(empty)
+    expect(exportErrorMessage(empty)).toBe('La exportación falló')
+
+    useEnglish()
+    expect(exportErrorMessage(page)).toBe('Export failed')
   })
 
   // El «Network Error» (o el timeout) de axios está en inglés fijo: sale nadota.connectionError.
