@@ -1,6 +1,7 @@
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '../runtime/errors'
 import { noticeOptions, showRefusal } from './noticeOptions'
+import type { ActionResponse } from '../types/ActionTypes'
 
 interface ActionFailure {
   response?: { data?: unknown }
@@ -44,6 +45,11 @@ export function notifyActionFailure(error: unknown, title: string, fallback: str
     description: actionErrorMessage(error, fallback),
     ...handling.toast,
   })
+}
+
+/** Si lo que devolvió el handler de una acción es un rechazo del servidor (`Action::danger`), ya avisado. */
+export function wasRefused(answer: void | ActionResponse): boolean {
+  return answer?.type === 'danger'
 }
 
 /**

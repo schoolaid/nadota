@@ -117,6 +117,20 @@ describe('una acción en lote que se repite', () => {
     expect(titles()).toEqual([])
   })
 
+  it('si la app ya avisó del error, el «Ejecutando…» se cierra y queda solo el aviso de la app', async () => {
+    configureNadotaForTest({
+      errors: { handlers: [() => { toast.error('Abre el turno', { duration: Infinity }); return { handled: true } }] },
+    })
+    let reject = (_: Error) => {}
+    const running = run(() => new Promise<void>((_, fails) => (reject = fails))).catch(() => {})
+    await settle()
+    expect(titles()).toEqual(['nadota.executing'])
+    reject(new Error('No'))
+    await running
+    await settle()
+    expect(titles()).toEqual(['Abre el turno'])
+  })
+
   it('una silenciosa que falla dos veces, con otro motivo, deja un aviso', async () => {
     const silent = (reason: string) => run(() => Promise.reject(new Error(reason)), { silent: true }).catch(() => {})
     await silent('No')

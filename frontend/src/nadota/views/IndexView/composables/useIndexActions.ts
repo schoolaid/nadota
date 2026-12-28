@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import type { TableAction } from '@/modules/nadota/types/IndexViewConfig'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
-import { actionErrorMessage } from '@/modules/nadota/utils/actionError'
+import { actionErrorMessage, wasRefused } from '@/modules/nadota/utils/actionError'
 import { freshNoticeId, noticeOptions, showRefusal } from '@/modules/nadota/utils/noticeOptions'
 
 /**
@@ -281,7 +281,11 @@ export function useIndexActions<T = unknown>() {
       }
 
       // Ejecutar handler
-      await action.handler(items)
+      if (wasRefused(await action.handler(items))) {
+        // El rechazo ya está en pantalla: se cierra el «Ejecutando…» y no se dice que se completó.
+        if (noticeId) toast.dismiss(noticeId)
+        return
+      }
 
       // Feedback de éxito (solo si no es silenciosa)
       if (!action.silent) {

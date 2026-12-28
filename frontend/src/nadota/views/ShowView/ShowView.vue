@@ -373,10 +373,11 @@ function apiActionToShowAction(apiAction: ApiAction): ShowAction<T> {
         openApiActionDialog(apiAction)
       } else if (props.apiActions) {
         // Ejecutar directamente sin dialog
-        await props.apiActions.executeAction(apiAction.key, {
+        const answer = await props.apiActions.executeAction(apiAction.key, {
           resources: [props.resourceId],
         })
         refetch()
+        return answer
       }
     },
   }

@@ -1,4 +1,5 @@
 import type { FieldConfig } from './FieldConfig'
+import type { ActionResponse } from './ActionTypes'
 import type { Component } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import type { AnyCreateContext, AttachmentConfig } from './RelationTypes'
@@ -275,9 +276,10 @@ export interface ShowAction<T = any> {
   disabled?: boolean | ((item: T) => boolean)
 
   /**
-   * Handler de la acción
+   * Handler de la acción.
+   * Si devuelve lo que contestó el servidor y es un `danger`, no se avisa que se completó.
    */
-  handler: (item: T) => void | Promise<void>
+  handler: (item: T) => void | ActionResponse | Promise<void | ActionResponse>
 
   /**
    * Si requiere confirmación

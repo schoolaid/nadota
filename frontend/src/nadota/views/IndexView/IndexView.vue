@@ -390,7 +390,8 @@ async function handleBulkAction(action: TableAction<T>, selectedItemsParam: T[])
   try {
     // Ejecutar con solo los items válidos
     await executeBulkAction(action, validItems)
-    // Limpiar selección solo después de éxito
+    // El servidor contestó, aunque sea un rechazo: pudo hacer una parte antes de rechazar el resto y no
+    // dice cuál. Con la selección puesta, un clic la repetiría entera.
     clearSelection()
   } catch (error) {
     // Si hay error, no limpiar selección (usuario puede querer reintentar)
@@ -549,8 +550,9 @@ function apiActionToTableAction(apiAction: ApiAction): TableAction<T> {
       } else if (props.apiActions) {
         // Ejecutar directamente sin dialog
         const resourceIds = targetItems.map((i) => i.id)
+        let answer: ActionResponse
         try {
-          await props.apiActions.executeAction(apiAction.key, { resources: resourceIds })
+          answer = await props.apiActions.executeAction(apiAction.key, { resources: resourceIds })
         } catch (error) {
           // Desde una fila avisa (runAction no avisa); en lote ya avisa runBulkAction
           notifyApiActionRowFailure(error, item, {
@@ -560,6 +562,7 @@ function apiActionToTableAction(apiAction: ApiAction): TableAction<T> {
           throw error
         }
         refetch()
+        return answer
       }
     },
   }
