@@ -189,7 +189,7 @@ implementación independiente de `useResourceCreate` (a pesar de que el docstrin
 | `ApiResourceRepository.store/update` | POST | `/nadota-api/{r}/resource[/{id}]` (`_method=PUT` en update) | `NadotaResourceRepository` |
 | `ApiResourceManagerRepository` | POST/DELETE | `.../restore`, `.../force`, delete | `useResourceIndexActions`, `NadotaResourceRepository` |
 | `getActions`/`executeAction` | GET/POST | `.../resource/actions[/{key}]` | `ResourceShow.vue`, `ResourceIndexContent.vue` |
-| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`). Sus propios errores (export deshabilitado, sin nombre de recurso, algo lanzado que no es un `Error`) salen traducidos: `nadota.exportNotEnabled`, `nadota.exportResourceNameRequired`, `nadota.exportFailed` |
+| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`; `exportData` relanza después de avisar, y la vista se queda con ese error). Sus propios errores (export deshabilitado, sin nombre de recurso, algo lanzado que no es un `Error`) salen traducidos: `nadota.exportNotEnabled`, `nadota.exportResourceNameRequired`, `nadota.exportFailed` |
 
 ## Integraciones cruzadas — el uso más importante NO es `/resources/:name`
 
