@@ -1,7 +1,9 @@
 import { toast } from 'vue-sonner'
+import { nadotaT } from '../runtime/runtime'
 import { resolveErrorHandling } from '../runtime/errors'
 
 interface ActionFailure {
+  isAxiosError?: boolean
   response?: { data?: unknown }
 }
 
@@ -11,8 +13,10 @@ const MAX_LENGTH = 300
 /**
  * El texto del aviso cuando falla ejecutar una acción (`POST …/actions/{key}`): el `message` de la
  * respuesta si trae uno (string no vacío), con **cualquier** código: 403, 404, 422 sin `errors`, 500…
- * Sin `message` (error de red, timeout, una respuesta sin JSON) queda el texto del error (el de axios)
- * y, si no es un `Error`, el `fallback`.
+ * El texto de axios («Request failed with status code 500», «Network Error») está en inglés fijo y nunca
+ * sale: una respuesta sin `message` (la página del proxy) da el `fallback`, ya traducido, y una petición
+ * sin respuesta (red, timeout), `nadota.connectionError`, como el export. Un `Error` que no es de una
+ * petición (lo lanzó el handler de la acción) conserva su texto; sin él, el `fallback`.
  *
  * A diferencia de `apiErrorDetail` y `resourceActionErrorMessage`, **un 5xx sí muestra su texto**:
  * `ActionController::execute()` responde un 500 con un `message` genérico ya traducido
@@ -21,10 +25,13 @@ const MAX_LENGTH = 300
  * («No query results for model […]»): se muestra igual.
  */
 export function actionErrorMessage(error: unknown, fallback: string): string {
-  const data = error && typeof error === 'object' ? (error as ActionFailure).response?.data : undefined
+  const failure = error && typeof error === 'object' ? (error as ActionFailure) : undefined
+  const data = failure?.response?.data
   const message = data && typeof data === 'object' ? (data as { message?: unknown }).message : undefined
 
   if (typeof message === 'string' && message.trim() !== '') return message.trim().slice(0, MAX_LENGTH)
+  if (failure?.response) return fallback
+  if (failure?.isAxiosError) return nadotaT('nadota.connectionError')
   if (error instanceof Error && error.message) return error.message
 
   return fallback
