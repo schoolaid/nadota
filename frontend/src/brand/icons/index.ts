@@ -2,9 +2,9 @@ import type { Component } from 'vue'
 import { createDuoIcon } from './createDuoIcon'
 
 /*
- * Los íconos de área en dos tonos. Los trazos son los de Lucide 0.577 (© Lucide Contributors, licencia ISC,
- * https://lucide.dev/license), copiados aquí para que el dibujo sea el mismo en cada panel aunque usen
- * otra versión. `moveIcon` busca las piezas por su posición: no cambies el orden.
+ * Los íconos de área en dos tonos. Los trazos son los de Lucide 0.577 (su licencia va completa en
+ * `LICENSE-lucide.txt`), copiados aquí para que el dibujo sea el mismo en cada panel aunque usen otra
+ * versión. `moveIcon` busca las piezas por su posición: no cambies el orden.
  */
 
 export const DuoLayoutDashboard = createDuoIcon('layout-dashboard', [
