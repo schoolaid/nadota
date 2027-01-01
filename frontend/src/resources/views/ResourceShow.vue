@@ -9,6 +9,7 @@ import { adaptResourceSectionsToShowSections } from '@/modules/resources/adapter
 import { useGetResourceConfig } from '@/modules/resources/composables/useGetResourceConfig'
 import { ShowView } from '@/modules/nadota'
 import { nadotaRestoreConfirmText, nadotaUsePageTitle, notifyNadotaSaved } from '@/modules/nadota/runtime'
+import { ownServerText } from '@/modules/nadota/utils/ownServerText'
 import { recordTitleOrNull } from '@/modules/resources/utils/resourceTitles'
 import { recordFallbackTitle } from '@/modules/resources/utils/recordFallbackTitle'
 import type { Resource } from '@/modules/resources/interfaces/Resource'
@@ -133,7 +134,7 @@ function handleActionResponse(response: ActionResponse) {
       break
 
     case 'danger':
-      toast.error(translateMessage(response.message) || t('resources.errorExecutingAction'))
+      toast.error((ownServerText(response.message) ?? translateMessage(response.message)) || t('resources.errorExecutingAction'))
       break
 
     case 'redirect':

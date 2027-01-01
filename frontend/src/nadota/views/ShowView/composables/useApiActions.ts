@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
+import { ownServerText } from '@/modules/nadota/utils/ownServerText'
 import type {
   ApiAction,
   ActionContext,
@@ -330,7 +331,7 @@ export function useApiActions(options: UseApiActionsOptions) {
         break
 
       case 'danger':
-        toast.error(translateMessage(response.message) || t('nadota.actionError'))
+        toast.error((ownServerText(response.message) ?? translateMessage(response.message)) || t('nadota.actionError'))
         break
 
       case 'redirect':

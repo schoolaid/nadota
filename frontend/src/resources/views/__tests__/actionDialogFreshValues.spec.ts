@@ -89,6 +89,7 @@ const field = async () => {
 beforeEach(() => {
   actionAnswers = []
   vi.mocked(toast.error).mockReset()
+  vi.mocked(toast.success).mockReset()
   post.mockReset().mockResolvedValue({ status: 200, data: { type: 'message', message: 'ok' } })
   get.mockReset().mockImplementation((url: string) => {
     if (url.endsWith('/resource/actions')) return (actionAnswers.length > 1 ? actionAnswers.shift()! : actionAnswers[0]!)()
@@ -141,6 +142,8 @@ describe('abrir una acción con campos', () => {
   it.each([
     ['el servidor falla', failure(500, 'No disponible por ahora'), 'No disponible por ahora'],
     ['no hay señal', noSignal, 'Error de conexión'],
+    ['el registro ya no existe', failure(404, 'Resource not found.'), 'No se encontró este registro. Puede que lo hayan eliminado.'],
+    ['ya no tiene permiso', failure(403, 'This action is unauthorized.'), 'No tienes permiso para hacer esto.'],
     ['la acción ya no está', offer(), 'Esta acción ya no está disponible para este registro.'],
   ])('si %s, avisa y cierra: no se puede guardar lo viejo', async (_name, second, text) => {
     actionAnswers = [offer(adjust('100')), second]
@@ -151,6 +154,22 @@ describe('abrir una acción con campos', () => {
     expect(toast.error).toHaveBeenCalledTimes(1)
     expect(vi.mocked(toast.error).mock.calls[0]![1]).toMatchObject({ description: text })
     expect(post).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['en inglés fijo, con nuestro texto', 'The selected resources were not found.', 'No se encontraron los registros elegidos. Puede que los hayan eliminado.'],
+    ['de la app, tal como viene', 'La caja ya está cerrada.', 'La caja ya está cerrada.'],
+  ])('si el servidor la niega al guardar, el motivo sale %s', async (_name, message, text) => {
+    actionAnswers = [offer(adjust('100'))]
+    post.mockResolvedValue({ status: 200, data: { type: 'danger', message } })
+    const page = await openPage()
+    await choose(page)
+    await field()
+    await press('Guardar')
+
+    expect(vi.mocked(toast.error).mock.calls).toEqual([[text]])
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(input()?.value).toBe('100')
   })
 
   it('tras un fallo se puede abrir otra vez', async () => {
