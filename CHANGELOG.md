@@ -9,6 +9,15 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Added
+- Frontend: `@schoolaid/nadota-vue/brand`, the SchoolAid look shared by the panels: the face that opens the app and waits for a whole page (`brandOpening()` for Vite, `leaveOpening()`, `LoadingState`, `SaidFace`), 20 two-tone area icons (`drawnIcon()`), icon movements (`moveIcon()`, `installBrandMotion()`), `SuccessCheck`, `useCopy()` and `brand.css`. Each panel turns it on: see «Marca» in `frontend/README.md`.
+- Frontend: `EmptyState` takes a `tone` (`brand`, `neutral`, `success`).
+
+### Changed
+- Frontend: a record that is opening shows the face and `nadota.openingRecord` (en «Opening the record…», es «Abriendo el registro…») instead of grey blocks.
+- Frontend: without a `tone`, `EmptyState` takes its colour from its icon: blue, or grey for the icons of an error, of no results and of a missing permission (`triangle-alert`, `circle-alert`, `search-x`, `shield-off`, `shield-alert`, `lock`).
+- **Upgrade note:** an app that shows an error with `EmptyState` and another icon has to pass `tone="neutral"`, or it turns blue.
+
 ## [2.1.8] - 2026-12-23
 
 ### Fixed

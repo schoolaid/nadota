@@ -17,6 +17,7 @@ El front y el PHP cambian juntos y salen con **el mismo tag** del repo. `version
 frontend/
   src/nadota/       el motor (fields, vistas index/show/create, filtros, runtime/createNadota, ui/)
   src/resources/    las pantallas de /resources/:resourceName (wrappers, adapters, routes.ts)
+  src/brand/        la marca: la carita, los íconos en dos tonos y sus movimientos (ver «Marca»)
   tsconfig.json     va en el paquete instalado (ver «Por qué lleva tsconfig.json»)
 ```
 
@@ -166,10 +167,11 @@ Detalle del motor (fields, vistas, piezas custom y cómo las encuentra, filtros 
 
 Las apps lo usan por los alias, con las mismas rutas de siempre: `@/modules/nadota` (barrel),
 `@/modules/nadota/<carpeta>/<archivo>` y `@/modules/resources/<…>` (p. ej. `resources/routes`). Esa es
-la API pública: cambiar una ruta de `src/nadota` o `src/resources` rompe a las apps que la importen.
+la API pública: cambiar una ruta de `src/nadota`, `src/resources` o `src/brand` rompe a las apps que la importen.
 
 Por nombre de paquete (`exports`): `@schoolaid/nadota-vue` (= el barrel de nadota),
-`@schoolaid/nadota-vue/nadota/*` y `@schoolaid/nadota-vue/resources/*`. Dentro del paquete el código
+`@schoolaid/nadota-vue/nadota/*`, `@schoolaid/nadota-vue/resources/*`, `@schoolaid/nadota-vue/brand` y
+`@schoolaid/nadota-vue/brand/*`. Dentro del paquete el código
 igual usa `@/modules/...`, así que los alias de arriba hacen falta de todos modos.
 
 ## UI propia: `nadota/ui`
@@ -185,6 +187,60 @@ Lo que cambió al copiarlas (sin cambiar lo que se ve):
 - `RichTextEditor`: avisos con `useNotify`; la subida de imágenes por `uploadImage` del contrato.
 - Sus textos viven en `nadotaUi.*` (`src/nadota/locales/{es,en}/ui.json`, mismos textos que `shared.*` y
   `common.*` del panel), y `createNadota` los suma al i18n de la app como el resto de textos del motor.
+
+## Marca
+
+`src/brand/` tiene lo que hace que los paneles se vean de SchoolAid: la carita que abre la app y espera una
+pantalla entera, los íconos de área en dos tonos, los movimientos de los íconos y los avisos de que algo
+salió bien. Se importa por nombre de paquete, sin alias ni `@source` (es CSS normal, sin clases de Tailwind).
+
+### Encenderla en un panel
+
+```ts
+// vite.config.ts: la carita va dentro del HTML y se ve antes de que baje la app
+import { brandOpening } from '@schoolaid/nadota-vue/brand/vite.mjs'
+
+plugins: [vue(), brandOpening()]   // brandOpening({ theme: 'light' }) si el panel no tiene modo oscuro
+```
+
+```ts
+// main.ts
+import '@schoolaid/nadota-vue/brand/brand.css'   // trae la barra de nprogress: quita `nprogress/nprogress.css`
+import { installBrandMotion, leaveOpening } from '@schoolaid/nadota-vue/brand'
+
+installBrandMotion()                     // basura, refrescar, descargar y enviar se mueven al usarlos
+app.mount('#app')
+router.isReady().finally(leaveOpening)   // hasta que alguien la llama, la carita sigue encima
+```
+
+Los colores son las variables del tema sin el prefijo `--color-`: `--primary`, `--card`, `--border`,
+`--foreground`, `--muted-foreground`, `--success` y `--success-ink`. Si el panel define `--brand-blue`,
+`--brand-yellow` y `--brand-coral`, también las usa.
+
+### Las piezas
+
+| Pieza | Para qué | Props |
+|---|---|---|
+| `LoadingState` | la espera de una pantalla entera: la carita y qué se está abriendo | `text` (obligatorio), `square` (`true`: sobre un cuadro blanco), `delay` (`300` ms antes de aparecer) |
+| `SaidFace` | la carita sola | `size` (`62`), `moving` (`true`) |
+| `SuccessCheck` | el check grande de algo importante que salió bien | ninguna |
+| `EmptyState` (en `nadota/ui/empty-state`) | una pantalla vacía, con el ícono de su lista | `tone`: `brand` (azul), `neutral` (gris) o `success`. Sin él lo decide el ícono: gris si avisa de un error, de que no hubo resultados o de falta de permiso |
+
+- **Íconos de área:** `drawnIcon('Users')` devuelve el dibujo en dos tonos de ese nombre de lucide, o `null`
+  si no hay. `moveIcon(svg, { hop: true })` lo mueve una vez; con `hop`, el que no tiene movimiento propio da
+  un saltito.
+- **Copiar:** `const { copied, copy } = useCopy()`, y en el botón
+  `<Check v-if="copied" class="brand-draw" /><Copy v-else />`.
+- **Clases para cualquier ícono de lucide:** `brand-duo` le pinta el segundo tono, `brand-draw` dibuja el
+  check al aparecer y `brand-seek` pasea la lupa mientras se busca.
+- `brand.css` también cambia, sin tocar cada pantalla, el ícono de «cargando» de lucide
+  (`<Loader2 class="animate-spin" />`) por la sonrisa que da vueltas, y los avisos de vue-sonner.
+- Con «reducir movimiento» en el sistema todo queda quieto menos la sonrisa de los botones.
+
+### Si un panel sube de versión sin encenderla
+
+Solo cambian dos cosas: un registro que se está abriendo muestra la carita en vez de bloques grises, y los
+íconos de `EmptyState` salen en azul (sin el segundo tono, que lo pone `brand.css`).
 
 ## Copias puras que hay que mantener iguales a mano
 
