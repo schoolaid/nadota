@@ -172,6 +172,22 @@ describe('installBrandMotion', () => {
     expect(moveIcon).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['el de escritorio', '<nav></nav>'],
+    ['el del teléfono y el clásico', '<div data-sidebar="menu"></div>'],
+  ])('una entrada del menú no contesta al clic: su ícono solo se mueve al abrir el área (%s)', async (_, html) => {
+    const menu = document.createRange().createContextualFragment(html).firstElementChild!
+    document.body.append(menu)
+    for (const icon of [RefreshCw, Send, Download, Trash2]) {
+      const { el } = button(icon, 'a')
+      menu.append(el)
+      el.click()
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    menu.remove()
+    expect(moveIcon).not.toHaveBeenCalled()
+  })
+
   it('un clic fuera de un botón, o en otro ícono, no mueve nada; y se puede quitar', () => {
     document.body.click()
     button(Pencil).el.click()

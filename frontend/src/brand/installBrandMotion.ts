@@ -8,6 +8,8 @@ const DOWNLOAD = 'svg.lucide-download'
 const SEND = 'svg.lucide-send'
 const ICONS = [TRASH, REFRESH, DOWNLOAD, SEND]
 const BUSY = '.animate-spin'
+/** Una entrada del menú solo navega: su ícono se mueve al abrir el área, no al tocarla. */
+const MENU = 'nav, [data-sidebar]'
 
 /** Lo que se le da a un botón para mostrar que está trabajando. */
 const GRACE = 60
@@ -78,7 +80,7 @@ export function installBrandMotion(): () => void {
     const svg = [...(control?.querySelectorAll<SVGElement>(ICONS.join()) ?? [])].find(
       found => found.closest(CONTROLS) === control,
     )
-    if (!control || !svg) return
+    if (!control || !svg || control.closest(MENU)) return
     if (svg.matches(TRASH)) moveIcon(svg)
     else if (svg.matches(REFRESH)) turn(svg)
     else moveWhenDone(control, svg.matches(SEND) ? SEND : DOWNLOAD)
