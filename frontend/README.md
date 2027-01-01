@@ -208,7 +208,7 @@ plugins: [vue(), brandOpening()]   // brandOpening({ theme: 'light' }) si el pan
 import '@schoolaid/nadota-vue/brand/brand.css'   // trae la barra de nprogress: quita `nprogress/nprogress.css`
 import { installBrandMotion, leaveOpening } from '@schoolaid/nadota-vue/brand'
 
-installBrandMotion()                     // basura, refrescar, descargar y enviar se mueven al usarlos
+installBrandMotion()                     // basura, refrescar, descargar y enviar se mueven al usarlos (en el menú no)
 app.mount('#app')
 router.isReady().finally(leaveOpening)   // hasta que alguien la llama, la carita sigue encima
 ```

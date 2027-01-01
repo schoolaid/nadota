@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Component } from 'vue'
 import { TableCell, TableRow } from '@/modules/nadota/ui/table'
-import { SearchX, Inbox } from 'lucide-vue-next'
+import { Inbox, SearchX, TriangleAlert } from 'lucide-vue-next'
 import { EmptyState } from '@/modules/nadota/ui/empty-state'
 
 /**
@@ -41,6 +41,11 @@ interface Props {
   hasActiveFilters?: boolean
 
   /**
+   * Si la lista no cargó: no se sabe si está vacía
+   */
+  hasError?: boolean
+
+  /**
    * Componente personalizado para empty state
    */
   customComponent?: Component
@@ -64,6 +69,7 @@ const colspan = computed(() => {
  * Título a mostrar
  */
 const displayTitle = computed(() => {
+  if (props.hasError) return t('nadota.errorLoading')
   if (props.title && te(props.title)) return t(props.title)
   if (props.title) return props.title
   return props.hasActiveFilters
@@ -75,6 +81,7 @@ const displayTitle = computed(() => {
  * Mensaje a mostrar
  */
 const displayMessage = computed(() => {
+  if (props.hasError) return t('nadota.errorLoadingData')
   if (props.message && te(props.message)) return t(props.message)
   if (props.message) return props.message
   return props.hasActiveFilters
@@ -98,7 +105,7 @@ const displayMessage = computed(() => {
       <!-- Default Empty State -->
       <EmptyState
         v-else
-        :icon="hasActiveFilters ? SearchX : Inbox"
+        :icon="hasError ? TriangleAlert : hasActiveFilters ? SearchX : Inbox"
         :title="displayTitle"
         :description="displayMessage"
       />

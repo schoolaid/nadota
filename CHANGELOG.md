@@ -16,6 +16,7 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 ### Changed
 - Frontend: a record that is opening shows the face and `nadota.openingRecord` (en «Opening the record…», es «Abriendo el registro…») instead of grey blocks.
 - Frontend: without a `tone`, `EmptyState` takes its colour from its icon: blue, or grey for the icons of an error, of no results and of a missing permission (`triangle-alert`, `circle-alert`, `search-x`, `shield-off`, `shield-alert`, `lock`).
+- Frontend: a list that fails to load says so (`nadota.errorLoading`), in grey, instead of claiming it has no records.
 - **Upgrade note:** an app that shows an error with `EmptyState` and another icon has to pass `tone="neutral"`, or it turns blue.
 
 ## [2.1.8] - 2026-12-23
