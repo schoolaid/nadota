@@ -1,6 +1,6 @@
 {
   "name": "@schoolaid/nadota-vue",
-  "version": "2.1.9",
+  "version": "2.2.0",
   "description": "Front de nadota (Vue 3): el motor de recursos (nadota/) y sus pantallas (resources/), con sus propios componentes de UI. Se usa con createNadota(config).",
   "license": "MIT",
   "private": true,
@@ -21,6 +21,8 @@
     "./nadota": "./src/nadota/index.ts",
     "./nadota/*": "./src/nadota/*",
     "./resources/*": "./src/resources/*",
+    "./brand": "./src/brand/index.ts",
+    "./brand/*": "./src/brand/*",
     "./package.json": "./package.json"
   },
   "scripts": {

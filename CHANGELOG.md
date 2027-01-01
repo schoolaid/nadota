@@ -11,6 +11,20 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ### Fixed
 - Frontend: an action the server refuses, or whose dialog cannot be loaded, no longer shows the package's or Laravel's fixed English text («Resource not found.», «The selected resources were not found.», «You are not authorized to run this action on the selected resources.», «This action is unauthorized.», «Action not found.», «No resources selected.», «No query results for model […]», which also showed the model's class). It says the same in the panel's language: `nadota.recordNotFound`, `nadota.recordsNotFound`, `nadota.actionNotAuthorized`, `nadota.noRecordsSelected` and `nadota.actionNoLongerAvailable`. A reason written by the application is shown as it comes. The server's answers do not change.
+
+## [2.2.0] - 2027-01-01
+
+### Added
+- Frontend: `@schoolaid/nadota-vue/brand`, the SchoolAid look shared by the panels: the face that opens the app and waits for a whole page (`brandOpening()` for Vite, `leaveOpening()`, `LoadingState`, `SaidFace`), 20 two-tone area icons (`drawnIcon()`), icon movements (`moveIcon()`, `installBrandMotion()`), `SuccessCheck`, `useCopy()` and `brand.css`. Each panel turns it on: see «Marca» in `frontend/README.md`.
+- Frontend: `EmptyState` takes a `tone` (`brand`, `neutral`, `success`).
+
+### Changed
+- Frontend: a record that is opening shows the face and `nadota.openingRecord` (en «Opening the record…», es «Abriendo el registro…») instead of grey blocks.
+- Frontend: without a `tone`, `EmptyState` takes its colour from its icon: blue, or grey for the icons of an error, of no results and of a missing permission (`triangle-alert`, `circle-alert`, `search-x`, `shield-off`, `shield-alert`, `lock`).
+- Frontend: a list that fails to load says so (`nadota.errorLoading`), in grey, instead of claiming it has no records.
+- **Upgrade note:** an app that shows an error with `EmptyState` and another icon has to pass `tone="neutral"`, or it turns blue.
+
+### Fixed
 - Frontend: the dialog of an action with fields, opened from a record's page, starts with the values the server has now. It used the defaults loaded with the page, so on a page left open it showed old values, and saving them undid what someone else had changed since. Now the actions are asked for again when the dialog opens: it shows a loader, with nothing to submit, until they arrive; if they fail, or the action is no longer offered (`nadota.actionNoLongerAvailable`), it says so and closes. What the person types is never replaced. Actions without fields do not change. `ShowView`'s `apiActions` takes an optional `refreshAction(key)`; `ResourceShow` passes it, and a view that does not pass it works as before.
 - Frontend: the edit form (`ResourceEdit`, `useResourceEdit`) is only drawn with what the server has just answered. Opening a record again within a few minutes, when the new load failed or the browser had no signal, drew the form with the values of the previous visit, without saying so, and saving sent them over any newer change. Now there is a notice instead, `resources.formFailedToLoad` (en «This form's data couldn't be loaded. Try again.», es «No se pudieron cargar los datos de este formulario. Intenta otra vez.»), with `resources.return` and `nadota.common.retry`; a 403 says `resources.notAuthorizedForAction` and a 4xx with a reason says it. A first load that fails shows it too: the page used to stay blank. The create form (`ResourceCreate`, `useResourceCreate`) does the same.
 - Frontend: nothing reloads a create or edit form while it is open. With the form open for more than 10 minutes, losing the signal and getting it back loaded it again and what had been typed was gone; an `invalidateQueries` that reached its query did the same at any time.
