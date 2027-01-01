@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Card as CardApp } from '@/modules/nadota/ui/card'
 import LoaderShow from '@/modules/resources/views/components/loaders/LoaderShow.vue'
+import FormLoadFailedNotice from '@/modules/resources/views/components/FormLoadFailedNotice.vue'
 import { Button } from '@/modules/nadota/ui/button'
 import { Loader2 } from 'lucide-vue-next'
 import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
@@ -25,7 +26,7 @@ const toast = useNotify()
 const { parsedContext, hasCreateContext, navigateBack } = useCreateContext()
 
 // Usar el nuevo composable integrado
-const { resourceName, createConfig, repository, isFetching } = useResourceCreate({
+const { resourceName, createConfig, repository, isFetching, loadFailed, fetchError, refetch } = useResourceCreate({
   resourceName: computed(() => props.resourceName || ''),
   hideFooter: true,
 })
@@ -39,6 +40,8 @@ const isSubmitting = computed(() => createViewRef.value?.isSubmitting ?? false)
 const handleCreate = () => {
   createViewRef.value?.submit()
 }
+
+const goBack = () => (hasCreateContext.value ? navigateBack() : router.back())
 
 // Handlers de eventos del CreateView
 const handleSuccess = (data: { id?: number | string }) => {
@@ -74,8 +77,9 @@ const handleError = (error: unknown) => {
 </script>
 
 <template>
-  <LoaderShow :loading="isFetching" />
-  <div v-if="!isFetching && createConfig && repository" class="flex flex-col items-center">
+  <FormLoadFailedNotice v-if="loadFailed" :error="fetchError" @retry="refetch()" @back="goBack" />
+  <LoaderShow v-else-if="isFetching || !createConfig || !repository" :loading="true" />
+  <div v-else class="flex flex-col items-center">
     <div class="w-full max-w-[720px]">
       <CardApp class="pt-1">
         <div class="px-4 py-4">
@@ -99,7 +103,7 @@ const handleError = (error: unknown) => {
           variant="outline"
           size="sm"
           class="h-8 px-4 text-xs font-medium"
-          @click="hasCreateContext ? navigateBack() : router.back()"
+          @click="goBack"
         >
           {{ $t('resources.return') }}
         </Button>

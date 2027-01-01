@@ -22,6 +22,7 @@
         "exportError": "Export error",
         "exportSuccess": "Export completed",
         "failedToLoadCustomComponentUsingDefaultView": "This screen didn't finish loading, so the basic version is shown. Reload the page to see the full one.",
+        "formFailedToLoad": "This form's data couldn't be loaded. Try again.",
         "reloadPage": "Reload",
         "files": "Files",
         "generalInformation": "General Information",

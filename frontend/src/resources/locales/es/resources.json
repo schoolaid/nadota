@@ -22,6 +22,7 @@
         "exportError": "Error al exportar",
         "exportSuccess": "Exportación completada",
         "failedToLoadCustomComponentUsingDefaultView": "Esta pantalla no terminó de cargar y se muestra la versión básica. Recarga la página para ver la completa.",
+        "formFailedToLoad": "No se pudieron cargar los datos de este formulario. Intenta otra vez.",
         "reloadPage": "Recargar",
         "files": "Archivos",
         "generalInformation": "Información General",
