@@ -81,7 +81,9 @@ describe('todo v-html del paquete va contenido', () => {
   // Relativo a este archivo (`../../../` = `src/` del paquete): un glob con `/src/` buscaría en la app
   // (ver boundary.spec.ts).
   const sources = import.meta.glob('../../../**/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-  const hosts = Object.entries(sources).flatMap(([path, src]) => {
+  // La carita no cuenta: no es HTML guardado, es un dibujo fijo del paquete (`brand/face.mjs`).
+  const DRAWING = 'brand/SaidFace.vue'
+  const hosts = Object.entries(sources).filter(([path]) => !path.endsWith(DRAWING)).flatMap(([path, src]) => {
     const template = src.slice(src.indexOf('<template'))
     return Array.from(template.matchAll(/\sv-html="/g), (m) => {
       const tag = template.slice(template.lastIndexOf('<', m.index), m.index)

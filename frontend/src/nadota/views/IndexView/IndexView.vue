@@ -247,7 +247,7 @@ const combinedParams = computed(() => {
 })
 
 // Obtener datos con useIndex - usar repository computed para reactividad
-const { items, isLoading, isFetching, refetch } = useIndex<T>(repository, {
+const { items, isLoading, isFetching, isError, refetch } = useIndex<T>(repository, {
   params: combinedParams,
   paginationOptions: { page: 1, perPage: viewConfig.value.perPage ?? 15 },
   queryOptions: {
@@ -691,6 +691,7 @@ const allBulkActions = computed<TableAction<T>[]>(() => {
             :has-checkbox="viewConfig.selectable"
             :has-actions="allRowActions.length > 0"
             :has-active-filters="hasActiveFilters"
+            :has-error="isError"
           />
         </TableBody>
       </Table>
