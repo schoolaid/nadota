@@ -1,5 +1,5 @@
 /**
- * La frontera del paquete: nadota y resources no importan ninguna app. Todo lo que necesitan entra
+ * La frontera del paquete: nadota, resources y brand no importan ninguna app. Todo lo que necesitan entra
  * por `createNadota(config)`; la UI son las copias propias de `nadota/ui/components` (ya no hay
  * excepción para `nadota/ui`). Solo pueden importar paquetes npm declarados en `package.json` y a
  * sí mismos (`@/modules/nadota/...`, `@/modules/resources/...` o rutas relativas dentro de `src/`).
@@ -14,7 +14,7 @@ import { builtinModules } from 'node:module'
 
 const ROOT = path.resolve(__dirname, '../../..')
 const SRC = path.join(ROOT, 'src')
-const OWN = [path.join(SRC, 'nadota') + path.sep, path.join(SRC, 'resources') + path.sep]
+const OWN = ['nadota', 'resources', 'brand'].map((dir) => path.join(SRC, dir) + path.sep)
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')) as {
   dependencies?: Record<string, string>
@@ -28,17 +28,20 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) walk(full, out)
-    else if (/\.(ts|vue)$/.test(entry.name)) out.push(full)
+    else if (/\.(ts|mts|mjs|vue)$/.test(entry.name)) out.push(full)
   }
   return out
 }
 
 const rel = (file: string) => path.relative(ROOT, file).split(path.sep).join('/')
 
-const files = [...walk(path.join(SRC, 'nadota')), ...walk(path.join(SRC, 'resources'))]
+const files = OWN.flatMap((dir) => walk(dir))
 
 /** Las pruebas pueden usar las devDependencies (vitest, @vue/test-utils) y los builtins de node. */
 const isTest = (file: string) => /[\\/]__tests__[\\/]|\.spec\.ts$/.test(file)
+
+/** El plugin de Vite corre en Node, dentro del `vite.config` del panel: puede usar sus builtins. */
+const runsInNode = (file: string) => rel(file) === 'src/brand/vite.mjs'
 
 /**
  * El código a revisar: en un `.vue`, solo sus bloques `<script>`; y sin comentarios (el JSDoc de
@@ -113,7 +116,7 @@ function packageName(specifier: string): string {
 const isBuiltin = (name: string) => name.startsWith('node:') || builtinModules.includes(name)
 
 describe('la frontera de nadota', () => {
-  it('nadota y resources no importan la app (tampoco nadota/ui)', () => {
+  it('nadota, resources y brand no importan la app (tampoco nadota/ui)', () => {
     const violations: string[] = []
     for (const file of files) {
       const src = code(file)
@@ -135,6 +138,7 @@ describe('la frontera de nadota', () => {
         const name = packageName(specifier)
         if (DECLARED.has(name)) continue
         if (isTest(file) && (DEV_ONLY.has(name) || isBuiltin(name))) continue
+        if (runsInNode(file) && isBuiltin(name)) continue
         violations.push(`${rel(file)} → ${specifier}`)
       }
     }
