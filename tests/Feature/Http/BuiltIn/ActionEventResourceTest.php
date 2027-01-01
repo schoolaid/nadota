@@ -6,6 +6,7 @@ use SchoolAid\Nadota\Resources\ActionEventResource;
 use SchoolAid\Nadota\Tests\Concerns\InteractsWithNadotaApi;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Student;
 use SchoolAid\Nadota\Tests\Fixtures\Resources\StudentResource;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /*
  * The package registers ActionEventResource itself (ResourceServiceProvider)
@@ -71,6 +72,28 @@ it('lists the audit log when the app policy allows it, but never lets it be writ
     $this->deleteJson('/nadota-api/action-event/resource/' . $this->event->id)->assertForbidden();
 
     expect(ActionEvent::whereKey($this->event->id)->value('name'))->toBe('update');
+});
+
+it('gives the audit log without the values that a stored database error carries', function (string $url) {
+    Gate::policy(ActionEvent::class, ActionEventResourceAllowAllPolicy::class);
+    $this->event->update([
+        'status' => 'failed',
+        'exception' => 'SQLSTATE[22001]: String data, right truncated: 1406 Data too long (Connection: tenant, SQL: insert into `action_events` values ("value-of-the-row"))',
+    ]);
+
+    $response = $this->get('/nadota-api/action-event/resource' . str_replace('{id}', $this->event->id, $url))->assertOk();
+    $body = $response->baseResponse instanceof StreamedResponse ? $response->streamedContent() : $response->getContent();
+
+    expect($body)->not->toContain('value-of-the-row')
+        ->and($this->event->getRawOriginal('exception'))->toContain('value-of-the-row');
+})->with(['list' => '', 'record' => '/{id}', 'export' => '/export?format=csv']);
+
+it('keeps the codes of a stored database error in the record', function () {
+    Gate::policy(ActionEvent::class, ActionEventResourceAllowAllPolicy::class);
+    $this->event->update(['status' => 'failed', 'exception' => 'SQLSTATE[22001]: Data: 1406 Too long (SQL: update x)']);
+
+    expect($this->getJson('/nadota-api/action-event/resource/' . $this->event->id)->assertOk()->getContent())
+        ->toContain('SQLSTATE[22001] 1406');
 });
 
 /** A policy that allows reading and writing, to show the resource refuses writes on its own. */

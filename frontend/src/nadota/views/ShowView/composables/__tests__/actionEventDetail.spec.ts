@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionEvent } from '@/modules/nadota/types/ActionEvent'
 import {
+  actionFailureReason,
   getActionEventActor,
   getActionEventDetail,
   dedupeActionEvents,
@@ -299,8 +300,22 @@ describe('isHiddenActionEvent', () => {
     expect(isHiddenActionEvent(failedAudit)).toBe(true)
   })
 
-  it('muestra un fallo real de la acción', () => {
-    expect(isHiddenActionEvent(eventStub({ status: 'failed', exception: 'Saldo insuficiente' }))).toBe(false)
+  it.each([
+    ['la de 2.1.9, sin el nombre de la tabla', 'update', 'Illuminate\\Database\\QueryException: SQLSTATE[22001] 1406'],
+    ['la de un adjunto', 'attach', 'SQLSTATE[22001] 1406'],
+    ['la vaciada', 'Updated', null],
+    ['la de una acción, con su marca', 'action:close', 'SQLSTATE[22001] 1406 (action_events)'],
+  ])('esconde también %s', (_case, name, exception) => {
+    expect(isHiddenActionEvent(eventStub({ name, status: 'failed', exception }))).toBe(true)
+  })
+
+  it.each([
+    ['action:close', 'Saldo insuficiente'],
+    ['action:close', 'SQLSTATE[23000] 1062'],
+    ['action:close', null],
+    ['Enviar recordatorio', 'Saldo insuficiente'],
+  ])('muestra un fallo real de la acción: %s, %s', (name, exception) => {
+    expect(isHiddenActionEvent(eventStub({ name, status: 'failed', exception }))).toBe(false)
   })
 
   it('esconde ediciones que solo tocan columnas técnicas', () => {
@@ -312,6 +327,25 @@ describe('isHiddenActionEvent', () => {
     expect(isHiddenActionEvent(eventStub({ changes: { name: 'Ana', updated_at: 'x' } }))).toBe(false)
     expect(isHiddenActionEvent(eventStub({ changes: [] }))).toBe(false)
     expect(isHiddenActionEvent(eventStub({ name: 'Created', changes: [] }))).toBe(false)
+  })
+})
+
+describe('actionFailureReason', () => {
+  it('es lo que escribió la app', () => {
+    expect(actionFailureReason(eventStub({ exception: ' Saldo insuficiente ' }))).toBe('Saldo insuficiente')
+  })
+
+  it.each([
+    'SQLSTATE[23000] 1062',
+    'Illuminate\\Database\\QueryException: SQLSTATE[22001] 1406',
+    "SQLSTATE[22001]: 1406 Data too long (Connection: tenant, SQL: update `people` set `email` = 'a@b.test')",
+    'could not find driver (Connection: tenant, SQL: select 1)',
+    'Database error',
+    '',
+    null,
+    undefined,
+  ])('un error de la base de datos no se muestra: %s', (exception) => {
+    expect(actionFailureReason(eventStub({ exception }))).toBeNull()
   })
 })
 
