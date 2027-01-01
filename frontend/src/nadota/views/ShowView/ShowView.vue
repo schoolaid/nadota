@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends { id: string | number }">
-import { computed, toValue, ref, watch, onActivated, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, toValue, ref, watch, onActivated, onBeforeUnmount, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ShowViewConfig, ShowAction, ShowFieldConfig } from '@/modules/nadota'
 import type { ShowSection as ShowSectionConfig } from '@/modules/nadota/types/ShowViewConfig'
@@ -50,6 +50,7 @@ import ShowField from './components/ShowField.vue'
 import ShowActionConfirmDialog from './components/ShowActionConfirmDialog.vue'
 import ShowActionFormDialog from './components/ShowActionFormDialog.vue'
 import { apiActionDialogFailure } from '@/modules/nadota/utils/apiActionFailure'
+import { notifyActionFailure } from '@/modules/nadota/utils/actionError'
 import ShowPaginatedRelation from './components/ShowPaginatedRelation.vue'
 import ShowActionEvents from './components/ShowActionEvents.vue'
 
@@ -112,6 +113,12 @@ interface ApiActionsConfig {
    * Función para ejecutar una acción
    */
   executeAction: (actionKey: string, payload: ExecuteActionPayload) => Promise<ActionResponse>
+
+  /**
+   * Volver a pedir una acción al abrir su dialog: sus fields traen el estado del registro como default,
+   * y los de la carga de la ficha pueden ser viejos. `null` si el servidor ya no la ofrece.
+   */
+  refreshAction?: (actionKey: string) => Promise<ApiAction | null>
 }
 
 /**
@@ -256,11 +263,19 @@ const apiActionFormData = ref<Record<string, unknown>>({})
 const apiActionFormErrors = ref<Record<string, string[]>>({})
 
 /**
- * Abrir el dialog para una acción API
+ * Si el dialog espera los campos al día (`refreshAction`)
  */
-function openApiActionDialog(action: ApiAction) {
+const apiActionPreparing = ref(false)
+
+/** Cada apertura, cada cierre y salir de la ficha: lo que llega de una apertura anterior se descarta. */
+let apiActionTurn = 0
+onBeforeUnmount(() => apiActionTurn++)
+
+/**
+ * Poner la acción en el dialog, con sus campos en el valor por defecto
+ */
+function setApiAction(action: ApiAction) {
   activeApiAction.value = action
-  // Inicializar form data con valores por defecto
   apiActionFormData.value = action.fields.reduce(
     (acc, field) => {
       acc[field.attribute] = field.default ?? null
@@ -268,16 +283,43 @@ function openApiActionDialog(action: ApiAction) {
     },
     {} as Record<string, unknown>,
   )
+}
+
+/**
+ * Abrir el dialog para una acción API. Con campos, los pide otra vez antes de mostrarlos: guardar los
+ * de la carga de la ficha pisaría lo que otra persona cambió después. Si no llegan, avisa y cierra.
+ */
+async function openApiActionDialog(action: ApiAction) {
+  const turn = ++apiActionTurn
+  const refreshAction = action.fields?.length ? props.apiActions?.refreshAction : undefined
+
+  setApiAction(action)
   apiActionFormErrors.value = {}
+  apiActionPreparing.value = refreshAction !== undefined
   apiActionDialogOpen.value = true
+  if (!refreshAction) return
+
+  try {
+    const fresh = await refreshAction(action.key)
+    if (turn !== apiActionTurn) return
+    if (!fresh) throw new Error(t('nadota.actionNoLongerAvailable'))
+    setApiAction(fresh)
+    apiActionPreparing.value = false
+  } catch (error) {
+    if (turn !== apiActionTurn) return
+    closeApiActionDialog()
+    notifyActionFailure(error, t('nadota.errorIn', { action: translateLabel(action.name) }), t('nadota.unexpectedError'))
+  }
 }
 
 /**
  * Cerrar el dialog de API action
  */
 function closeApiActionDialog() {
+  const turn = ++apiActionTurn
   apiActionDialogOpen.value = false
   setTimeout(() => {
+    if (turn !== apiActionTurn) return
     activeApiAction.value = null
     apiActionFormData.value = {}
     apiActionFormErrors.value = {}
@@ -370,7 +412,7 @@ function apiActionToShowAction(apiAction: ApiAction): ShowAction<T> {
     silent: needsDialog,
     handler: async () => {
       if (needsDialog) {
-        openApiActionDialog(apiAction)
+        await openApiActionDialog(apiAction)
       } else if (props.apiActions) {
         // Ejecutar directamente sin dialog
         await props.apiActions.executeAction(apiAction.key, {
@@ -1067,6 +1109,7 @@ const fieldLabels = computed<Record<string, string>>(() => {
       :action="activeApiAction"
       :errors="apiActionFormErrors"
       :loading="apiActions?.isExecuting"
+      :preparing="apiActionPreparing"
       :resource-id="props.resourceId"
       @confirm="executeApiAction"
       @cancel="closeApiActionDialog"

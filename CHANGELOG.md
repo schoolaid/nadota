@@ -9,6 +9,9 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- Frontend: the dialog of an action with fields, opened from a record's page, starts with the values the server has now. It used the defaults loaded with the page, so on a page left open it showed old values, and saving them undid what someone else had changed since. Now the actions are asked for again when the dialog opens: it shows a loader, with nothing to submit, until they arrive; if they fail, or the action is no longer offered (`nadota.actionNoLongerAvailable`), it says so and closes. What the person types is never replaced. Actions without fields do not change. `ShowView`'s `apiActions` takes an optional `refreshAction(key)`; `ResourceShow` passes it, and a view that does not pass it works as before.
+
 ## [2.1.9] - 2026-12-31
 
 ### Fixed
