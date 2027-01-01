@@ -9,6 +9,8 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-01
+
 ### Added
 - Frontend: `@schoolaid/nadota-vue/brand`, the SchoolAid look shared by the panels: the face that opens the app and waits for a whole page (`brandOpening()` for Vite, `leaveOpening()`, `LoadingState`, `SaidFace`), 20 two-tone area icons (`drawnIcon()`), icon movements (`moveIcon()`, `installBrandMotion()`), `SuccessCheck`, `useCopy()` and `brand.css`. Each panel turns it on: see «Marca» in `frontend/README.md`.
 - Frontend: `EmptyState` takes a `tone` (`brand`, `neutral`, `success`).

@@ -1,6 +1,6 @@
 {
   "name": "schoolaid/nadota",
-  "version": "2.1.9",
+  "version": "2.2.0",
   "type": "library",
   "description": "Laravel admin panel package for resource-based CRUD interfaces similar to Laravel Nova",
   "keywords": [
