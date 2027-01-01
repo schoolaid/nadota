@@ -40,6 +40,7 @@ resources/
 │   ├── ResourceForceDelete.vue    # ☠️ VACÍO — ver Gotchas
 │   ├── ResourceRestore.vue        # ☠️ VACÍO — ver Gotchas
 │   └── components/
+│       ├── FormLoadFailedNotice.vue   # Lo que se ve en vez del formulario de crear/editar si su carga falló
 │       └── loaders/LoaderIndex.vue, LoaderShow.vue
 ├── composables/
 │   ├── index-view/                       # + index.ts (barrel) y README.md (ver nota bajo el árbol)
@@ -55,6 +56,7 @@ resources/
 │   ├── useGetFiltersResource.ts          # ⚠️ VIVO solo vía adapters/filters
 │   ├── useGetResourceConfig.ts           # ✅ VIVO — endpoint unificado /resource/config (resource+fields+filters+actions+export)
 │   ├── useGetResourcePermissions.ts      # ✅ VIVO — muy reusado fuera del módulo, ver Integraciones
+│   ├── freshFormQuery.ts                 # ✅ VIVO — cómo leen crear y editar: nunca de una copia, una vez por apertura
 │   ├── useResourceCreate.ts              # ✅ VIVO — usado por ResourceCreate.vue
 │   ├── useResourceEdit.ts                # ✅ VIVO — usado por ResourceEdit.vue (implementación independiente, NO reusa useResourceCreate)
 │   └── useResourceExport.ts              # ✅ VIVO — usado por ResourceIndexContent.vue (export CSV/Excel/PDF)
@@ -73,7 +75,7 @@ resources/
 ├── utils/
 │   ├── resourceFieldAdapter.ts           # ResourceField/ResourceFieldConfig → ColumnConfig de nadota (para IndexView)
 │   ├── resourceTitles.ts                 # ✅ VIVO — registerResourceTitle/getResourceTitle (título i18n por resourceName, para breadcrumb/Show)
-│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx; 5xx → texto de axios; sin respuesta → nadota.connectionError)
+│   ├── exportError.ts                    # ✅ VIVO — export fallido: readBlobErrorBody (el cuerpo del error llega como Blob: lo lee como JSON, en el mismo error) y exportErrorMessage (message de un 4xx, y sin message nadota.exportFailed; 5xx → nadota.serverError; sin respuesta → nadota.connectionError)
 │   └── resourceErrorMessage.ts           # ✅ VIVO — texto del toast al fallar eliminar/restaurar (FK, 403, motivo en `error` tras el «Failed to …» de nadota) y crear/editar (422 → «Revisa el campo marcado»)
 ├── stores/ (Pinia)
 │   └── resource.ts        # ✅ VIVO — único store: `info` (custom component overrides) + resourceKey
@@ -176,6 +178,14 @@ implementación independiente de `useResourceCreate` (a pesar de que el docstrin
 | Submit exitoso | toast «Recurso creado exitosamente» y redirige a `resources.show` (o `returnUrl` de `useCreateContext` si vino de un flujo con contexto) | toast «Recurso actualizado exitosamente» y redirige a `resources.show` |
 | Submit con error | `resourceSaveErrorMessage`: un 422 con `errors` ya quedó en cada campo y el toast dice «Revisa el campo marcado» | igual |
 
+**El formulario se dibuja solo con lo que el servidor acaba de contestar** (`freshFormQuery`). Ninguno de
+los dos guarda la respuesta al cerrar: con una copia, una carga que falla dejaba el formulario con los valores
+de la visita anterior, y guardarlo deshacía un cambio más nuevo. Si la carga falla (`loadFailed`), en su lugar
+sale `FormLoadFailedNotice` con «Regresar» y «Reintentar». Y una vez abierto **nada lo recarga** (ni volver la
+señal, ni un `invalidateQueries`): recargar quita el formulario y con él lo que alguien estaba escribiendo.
+Solo `refetch()` lo hace. Una pantalla de la app que use `useResourceEdit`/`useResourceCreate` con su propio
+formulario tiene que mirar `loadFailed`.
+
 ## Endpoints consumidos (legacy `/nadota-api/{resource}/...`)
 
 | Composable/repo | Método HTTP | Endpoint | Consumido por |
@@ -189,7 +199,7 @@ implementación independiente de `useResourceCreate` (a pesar de que el docstrin
 | `ApiResourceRepository.store/update` | POST | `/nadota-api/{r}/resource[/{id}]` (`_method=PUT` en update) | `NadotaResourceRepository` |
 | `ApiResourceManagerRepository` | POST/DELETE | `.../restore`, `.../force`, delete | `useResourceIndexActions`, `NadotaResourceRepository` |
 | `getActions`/`executeAction` | GET/POST | `.../resource/actions[/{key}]` | `ResourceShow.vue`, `ResourceIndexContent.vue` |
-| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`). Sus propios errores (export deshabilitado, sin nombre de recurso, algo lanzado que no es un `Error`) salen traducidos: `nadota.exportNotEnabled`, `nadota.exportResourceNameRequired`, `nadota.exportFailed` |
+| `useResourceExport` | GET (blob) | `.../resource/export` | `ResourceIndexContent.vue` (si falla, el cuerpo del error se lee del Blob antes de `onExportError`: `utils/exportError.ts`; `exportData` relanza después de avisar, y la vista se queda con ese error). Sus propios errores (export deshabilitado, sin nombre de recurso, algo lanzado que no es un `Error`) salen traducidos: `nadota.exportNotEnabled`, `nadota.exportResourceNameRequired`, `nadota.exportFailed` |
 
 ## Integraciones cruzadas — el uso más importante NO es `/resources/:name`
 

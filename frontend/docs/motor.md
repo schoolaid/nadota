@@ -165,6 +165,10 @@ un nivel arriba (`ResourceIndexContent`/`ResourceShow`/`ResourceCreate` construy
   - **`useActionEvents`** — variante paginada (`useQuery` + `usePagination`) del mismo listado.
   - **`useApiActions`** — acciones definidas por el API (fetch por contexto + ejecución + manejo de
     la respuesta); exportado desde `ShowView/index.ts`.
+  - **El dialog de una acción con campos** los pide otra vez al abrirse (`ApiActionsConfig.refreshAction`, que
+    pasa `ResourceShow`): los defaults llevan el estado del registro y los de la carga de la ficha pueden ser
+    viejos. Mientras llegan, un loader sin nada que enviar; si fallan o la acción ya no está, avisa y se
+    cierra. Una vez abierto nada cambia lo escrito. Sin `refreshAction` abre con lo que ya tenía.
   - **`useShowPaginatedRelation`** — relaciones paginadas, consumido por `ShowPaginatedRelation.vue`
     (el que monta `FiltersWrapper`).
 - **`CreateView.vue`**: `useCreateForm`/`useCreateSubmit` + `useDependencies`; campos vía
@@ -246,8 +250,10 @@ servidor (red, CORS, timeout), `handleApiError` avisa con `nadota.connectionErro
 
 **Acciones que fallan** (`utils/actionError.ts`): el aviso lleva el `message` de la respuesta con
 cualquier código (403, 404, 422 sin `errors`, **también 500**: `ActionController::execute()` responde un
-genérico traducido y la excepción solo con `app.debug`); sin `message` (red, timeout, sin JSON), el texto
-de axios. Un 422 con `errors` va campo por campo. `notifyActionFailure(error, title, fallback)` pasa antes
+genérico traducido y la excepción solo con `app.debug`); una respuesta sin `message` (la página del proxy)
+da el `fallback` y una petición sin respuesta (red, timeout), `nadota.connectionError`, nunca el texto de
+axios; un `Error` que lanzó el handler de la acción conserva el suyo. Un 422 con `errors` va campo por
+campo. `notifyActionFailure(error, title, fallback)` pasa antes
 por `resolveErrorHandling(…, 'action')`; lo usan `useApiActions` y `useShowActions`. El `catch` de los
 dialogs de acción de `ShowView`/`IndexView` es `apiActionDialogFailure` (`utils/apiActionFailure.ts`):
 devuelve los errores por campo de un 422 con `errors` (con la etiqueta del field) o avisa y devuelve

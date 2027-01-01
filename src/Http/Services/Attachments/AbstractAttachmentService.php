@@ -13,6 +13,7 @@ use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Attachments\Contracts\AttachmentServiceInterface;
 use SchoolAid\Nadota\Http\Services\FieldOptions\OptionsConfig;
 use SchoolAid\Nadota\Http\Traits\TracksActionEvents;
+use SchoolAid\Nadota\Models\ActionEvent;
 use SchoolAid\Nadota\Resource;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -266,7 +267,7 @@ abstract class AbstractAttachmentService implements AttachmentServiceInterface
         } catch (\Throwable $e) {
             \Log::error('Failed to track attachment action', [
                 'action' => $action,
-                'error'  => $e->getMessage(),
+                'error'  => ActionEvent::describeError($e),
             ]);
         }
     }

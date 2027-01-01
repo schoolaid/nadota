@@ -1,8 +1,8 @@
 import { nadotaT } from '@/modules/nadota/runtime'
-import { getApiErrorMessage } from '@/modules/nadota/utils/errorHandler'
+import { apiErrorDetail } from '@/modules/nadota/utils/errorHandler'
 
 interface FailedRequest {
-  response?: { data?: unknown }
+  response?: { status?: number; data?: unknown }
 }
 
 /**
@@ -26,13 +26,15 @@ export async function readBlobErrorBody(error: unknown): Promise<void> {
 /**
  * El texto del aviso de un export fallido (con el cuerpo ya leído por `readBlobErrorBody`): el
  * `message` (o el primer error por campo) de un **4xx** (403 «Export is not enabled…», 422 «Too many
- * records…»). Un 5xx no muestra su texto, como en los CRUD (`getApiErrorMessage`): el export no tiene
+ * records…»). Un 5xx no muestra su texto, como en los CRUD (`apiErrorDetail`): el export no tiene
  * un 500 genérico ya traducido como el de las acciones y, sin `app.debug`, solo diría «Server Error».
- * Con respuesta pero sin eso queda el texto del error, el de axios, como antes. Sin respuesta (red
- * caída, timeout) sale `nadota.connectionError`: el «Network Error» de axios está en inglés fijo.
+ * El texto de axios está en inglés fijo («Request failed with status code 500», «Network Error») y nunca
+ * sale: un 5xx da `nadota.serverError`; un 4xx sin `message`, `nadota.exportFailed`; sin respuesta (red
+ * caída, timeout), `nadota.connectionError`.
  */
 export function exportErrorMessage(error: Error): string {
-  if (!(error as FailedRequest | null | undefined)?.response) return nadotaT('nadota.connectionError')
+  const response = (error as FailedRequest | null | undefined)?.response
+  if (!response) return nadotaT('nadota.connectionError')
 
-  return getApiErrorMessage(error, error.message)
+  return apiErrorDetail(error) ?? nadotaT((response.status ?? 0) >= 500 ? 'nadota.serverError' : 'nadota.exportFailed')
 }

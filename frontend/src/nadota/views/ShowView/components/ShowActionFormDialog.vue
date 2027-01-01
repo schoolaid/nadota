@@ -47,6 +47,11 @@ interface Props {
   loading?: boolean
 
   /**
+   * Si todavía espera los campos al día: se muestra el loader y no hay nada que enviar
+   */
+  preparing?: boolean
+
+  /**
    * ID del recurso (para componentes personalizados)
    */
   resourceId?: string | number
@@ -61,6 +66,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
   loading: false,
+  preparing: false,
   errors: () => ({}),
   resourceId: undefined
 })
@@ -271,8 +277,13 @@ function handleSubmit() {
         </DialogDescription>
       </DialogHeader>
 
+      <div v-if="preparing" class="flex justify-center py-8" role="status">
+        <Loader2 class="h-6 w-6 animate-spin text-muted-foreground" aria-hidden="true" />
+        <span class="sr-only">{{ t('nadota.common.loading') }}</span>
+      </div>
+
       <!-- Componente personalizado -->
-      <template v-if="hasCustomComponent && customComponent">
+      <template v-else-if="hasCustomComponent && customComponent">
         <component
           :is="customComponent"
           :action="action"

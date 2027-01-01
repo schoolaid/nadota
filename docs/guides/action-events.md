@@ -33,7 +33,7 @@ Each row records the acting user, a batch UUID, the affected model (polymorphic)
 | `model_type` / `model_id` | The affected model |
 | `fields` | Arbitrary context payload (JSON, sanitized) |
 | `status` | `running`, `finished`, or `failed` |
-| `exception` | Error message when `failed` |
+| `exception` | Error message when `failed`; of a database error, only its class and codes (see [below](#sensitive-data-sanitization)) |
 | `original` / `changes` | JSON before/after snapshots (sanitized) |
 
 Casts: `fields`, `original`, `changes` are arrays; the ID columns are integers.
@@ -79,6 +79,8 @@ Notes:
 ### Sensitive-data sanitization
 
 `ActionEventService` sanitizes both the `fields` payload and the `original`/`changes` snapshots. Matching is a case-insensitive substring check against each key, so `api_token`, `user_password`, etc. are all redacted.
+
+The message of a database error carries the SQL with the values of the row, so neither `exception` nor the log lines about an event that could not be saved include it: they keep the exception class and its codes (`Illuminate\Database\QueryException: SQLSTATE[22001] 1406`), and the queued job's log line identifies the event (action, batch, user, model type and id) without its payload. Any other error keeps its message. `ActionEvent::describeError($e)` gives that text; use it when you write `exception` yourself.
 
 ## How panel tracking works
 

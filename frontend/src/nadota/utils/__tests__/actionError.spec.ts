@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AxiosError } from 'axios'
+import { createI18n } from 'vue-i18n'
 
 const toastError = vi.hoisted(() => vi.fn())
 vi.mock('vue-sonner', () => ({ toast: { error: toastError, success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
@@ -32,15 +34,30 @@ describe('actionErrorMessage', () => {
     expect(actionErrorMessage(failed(422, { message: 'No resources selected.' }), 'x')).toBe('No resources selected.')
   })
 
-  it('sin message utilizable queda el texto del error como respaldo', () => {
-    expect(actionErrorMessage(failed(500, {}), 'x')).toBe('Request failed with status code 500')
-    expect(actionErrorMessage(failed(502, '<html>Bad Gateway</html>'), 'x')).toBe('Request failed with status code 502')
-    expect(actionErrorMessage(failed(500, { message: '   ' }), 'x')).toBe('Request failed with status code 500')
-    expect(actionErrorMessage(failed(500, { message: { nested: true } }), 'x')).toBe('Request failed with status code 500')
+  // El texto de axios («Request failed with status code …», «Network Error») está en inglés fijo: no sale.
+  it('una respuesta sin message utilizable: el respaldo del llamador, ya traducido', () => {
+    expect(actionErrorMessage(failed(500, {}), 'x')).toBe('x')
+    expect(actionErrorMessage(failed(502, '<html>Bad Gateway</html>'), 'x')).toBe('x')
+    expect(actionErrorMessage(failed(500, { message: '   ' }), 'x')).toBe('x')
+    expect(actionErrorMessage(failed(500, { message: { nested: true } }), 'x')).toBe('x')
+    expect(actionErrorMessage(failed(404, {}), 'x')).toBe('x')
   })
 
-  it('sin respuesta (red, timeout) queda el texto del error, y si no es un Error, el respaldo', () => {
-    expect(actionErrorMessage(new Error('Network Error'), 'Error inesperado')).toBe('Network Error')
+  it('una petición sin respuesta (red, timeout): nadota.connectionError en el idioma de la app', () => {
+    configureNadotaForTest()
+    expect(actionErrorMessage(new AxiosError('Network Error', 'ERR_NETWORK'), 'x')).toBe('Error de conexión')
+    expect(actionErrorMessage(new AxiosError('timeout of 60000ms exceeded', 'ECONNABORTED'), 'x')).toBe('Error de conexión')
+
+    resetNadota()
+    configureNadotaForTest({
+      i18n: createI18n({ locale: 'en', messages: { es: {}, en: {} }, missingWarn: false, fallbackWarn: false }),
+    })
+    expect(actionErrorMessage(new AxiosError('Network Error', 'ERR_NETWORK'), 'x')).toBe('Connection error')
+  })
+
+  it('un error que no es de una petición (lo lanzó el handler de la acción) conserva su texto', () => {
+    expect(actionErrorMessage(new Error('Falta elegir la ruta.'), 'Error inesperado')).toBe('Falta elegir la ruta.')
+    expect(actionErrorMessage(new Error(''), 'Error inesperado')).toBe('Error inesperado')
     expect(actionErrorMessage('boom', 'Error inesperado')).toBe('Error inesperado')
     expect(actionErrorMessage(null, 'Error inesperado')).toBe('Error inesperado')
   })

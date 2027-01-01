@@ -11,6 +11,7 @@ use SchoolAid\Nadota\Http\Actions\Action;
 use SchoolAid\Nadota\Http\Actions\ActionResponse;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Traits\ProcessesFields;
+use SchoolAid\Nadota\Models\ActionEvent;
 
 class ActionExecutionService
 {
@@ -171,8 +172,8 @@ class ActionExecutionService
     /**
      * Run the action's handle() and log the run.
      *
-     * A failure is logged with status 'failed' and the exception message, then
-     * rethrown so the caller still sees it.
+     * A failure is logged with status 'failed' and the exception message (a database
+     * error without its SQL), then rethrown so the caller still sees it.
      */
     protected function handleAndLog(
         NadotaRequest $request,
@@ -183,7 +184,7 @@ class ActionExecutionService
         try {
             $result = $action->handle($models, $request);
         } catch (\Throwable $e) {
-            $this->logActionExecution($request, $action, $models, $resource, 'failed', $e->getMessage());
+            $this->logActionExecution($request, $action, $models, $resource, 'failed', ActionEvent::describeError($e));
 
             throw $e;
         }

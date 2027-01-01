@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, toRaw, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { resolveErrorHandling } from '@/modules/nadota/runtime'
@@ -48,7 +48,7 @@ const {
 
 const exportDialogOpen = ref(false)
 
-const { exportData, isExporting, availableFormats, availableColumns, defaultColumns } =
+const { exportData, isExporting, exportError, availableFormats, availableColumns, defaultColumns } =
   useResourceExport(resourceName, {
     exportConfig,
     onExportStart: () => {},
@@ -73,11 +73,16 @@ const { exportData, isExporting, availableFormats, availableColumns, defaultColu
  * Manejar solicitud de exportación
  */
 async function handleExport(data: { format: 'csv' | 'excel' | 'pdf'; columns: string[] }) {
-  await exportData({
-    format: data.format,
-    columns: data.columns,
-    filters: appliedFilters.value,
-  })
+  try {
+    await exportData({
+      format: data.format,
+      columns: data.columns,
+      filters: appliedFilters.value,
+    })
+  } catch (error) {
+    // `exportData` relanza después de avisar (`onExportError`): ese ya se atendió; cualquier otro sigue
+    if (toRaw(exportError.value) !== error) throw error
+  }
 }
 
 // Filtros aplicados

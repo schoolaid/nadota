@@ -143,7 +143,7 @@ class ActionController extends Controller
                 }
             }
 
-            // The detail stays in the log and in the failed action event
+            // The detail stays in the log and in the failed action event (a database error, without its SQL)
             report($e);
 
             return response()->json([

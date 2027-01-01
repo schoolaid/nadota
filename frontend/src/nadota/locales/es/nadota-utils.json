@@ -3,6 +3,7 @@
         "fieldFailedToLoad": "No se pudo cargar este campo. Recarga la página.",
         "showPassword": "Mostrar la contraseña",
         "actionError": "Error en la acción",
+        "actionNoLongerAvailable": "Esta acción ya no está disponible para este registro.",
         "activeFilterSingular": "filtro activo",
         "activeFiltersPlural": "filtros activos",
         "addElements": "Agregar elementos",
