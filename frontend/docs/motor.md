@@ -165,6 +165,10 @@ un nivel arriba (`ResourceIndexContent`/`ResourceShow`/`ResourceCreate` construy
   - **`useActionEvents`** — variante paginada (`useQuery` + `usePagination`) del mismo listado.
   - **`useApiActions`** — acciones definidas por el API (fetch por contexto + ejecución + manejo de
     la respuesta); exportado desde `ShowView/index.ts`.
+  - **El dialog de una acción con campos** los pide otra vez al abrirse (`ApiActionsConfig.refreshAction`, que
+    pasa `ResourceShow`): los defaults llevan el estado del registro y los de la carga de la ficha pueden ser
+    viejos. Mientras llegan, un loader sin nada que enviar; si fallan o la acción ya no está, avisa y se
+    cierra. Una vez abierto nada cambia lo escrito. Sin `refreshAction` abre con lo que ya tenía.
   - **`useShowPaginatedRelation`** — relaciones paginadas, consumido por `ShowPaginatedRelation.vue`
     (el que monta `FiltersWrapper`).
 - **`CreateView.vue`**: `useCreateForm`/`useCreateSubmit` + `useDependencies`; campos vía

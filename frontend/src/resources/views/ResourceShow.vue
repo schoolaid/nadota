@@ -99,6 +99,15 @@ async function fetchActions() {
 }
 
 /**
+ * Volver a pedir las acciones al abrir el dialog de una, y devolver esa. Un fallo lo avisa `ShowView`.
+ */
+async function refreshAction(actionKey: string): Promise<ApiAction | null> {
+  const id = resourceId.value
+  const actions = await repository.value.getActions('detail', id !== undefined ? [id] : [])
+  return actions.find((action) => action.key === actionKey) ?? null
+}
+
+/**
  * Ejecutar una acción
  */
 async function executeAction(actionKey: string, payload: ExecuteActionPayload): Promise<ActionResponse> {
@@ -181,7 +190,8 @@ const apiActionsConfig = computed(() => ({
   actions: apiActions.value,
   isLoading: isLoadingActions.value,
   isExecuting: isExecutingAction.value,
-  executeAction
+  executeAction,
+  refreshAction
 }))
 
 /**

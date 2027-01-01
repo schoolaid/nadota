@@ -3,6 +3,7 @@
         "fieldFailedToLoad": "This field could not be loaded. Reload the page.",
         "showPassword": "Show the password",
     "actionError": "Action error",
+    "actionNoLongerAvailable": "This action is no longer available for this record.",
     "activeFilterSingular": "active filter",
     "activeFiltersPlural": "active filters",
     "addElements": "Add elements",
