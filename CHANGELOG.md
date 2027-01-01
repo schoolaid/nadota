@@ -9,6 +9,12 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- Backend: an export (Excel and CSV) writes the option of a `Select` or `Status` in the language of whoever asks for it, like the headers. A label that is a translation key came out as the key (`order.status.pending`). A label without a translation, a value without an option and a field with `withoutTranslation()` are written as before.
+- Backend: the yes/no cells of an export are no longer always `Yes` / `No` in English: they are `nadota::export.yes` and `nadota::export.no` («Sí» / «No» in Spanish). An application changes them in `lang/vendor/nadota/{locale}/export.php`.
+- Backend: both keep the language the export was asked in, although the rows are written while the file is sent, when the application may have changed it (`Field::EXPORT_LOCALE`).
+- **Upgrade note:** these cells change in files people already download. A spreadsheet or a program that looks for `Yes`, or for the key of a label, has to look for the new text. The labels must exist in the translations of the server, not only in those of the panel. A resource that needs the old cells overrides `formatExportValue()`, or uses `withoutTranslation()` in the field.
+
 ## [2.2.0] - 2027-01-01
 
 ### Added

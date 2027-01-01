@@ -4,6 +4,7 @@ namespace SchoolAid\Nadota\Http\Traits;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 
 trait ResourceExportable
@@ -37,6 +38,11 @@ trait ResourceExportable
      * Unset: nadota.export.max_rows (null = no cap).
      */
     protected ?int $maxExportRows;
+
+    /**
+     * Language of the export being written (Field::EXPORT_LOCALE); null = the application's.
+     */
+    protected ?string $exportLocale = null;
 
     /**
      * Check if export is enabled for this resource.
@@ -178,6 +184,7 @@ trait ResourceExportable
     public function transformForExport(Model $model, NadotaRequest $request, array $fields): array
     {
         $row = [];
+        $this->exportLocale = $request->attributes->get(Field::EXPORT_LOCALE);
 
         foreach ($fields as $field) {
             // Use resolveForExport for export-specific transformations (e.g., Select value -> label)
@@ -206,10 +213,21 @@ trait ResourceExportable
 
         // Handle booleans
         if (is_bool($value)) {
-            return $value ? 'Yes' : 'No';
+            return $this->exportYesNo($value);
         }
 
         return $value;
+    }
+
+    /**
+     * «Yes» / «No» in the language of the export (nadota::export.yes and .no).
+     */
+    protected function exportYesNo(bool $value): string
+    {
+        $key = 'nadota::export.' . ($value ? 'yes' : 'no');
+        $text = __($key, [], $this->exportLocale);
+
+        return is_string($text) && $text !== '' && $text !== $key ? $text : ($value ? 'Yes' : 'No');
     }
 
     /**

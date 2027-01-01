@@ -26,6 +26,12 @@ use SchoolAid\Nadota\Http\Traits\Makeable;
 
 abstract class Field implements FieldInterface
 {
+    /**
+     * Request attribute with the language of an export. The rows are written while the file is
+     * sent, when the application's locale may no longer be that of whoever asked for it.
+     */
+    public const EXPORT_LOCALE = 'nadota.export.locale';
+
     use DefaultValueTrait;
     use DependsOnTrait;
     use FieldDataAccessorsTrait;
@@ -969,6 +975,18 @@ abstract class Field implements FieldInterface
     {
         // Default: use standard resolve
         return $this->resolve($request, $model, $resource);
+    }
+
+    /**
+     * A label as the export writes it: in the language the export was asked in
+     * (EXPORT_LOCALE), or as it is when it has no translation.
+     */
+    protected function translateExportLabel(string $label, Request $request): string
+    {
+        $text = __($label, [], $request->attributes->get(self::EXPORT_LOCALE));
+
+        // A label with the name of a language file ('auth') gives the whole file
+        return is_string($text) && $text !== '' ? $text : $label;
     }
 
     /**
