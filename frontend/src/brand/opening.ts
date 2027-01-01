@@ -1,6 +1,6 @@
 import { OPENING_ID } from './face.mjs'
 
-/** Lo que tarda en irse la capa; el fundido está en `vite.mjs`, junto con sus estilos. */
+/** Lo que tarda en irse la capa; el fundido está en `opening.css`. */
 const LEAVE_MS = 220
 
 const layer = () => document.getElementById(OPENING_ID)

@@ -210,10 +210,12 @@ import { installBrandMotion, leaveOpening } from '@schoolaid/nadota-vue/brand'
 
 installBrandMotion()                     // basura, refrescar, descargar y enviar se mueven al usarlos (en el menú no)
 app.mount('#app')
-router.isReady().finally(leaveOpening)   // hasta que alguien la llama, la carita sigue encima
+// Hasta que alguien la llama, la carita sigue encima; también se va si la primera pantalla no carga.
+router.isReady().then(leaveOpening, leaveOpening)
 ```
 
-Los colores son las variables del tema sin el prefijo `--color-`: `--primary`, `--card`, `--border`,
+Los colores son las variables del tema sin el prefijo `--color-`, cada una con un color completo (`#fff`,
+`oklch(…)`; no solo los números de un `hsl()`): `--primary`, `--card`, `--border`,
 `--foreground`, `--muted-foreground`, `--success` y `--success-ink`. Si el panel define `--brand-blue`,
 `--brand-yellow` y `--brand-coral`, también las usa.
 
@@ -239,8 +241,12 @@ Los colores son las variables del tema sin el prefijo `--color-`: `--primary`, `
 
 ### Si un panel sube de versión sin encenderla
 
-Solo cambian dos cosas: un registro que se está abriendo muestra la carita en vez de bloques grises, y los
-íconos de `EmptyState` salen en azul (sin el segundo tono, que lo pone `brand.css`).
+Cambian tres cosas:
+- Un registro que se está abriendo muestra la carita en vez de bloques grises. Necesita las variables
+  `--primary`, `--card`, `--border`, `--foreground` y `--muted-foreground` como las pide «Encenderla».
+- Los íconos de `EmptyState` salen en azul (sin el segundo tono, que lo pone `brand.css`). Un error que use otro
+  ícono que los grises de la tabla tiene que pedir `tone="neutral"`.
+- Una lista que no cargó dice «Error al cargar», en gris, en vez de que no hay registros.
 
 ## Copias puras que hay que mantener iguales a mano
 
