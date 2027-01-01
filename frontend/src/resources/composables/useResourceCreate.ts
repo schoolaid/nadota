@@ -31,6 +31,7 @@ export function useResourceCreate(options: UseResourceCreateOptions = {}) {
     resource,
     isLoading: isLoadingResource,
     isFetching,
+    isSuccess,
     refetch,
     error: fetchError
   } = useGetResourceCreateForm({
@@ -67,6 +68,9 @@ export function useResourceCreate(options: UseResourceCreateOptions = {}) {
     return config
   })
 
+  /** Terminó sin datos con que dibujar el formulario. Ni cargando ni esperando un reintento. */
+  const loadFailed = computed(() => !isFetching.value && (!!fetchError.value || (isSuccess.value && !createConfig.value)))
+
   return {
     // Data
     resource,
@@ -77,6 +81,7 @@ export function useResourceCreate(options: UseResourceCreateOptions = {}) {
     // States
     isLoadingResource,
     isFetching,
+    loadFailed,
 
     // Errors
     fetchError,

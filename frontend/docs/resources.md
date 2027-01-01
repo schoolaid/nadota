@@ -40,6 +40,7 @@ resources/
 │   ├── ResourceForceDelete.vue    # ☠️ VACÍO — ver Gotchas
 │   ├── ResourceRestore.vue        # ☠️ VACÍO — ver Gotchas
 │   └── components/
+│       ├── FormLoadFailedNotice.vue   # Lo que se ve en vez del formulario de crear/editar si su carga falló
 │       └── loaders/LoaderIndex.vue, LoaderShow.vue
 ├── composables/
 │   ├── index-view/                       # + index.ts (barrel) y README.md (ver nota bajo el árbol)
@@ -55,6 +56,7 @@ resources/
 │   ├── useGetFiltersResource.ts          # ⚠️ VIVO solo vía adapters/filters
 │   ├── useGetResourceConfig.ts           # ✅ VIVO — endpoint unificado /resource/config (resource+fields+filters+actions+export)
 │   ├── useGetResourcePermissions.ts      # ✅ VIVO — muy reusado fuera del módulo, ver Integraciones
+│   ├── freshFormQuery.ts                 # ✅ VIVO — cómo leen crear y editar: nunca de una copia, una vez por apertura
 │   ├── useResourceCreate.ts              # ✅ VIVO — usado por ResourceCreate.vue
 │   ├── useResourceEdit.ts                # ✅ VIVO — usado por ResourceEdit.vue (implementación independiente, NO reusa useResourceCreate)
 │   └── useResourceExport.ts              # ✅ VIVO — usado por ResourceIndexContent.vue (export CSV/Excel/PDF)
@@ -175,6 +177,14 @@ implementación independiente de `useResourceCreate` (a pesar de que el docstrin
 | Repository para `<CreateView>` | `{ store: repo.store }` | `{ store: (fd) => repo.update(id, fd) }` (update *envuelto* como store) |
 | Submit exitoso | toast «Recurso creado exitosamente» y redirige a `resources.show` (o `returnUrl` de `useCreateContext` si vino de un flujo con contexto) | toast «Recurso actualizado exitosamente» y redirige a `resources.show` |
 | Submit con error | `resourceSaveErrorMessage`: un 422 con `errors` ya quedó en cada campo y el toast dice «Revisa el campo marcado» | igual |
+
+**El formulario se dibuja solo con lo que el servidor acaba de contestar** (`freshFormQuery`). Ninguno de
+los dos guarda la respuesta al cerrar: con una copia, una carga que falla dejaba el formulario con los valores
+de la visita anterior, y guardarlo deshacía un cambio más nuevo. Si la carga falla (`loadFailed`), en su lugar
+sale `FormLoadFailedNotice` con «Regresar» y «Reintentar». Y una vez abierto **nada lo recarga** (ni volver la
+señal, ni un `invalidateQueries`): recargar quita el formulario y con él lo que alguien estaba escribiendo.
+Solo `refetch()` lo hace. Una pantalla de la app que use `useResourceEdit`/`useResourceCreate` con su propio
+formulario tiene que mirar `loadFailed`.
 
 ## Endpoints consumidos (legacy `/nadota-api/{resource}/...`)
 

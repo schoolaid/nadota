@@ -7,6 +7,7 @@ import type { CreateViewConfig, CreateRepository } from '@/modules/nadota/views/
 import type { Resource } from '../interfaces/Resource'
 import { nadotaHttp } from '@/modules/nadota/runtime'
 import { registerResourceTitle } from '../utils/resourceTitles'
+import { freshFormQuery, nextOpening } from './freshFormQuery'
 
 interface ResourceEditResponse {
   data: Resource
@@ -38,11 +39,13 @@ export function useResourceEdit(options: UseResourceEditOptions) {
   // Resource ID
   const resourceId = computed(() => toValue(options.resourceId))
 
+  const opening = nextOpening()
+
   // Query key reactivo
   const queryKey = computed(() => {
     const name = resourceName.value
     const id = resourceId.value
-    return ['resource-edit', name, id] as const
+    return ['resource-edit', name, id, opening] as const
   })
 
   // Fetch del resource con action=update
@@ -51,6 +54,7 @@ export function useResourceEdit(options: UseResourceEditOptions) {
     error: fetchError,
     isLoading: isLoadingResource,
     isFetching,
+    isSuccess,
     refetch
   } = useQuery<ResourceEditResponse>({
     queryKey,
@@ -66,11 +70,7 @@ export function useResourceEdit(options: UseResourceEditOptions) {
       return data
     },
     enabled: computed(() => !!resourceName.value && !!resourceId.value),
-    // Siempre refetch al montar para obtener datos frescos con action=update
-    refetchOnMount: 'always',
-    // Evitar refetches automáticos mientras el usuario edita
-    staleTime: 1000 * 60 * 10, // 10 minutos
-    refetchOnWindowFocus: false
+    ...freshFormQuery
   })
 
   // Resource data
@@ -112,6 +112,9 @@ export function useResourceEdit(options: UseResourceEditOptions) {
     return config
   })
 
+  /** Terminó sin datos con que dibujar el formulario. Ni cargando ni esperando un reintento. */
+  const loadFailed = computed(() => !isFetching.value && (!!fetchError.value || (isSuccess.value && !editConfig.value)))
+
   return {
     // Data
     resource,
@@ -123,6 +126,7 @@ export function useResourceEdit(options: UseResourceEditOptions) {
     // States
     isLoadingResource,
     isFetching,
+    loadFailed,
 
     // Errors
     fetchError,
