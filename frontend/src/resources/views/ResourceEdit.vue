@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Card as CardApp } from '@/modules/nadota/ui/card'
 import LoaderShow from '@/modules/resources/views/components/loaders/LoaderShow.vue'
+import FormLoadFailedNotice from '@/modules/resources/views/components/FormLoadFailedNotice.vue'
 import { Button } from '@/modules/nadota/ui/button'
 import { Loader2 } from 'lucide-vue-next'
 import { useNotify } from '@/modules/nadota/composables/utilities/useNotify'
@@ -31,7 +32,10 @@ const {
   resourceId,
   editConfig,
   repository,
-  isFetching
+  isFetching,
+  loadFailed,
+  fetchError,
+  refetch
 } = useResourceEdit({
   resourceName: computed(() => props.resourceName || ''),
   resourceId: computed(() => props.resourceId),
@@ -83,8 +87,9 @@ const handleError = (error: unknown) => {
 </script>
 
 <template>
-  <LoaderShow :loading="isFetching" />
-  <div v-if="!isFetching && editConfig && repository" class="flex flex-col items-center">
+  <FormLoadFailedNotice v-if="loadFailed" :error="fetchError" @retry="refetch()" @back="router.back()" />
+  <LoaderShow v-else-if="isFetching || !editConfig || !repository" :loading="true" />
+  <div v-else class="flex flex-col items-center">
     <div class="w-full max-w-[720px]">
       <CardApp class="pt-1">
         <div class="px-4 py-4">

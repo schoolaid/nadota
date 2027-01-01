@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { nadotaHttp } from '@/modules/nadota/runtime'
 import type { Resource } from '../interfaces/Resource'
 import { registerResourceTitle } from '../utils/resourceTitles'
+import { freshFormQuery, nextOpening } from './freshFormQuery'
 
 /**
  * Respuesta del endpoint GET /nadota-api/{resource}/resource/create
@@ -41,6 +42,8 @@ export function useGetResourceCreate(options: {
     return (route.params.resourceName as string) || 'default'
   })
 
+  const opening = nextOpening()
+
   // Query key reactivo
   const queryKey = computed(() => {
     const name = resourceName.value
@@ -48,7 +51,7 @@ export function useGetResourceCreate(options: {
     const paramsArray = Object.entries(paramsValue)
       .map(([k, v]) => `${k}:${v}`)
       .sort()
-    return ['resource-create', name, ...paramsArray] as const
+    return ['resource-create', name, ...paramsArray, opening] as const
   })
 
   // Enabled
@@ -80,11 +83,7 @@ export function useGetResourceCreate(options: {
       return data
     },
     enabled: isEnabled,
-    // Siempre refetch al montar para obtener formulario fresco
-    refetchOnMount: 'always',
-    // Evitar refetches automáticos mientras el usuario llena el formulario
-    staleTime: 1000 * 60 * 10, // 10 minutos
-    refetchOnWindowFocus: false
+    ...freshFormQuery
   })
 
   /**

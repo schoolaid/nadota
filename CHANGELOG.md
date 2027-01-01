@@ -9,6 +9,11 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- Frontend: the edit form (`ResourceEdit`, `useResourceEdit`) is only drawn with what the server has just answered. Opening a record again within a few minutes, when the new load failed or the browser had no signal, drew the form with the values of the previous visit, without saying so, and saving sent them over any newer change. Now there is a notice instead, `resources.formFailedToLoad` (en «This form's data couldn't be loaded. Try again.», es «No se pudieron cargar los datos de este formulario. Intenta otra vez.»), with `resources.return` and `nadota.common.retry`; a 403 says `resources.notAuthorizedForAction` and a 4xx with a reason says it. A first load that fails shows it too: the page used to stay blank. The create form (`ResourceCreate`, `useResourceCreate`) does the same.
+- Frontend: nothing reloads a create or edit form while it is open. With the form open for more than 10 minutes, losing the signal and getting it back loaded it again and what had been typed was gone; an `invalidateQueries` that reached its query did the same at any time.
+- **Upgrade note:** the query keys of both forms end with a number of their own for each opening (`['resource-edit', name, id, n]`, `['resource-create', name, ...params, n]`) and their answers are not kept after closing. Code that invalidates by the start of the key keeps working, but no longer reloads an open form (call `refetch()` for that); code that reads or writes those queries by the exact key finds nothing. `useResourceEdit` and `useResourceCreate` also return `loadFailed`. An app that draws its own form with them should show something when it is `true`.
+
 ## [2.1.9] - 2026-12-31
 
 ### Fixed
