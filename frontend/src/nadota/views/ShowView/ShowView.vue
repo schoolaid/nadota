@@ -11,7 +11,6 @@ import type {
 } from '@/modules/nadota/types/ActionTypes'
 import type { BaseRepository } from '../../interfaces'
 import { useDependencies } from '@/modules/nadota/composables/useDependencies'
-import { Skeleton } from '@/modules/nadota/ui/skeleton'
 import { Card, CardContent } from '@/modules/nadota/ui/card'
 import {
   Collapsible,
@@ -44,6 +43,7 @@ import { useShowCrudActions } from '@/modules/nadota'
 import { useFieldLoader, FieldMode } from '@/modules/nadota'
 
 // Componentes locales
+import LoadingState from '../../../brand/LoadingState.vue'
 import ShowHeader from './components/ShowHeader.vue'
 import ShowSection from './components/ShowSection.vue'
 import ShowField from './components/ShowField.vue'
@@ -820,29 +820,7 @@ const fieldLabels = computed<Record<string, string>>(() => {
 <template>
   <div class="flex flex-col h-full gap-0">
     <!-- Loader -->
-    <template v-if="isLoading && viewConfig.showLoader !== false">
-      <div :class="[cardWidthClass, viewConfig.className]" class="mx-auto w-full">
-        <!-- Header skeleton -->
-        <div class="px-1 py-2 flex items-center justify-between w-full mx-auto">
-          <Skeleton class="h-5 w-40 rounded-md" />
-          <div class="flex gap-2">
-            <Skeleton class="h-8 w-8 rounded-md" />
-            <Skeleton class="h-8 w-8 rounded-md" />
-          </div>
-        </div>
-        <!-- Card skeleton -->
-        <Card class="w-full mx-auto rounded-md" :class="cardWidthClass">
-          <div class="p-4 sm:p-5">
-            <div class="grid grid-cols-12 gap-3 sm:gap-4">
-              <div v-for="i in 6" :key="i" class="col-span-12 sm:col-span-6 space-y-1.5 py-1.5">
-                <Skeleton class="h-3 w-20 rounded" />
-                <Skeleton class="h-4 w-32 rounded" />
-              </div>
-            </div>
-          </div>
-        </Card>
-      </div>
-    </template>
+    <LoadingState v-if="isLoading && viewConfig.showLoader !== false" :text="t('nadota.openingRecord')" />
 
     <!-- Error State - 404 Not Found -->
     <template v-else-if="isError && is404Error">
