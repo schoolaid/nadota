@@ -1,0 +1,164 @@
+/*
+ * Lo que cambia en todo el panel sin tocar cada pantalla. Va fuera de @layer para ganarle a las utilidades
+ * de Tailwind, y solo usa los colores del panel.
+ */
+
+/* Cargando: el círculo de siempre, con la sonrisa dando la vuelta. */
+svg.lucide-loader-circle.animate-spin {
+  overflow: visible;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 61.5%,
+    color-mix(in srgb, currentColor 22%, transparent) 63.5% 86.5%,
+    transparent 88.5%
+  );
+  animation: brand-spin 1.15s cubic-bezier(0.62, 0.08, 0.38, 0.92) infinite;
+}
+svg.lucide-loader-circle.animate-spin > path {
+  stroke-width: 3.6;
+  stroke-dasharray: 18.85 100;
+  stroke-dashoffset: -4.712;
+}
+@keyframes brand-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Segundo tono: lo cerrado de un ícono que no trae dibujo propio. */
+svg.brand-duo:not(.brand-drawn) :is(rect, circle, ellipse, polygon, path[d$='z' i]) {
+  fill: var(--primary);
+  fill-opacity: 0.2;
+}
+
+/* Un check que se dibuja. Cada trazo dice cuánto mide; los demás íconos no se tocan. */
+svg.brand-draw.lucide-check > path,
+svg.brand-draw.lucide-circle-check > *,
+svg.brand-draw.lucide-circle-check-big > *,
+[data-sonner-toast][data-type='success'] svg.lucide-circle-check > * {
+  stroke-dasharray: var(--brand-stroke) calc(2 * var(--brand-stroke));
+  animation: brand-draw 260ms ease-in-out 340ms both;
+}
+svg.lucide-check > path {
+  --brand-stroke: 23px;
+}
+svg.lucide-circle-check > path {
+  --brand-stroke: 9px;
+}
+svg.lucide-circle-check > circle {
+  --brand-stroke: 63px;
+}
+svg.lucide-circle-check-big > path {
+  --brand-stroke: 19px;
+}
+svg.lucide-circle-check-big > path:first-child {
+  --brand-stroke: 55px;
+}
+svg.brand-draw.lucide-check > path {
+  animation-delay: 0s;
+}
+svg.brand-draw.lucide-circle-check > circle,
+svg.brand-draw.lucide-circle-check-big > path:first-child,
+[data-sonner-toast][data-type='success'] svg.lucide-circle-check > circle {
+  animation-duration: 420ms;
+  animation-delay: 0s;
+}
+@keyframes brand-draw {
+  from {
+    stroke-dashoffset: var(--brand-stroke);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* El error se sacude desde la caja del ícono: el svg de una promesa ya lo anima Sonner. */
+[data-sonner-toast][data-type='error'] [data-icon] {
+  animation: brand-shake 420ms;
+}
+@keyframes brand-shake {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.71, 0.43);
+  }
+  34.6% {
+    transform: translateX(-3px);
+    animation-timing-function: linear;
+  }
+  50% {
+    transform: translateX(3px);
+    animation-timing-function: linear;
+  }
+  65.4% {
+    transform: translateX(-2px);
+    animation-timing-function: cubic-bezier(0.29, 0.57, 0.6, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* La lupa recorre mientras busca. */
+svg.brand-seek {
+  animation: brand-seek 1s infinite;
+}
+@keyframes brand-seek {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.39, 0, 0.71, 0.41);
+  }
+  31% {
+    transform: translate(3px, -2px);
+    animation-timing-function: linear;
+  }
+  44.1% {
+    transform: translate(4px, 2px);
+    animation-timing-function: linear;
+  }
+  55.9% {
+    transform: translate(-1px, 3px);
+    animation-timing-function: linear;
+  }
+  69% {
+    transform: translate(-3px, 0);
+    animation-timing-function: cubic-bezier(0.29, 0.59, 0.61, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* La barra entre pantallas (nprogress), sin su hoja de estilos. */
+#nprogress {
+  pointer-events: none;
+}
+#nprogress .bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1031;
+  width: 100%;
+  height: 2px;
+  background: var(--primary);
+}
+#nprogress .spinner {
+  display: none;
+}
+
+/* La sonrisa se queda: es lo único que dice que algo sigue trabajando. */
+@media (prefers-reduced-motion: reduce) {
+  svg.brand-draw.lucide-check > path,
+  svg.brand-draw.lucide-circle-check > *,
+  svg.brand-draw.lucide-circle-check-big > *,
+  [data-sonner-toast][data-type='success'] svg.lucide-circle-check > *,
+  [data-sonner-toast][data-type='error'] [data-icon],
+  svg.brand-seek {
+    animation: none;
+  }
+}

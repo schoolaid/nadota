@@ -1,0 +1,80 @@
+/* La carita de SchoolAid. CSS suelto, sin Tailwind: la capa de apertura lo lleva dentro del HTML. */
+.brand-face-box {
+  display: inline-flex;
+}
+
+.brand-face {
+  display: block;
+  fill: currentColor;
+  overflow: visible;
+}
+
+/* El blanco del ojo toma el color de lo que tenga detrás. */
+.brand-face-open {
+  fill: var(--brand-face-eye, var(--card));
+}
+
+/* La espera, en vueltas de 2,7 s: la sonrisa se dibuja, parpadea dos veces, mira a un lado y se va. */
+.brand-face[data-moving] .brand-face-line {
+  animation: brand-face-smile 2700ms linear infinite;
+}
+
+.brand-face[data-moving] .brand-face-lid {
+  animation: brand-face-blink 2700ms linear infinite;
+}
+
+.brand-face[data-moving] .brand-face-pupil {
+  animation: brand-face-look 2700ms linear infinite;
+}
+
+@keyframes brand-face-smile {
+  0% {
+    stroke-dashoffset: 1;
+    animation-timing-function: ease-in-out;
+  }
+  22% {
+    stroke-dashoffset: 0;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes brand-face-blink {
+  0%,
+  27%,
+  33.5%,
+  36%,
+  42.5%,
+  100% {
+    transform: scaleY(1);
+  }
+  30%,
+  39% {
+    transform: scaleY(0.07);
+  }
+}
+
+/* En unidades del ojo (radio 1), no en px de pantalla. */
+@keyframes brand-face-look {
+  0%,
+  50%,
+  66%,
+  100% {
+    transform: translate(0, 0);
+  }
+  53.5%,
+  62% {
+    transform: translate(-0.41px, 0.02px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-face[data-moving] :is(.brand-face-line, .brand-face-lid, .brand-face-pupil) {
+    animation: none;
+  }
+}

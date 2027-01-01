@@ -1,0 +1,45 @@
+/* La espera de una pantalla: aparece sola después de `--brand-wait`, sin temporizadores. */
+.brand-loading {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 16px;
+  padding: 34px 16px;
+  color: var(--muted-foreground);
+  font-size: 13.5px;
+  text-align: center;
+  animation: brand-loading-in 200ms ease-out var(--brand-wait, 0ms) backwards;
+}
+
+/* Sola en la página; dentro de una ventana ocupa lo que mide. */
+.brand-loading--page {
+  min-height: 60vh;
+}
+
+.brand-loading .brand-face-box {
+  color: var(--foreground);
+}
+
+.brand-loading__square {
+  display: grid;
+  place-items: center;
+  width: 108px;
+  height: 108px;
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+}
+
+@keyframes brand-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sin fundido, pero con la misma espera: una carga corta no enseña la carita. */
+@media (prefers-reduced-motion: reduce) {
+  .brand-loading {
+    animation-duration: 1ms;
+  }
+}

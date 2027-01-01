@@ -1,0 +1,65 @@
+/* La capa con la que abre la app. Va dentro del HTML, antes de las hojas del panel: aquí no hay tokens. */
+#brand-opening {
+  --brand-face-eye: #fff;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #f0f2f4;
+  color: #09090b;
+  font: 14px/1.5 system-ui, sans-serif;
+  transition: opacity 220ms ease-out;
+}
+
+#brand-opening[data-dark] {
+  --brand-face-eye: #09090b;
+  background: #09090b;
+  color: #fafafa;
+}
+
+#brand-opening[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Una app que abre en menos de 150 ms no llega a enseñar la carita. */
+#brand-opening .brand-face {
+  animation: brand-opening-in 140ms ease-out 150ms backwards;
+}
+
+/* A los 12 segundos ofrece recargar; es CSS para que salga aunque falle el JavaScript. */
+#brand-opening p {
+  position: absolute;
+  top: calc(50% + 62px);
+  margin: 0;
+  visibility: hidden;
+  animation: brand-opening-slow 1ms 12s forwards;
+}
+
+#brand-opening a {
+  color: inherit;
+  font-weight: 600;
+}
+
+@keyframes brand-opening-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes brand-opening-slow {
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #brand-opening {
+    transition: none;
+  }
+
+  #brand-opening .brand-face {
+    animation-duration: 1ms;
+  }
+}

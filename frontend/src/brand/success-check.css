@@ -1,0 +1,103 @@
+/*
+ * El check grande: el anillo y el check se dibujan mientras las figuras de la landing salen de atrás.
+ * Cada curva va partida en los cuadros del movimiento, para que sea una sola de principio a fin.
+ */
+.brand-success {
+  display: block;
+  flex: none;
+  margin-inline: auto;
+  overflow: visible;
+}
+
+.brand-success__disc,
+.brand-success [data-shape] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-success__disc {
+    animation: brand-success-grow 460ms backwards;
+  }
+
+  .brand-success__ring {
+    animation: brand-success-draw 480ms ease-in-out backwards;
+  }
+
+  .brand-success__tick {
+    animation: brand-success-draw 300ms ease-in-out 400ms backwards;
+  }
+
+  .brand-success [data-shape] {
+    animation: brand-success-pop 520ms backwards;
+  }
+
+  /* De dónde sale cada una: el centro del check. */
+  .brand-success [data-shape='dot'] {
+    --brand-x: 40px;
+    --brand-y: 16px;
+    animation-delay: 380ms;
+  }
+
+  .brand-success [data-shape='drop'] {
+    --brand-x: -36px;
+    --brand-y: 18px;
+    animation-delay: 410ms;
+  }
+
+  .brand-success [data-shape='left'] {
+    --brand-x: 44px;
+    --brand-y: -18px;
+    animation-delay: 440ms;
+  }
+
+  .brand-success [data-shape='right'] {
+    --brand-x: -44px;
+    --brand-y: -18px;
+    animation-delay: 470ms;
+  }
+
+  /* El guion solo existe mientras se dibuja: al terminar queda la línea entera, sin costura. */
+  @keyframes brand-success-draw {
+    from {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 1;
+      opacity: 0;
+    }
+
+    3% {
+      opacity: 1;
+    }
+
+    to {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes brand-success-grow {
+    from {
+      transform: scale(0.7);
+      animation-timing-function: cubic-bezier(0.391, 0.406, 0.682, 0.735);
+    }
+
+    13% {
+      transform: scale(1.05);
+      animation-timing-function: cubic-bezier(0.14, 0.777, 0.314, 1);
+    }
+  }
+
+  @keyframes brand-success-pop {
+    from {
+      opacity: 0;
+      transform: translate(var(--brand-x), var(--brand-y)) scale(0.4);
+      animation-timing-function: cubic-bezier(0.389, 0.444, 0.638, 0.767);
+    }
+
+    18.5% {
+      opacity: 1;
+      transform: translate(calc(var(--brand-x) * -0.14), calc(var(--brand-y) * -0.2)) scale(1.04);
+      animation-timing-function: cubic-bezier(0.146, 0.766, 0.372, 1);
+    }
+  }
+}
