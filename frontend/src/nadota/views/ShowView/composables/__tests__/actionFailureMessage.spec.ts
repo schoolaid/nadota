@@ -6,8 +6,9 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
 }))
 const toastError = vi.hoisted(() => vi.fn())
+const toastSuccess = vi.hoisted(() => vi.fn())
 vi.mock('vue-sonner', () => ({
-  toast: { success: vi.fn(), error: toastError, loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() },
+  toast: { success: toastSuccess, error: toastError, loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() },
 }))
 
 import { useApiActions } from '../useApiActions'
@@ -38,6 +39,7 @@ beforeEach(() => configureNadotaForTest())
 afterEach(() => {
   resetNadota()
   toastError.mockReset()
+  toastSuccess.mockReset()
   vi.spyOn(console, 'error').mockRestore()
 })
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
@@ -81,6 +83,20 @@ describe('useApiActions: el aviso de una acción fallida', () => {
     })
     await executeAction(action, [7])
     expect(toastError.mock.calls).toEqual([[text]])
+  })
+
+  it.each([
+    ['Action executed successfully.', 'Acción completada'],
+    ['Nota enviada.', 'Nota enviada.'],
+  ])('si termina con «%s», avisa «%s»', async (message, text) => {
+    const { executeAction } = useApiActions({
+      resourceName: 'notes',
+      resourceId: 7,
+      autoFetch: false,
+      repository: { getActions: vi.fn().mockResolvedValue([]), executeAction: vi.fn().mockResolvedValue({ type: 'message', message }) },
+    })
+    await executeAction(action, [7])
+    expect(toastSuccess.mock.calls).toEqual([[text]])
   })
 
   it('sin respuesta del servidor queda el texto del error como respaldo', async () => {

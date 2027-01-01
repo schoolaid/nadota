@@ -1,8 +1,8 @@
 import { nadotaT } from '../runtime/runtime'
 
 /**
- * Los textos fijos en inglés con los que el servidor niega una acción (`ActionController`,
- * `ActionExecutionService` y los de Laravel), y el nuestro para cada uno. El spec comprueba que el
+ * Los textos fijos en inglés con los que el servidor niega una acción, o dice que terminó
+ * (`ActionController`, `ActionExecutionService` y los de Laravel), y el nuestro para cada uno. El spec comprueba que el
  * paquete los sigue mandando así.
  */
 const OWN_TEXTS = new Map([
@@ -12,6 +12,7 @@ const OWN_TEXTS = new Map([
   ['This action is unauthorized.', 'nadota.actionNotAuthorized'],
   ['Action not found.', 'nadota.actionNoLongerAvailable'],
   ['No resources selected.', 'nadota.noRecordsSelected'],
+  ['Action executed successfully.', 'nadota.actionCompleted'],
 ])
 
 /** El 404 de Laravel trae la clase del modelo: «No query results for model [App\Models\…] 7». */

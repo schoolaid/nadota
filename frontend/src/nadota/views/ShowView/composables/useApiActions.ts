@@ -327,7 +327,7 @@ export function useApiActions(options: UseApiActionsOptions) {
   function handleActionResponse(response: ActionResponse, action: ApiAction): void {
     switch (response.type) {
       case 'message':
-        toast.success(translateMessage(response.message) || t('nadota.actionCompleted', { action: translateLabel(action.name) }))
+        toast.success((ownServerText(response.message) ?? translateMessage(response.message)) || t('nadota.actionCompleted', { action: translateLabel(action.name) }))
         break
 
       case 'danger':

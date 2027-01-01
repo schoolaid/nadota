@@ -20,6 +20,7 @@ const TEXTS = [
   ['You are not authorized to run this action on the selected resources.', 'No tienes permiso para hacer esto.', "You don't have permission to do this.", 'Services/ActionExecutionService.php'],
   ['Action not found.', 'Esta acción ya no está disponible para este registro.', 'This action is no longer available for this record.', 'Controllers/ActionController.php'],
   ['No resources selected.', 'Elige al menos un registro.', 'Choose at least one record.', 'Controllers/ActionController.php'],
+  ['Action executed successfully.', 'Acción completada', 'Action completed', 'Services/ActionExecutionService.php'],
   ['This action is unauthorized.', 'No tienes permiso para hacer esto.', "You don't have permission to do this.", null],
   ['No query results for model [App\\Models\\Item] 7', 'No se encontró este registro. Puede que lo hayan eliminado.', 'This record was not found. It may have been deleted.', null],
 ] as const
@@ -44,6 +45,7 @@ describe('ownServerText', () => {
     'El pago ya fue aplicado.',
     'No puedes hacer esto.',
     'Resource not found. Ask for it again.',
+    'Action executed successfully. 3 emails sent.',
     'toString',
     '',
     undefined,

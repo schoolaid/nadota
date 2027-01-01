@@ -172,6 +172,21 @@ describe('abrir una acción con campos', () => {
     expect(input()?.value).toBe('100')
   })
 
+  it.each([
+    ['en inglés fijo, con nuestro texto', 'Action executed successfully.', 'Acción completada'],
+    ['de la app, tal como viene', 'Se ajustó la caja.', 'Se ajustó la caja.'],
+  ])('si termina bien, el aviso sale %s', async (_name, message, text) => {
+    actionAnswers = [offer(adjust('100'))]
+    post.mockResolvedValue({ status: 200, data: { type: 'message', message } })
+    const page = await openPage()
+    await choose(page)
+    await field()
+    await press('Guardar')
+
+    expect(vi.mocked(toast.success).mock.calls).toEqual([[text]])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
   it('tras un fallo se puede abrir otra vez', async () => {
     actionAnswers = [offer(adjust('100')), noSignal, offer(adjust('80'))]
     const page = await openPage()

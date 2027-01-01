@@ -130,7 +130,7 @@ async function executeAction(actionKey: string, payload: ExecuteActionPayload): 
 function handleActionResponse(response: ActionResponse) {
   switch (response.type) {
     case 'message':
-      toast.success(translateMessage(response.message) || t('resources.actionCompletedSuccessfully'))
+      toast.success((ownServerText(response.message) ?? translateMessage(response.message)) || t('resources.actionCompletedSuccessfully'))
       break
 
     case 'danger':

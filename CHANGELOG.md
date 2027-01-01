@@ -11,6 +11,7 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ### Fixed
 - Frontend: an action the server refuses, or whose dialog cannot be loaded, no longer shows the package's or Laravel's fixed English text («Resource not found.», «The selected resources were not found.», «You are not authorized to run this action on the selected resources.», «This action is unauthorized.», «Action not found.», «No resources selected.», «No query results for model […]», which also showed the model's class). It says the same in the panel's language: `nadota.recordNotFound`, `nadota.recordsNotFound`, `nadota.actionNotAuthorized`, `nadota.noRecordsSelected` and `nadota.actionNoLongerAvailable`. A reason written by the application is shown as it comes. The server's answers do not change.
+- Frontend: an action that ends without a message of its own no longer shows the fixed English «Action executed successfully.»: it shows «Acción completada» / «Action completed», in the chosen language.
 
 ## [2.2.0] - 2027-01-01
 

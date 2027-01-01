@@ -264,8 +264,8 @@ devuelve los errores por campo de un 422 con `errors` (con la etiqueta del field
 de un 5xx (`resourceErrorMessage.ts`, `apiErrorDetail`).
 
 Los textos fijos en inglés con los que el servidor niega una acción («Resource not found.», «This action is
-unauthorized.»…) salen con el nuestro, en el idioma elegido (`utils/ownServerText.ts`), tanto en un fallo como en
-un `Action::danger`. El motivo que escribe la app se muestra tal como viene. Un texto fijo nuevo en PHP se suma a esa
+unauthorized.»…), y el de una acción que termina sin mensaje propio («Action executed successfully.»), salen con el
+nuestro, en el idioma elegido (`utils/ownServerText.ts`), tanto en un fallo como en un `Action::danger`. El motivo que escribe la app se muestra tal como viene. Un texto fijo nuevo en PHP se suma a esa
 lista y a su spec.
 
 ### Piezas custom: dónde van y cómo las encuentra nadota

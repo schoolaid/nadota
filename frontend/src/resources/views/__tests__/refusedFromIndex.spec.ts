@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Una acción que el servidor niega desde el índice: el motivo sale en el idioma elegido, no en inglés fijo. */
+/** Lo que el servidor contesta a una acción desde el índice sale en el idioma elegido, no en inglés fijo. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
@@ -39,6 +39,29 @@ afterEach(() => {
   Object.values(toast).forEach((mock) => mock.mockReset())
 })
 
+async function runWith(response: { type: string; message: string }) {
+  executeAction.mockResolvedValue(response)
+  const wrapper = shallowMount(ResourceIndexContent, {
+    global: { mocks: { $t: (key: string) => key }, stubs: { RouterLink: true } },
+  })
+  const config = wrapper.findComponent({ name: 'IndexView' }).props('apiActions') as { executeAction: (key: string, payload: object) => Promise<unknown> }
+  await config.executeAction('close', { resources: [1, 2] })
+  await flushPromises()
+}
+
+describe('una acción que termina desde el índice', () => {
+  it.each([
+    ['Action executed successfully.', 'Acción completada'],
+    ['Se cerraron 2 cajas.', 'Se cerraron 2 cajas.'],
+    ['', 'resources.actionCompleted'],
+  ])('«%s» se muestra como «%s»', async (message, text) => {
+    await runWith({ type: 'message', message })
+
+    expect(toast.success.mock.calls).toEqual([[text]])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
 describe('una acción negada desde el índice', () => {
   it.each([
     ['The selected resources were not found.', 'No se encontraron los registros elegidos. Puede que los hayan eliminado.'],
@@ -46,13 +69,7 @@ describe('una acción negada desde el índice', () => {
     ['La caja ya está cerrada.', 'La caja ya está cerrada.'],
     ['', 'nadota.actionError'],
   ])('«%s» se muestra como «%s»', async (message, text) => {
-    executeAction.mockResolvedValue({ type: 'danger', message })
-    const wrapper = shallowMount(ResourceIndexContent, {
-      global: { mocks: { $t: (key: string) => key }, stubs: { RouterLink: true } },
-    })
-    const config = wrapper.findComponent({ name: 'IndexView' }).props('apiActions') as { executeAction: (key: string, payload: object) => Promise<unknown> }
-    await config.executeAction('close', { resources: [1, 2] })
-    await flushPromises()
+    await runWith({ type: 'danger', message })
 
     expect(toast.error.mock.calls).toEqual([[text]])
     expect(toast.success).not.toHaveBeenCalled()
