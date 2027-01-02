@@ -196,20 +196,35 @@ export function isTechnicalKey(key: string): boolean {
 
 /**
  * Filas del historial que no le dicen nada a quien lo lee y por eso no se muestran:
- * - **Auditoría fallida:** nadota escribe su propia fila además de la del listener de la app. Hasta
- *   mayo de 2026 esa escritura reventaba (`Column 'exception' cannot be null`) y quedaba como
- *   `failed`: la edición sí se guardó (la fila de al lado), pero se leía como si hubiera fallado.
+ * - **Auditoría fallida:** la fila del historial que no se pudo guardar queda como `failed`, pero el cambio sí
+ *   se hizo. Se reconoce por el nombre de la tabla en su texto (el SQL de antes de 2.1.9, o la marca
+ *   `(action_events)`) o, en un crear/editar/eliminar, por su nombre: esas filas solo quedan `failed` así.
+ *   El nombre solo no basta en una `action:<key>`: ahí `failed` también es la acción que falló.
  * - **Cambios técnicos:** una edición cuyos únicos cambios son `remember_token`/timestamps (cada
  *   inicio de sesión de un usuario deja una).
  */
 export function isHiddenActionEvent(event: ActionEvent): boolean {
-  if (event.status === 'failed' && (event.exception ?? '').includes('action_events')) return true
+  if (event.status === 'failed' && ((event.exception ?? '').includes('action_events') || isRecordChange(event))) return true
   if (normalizeActionName(event.name) === 'update') {
     const changes = toAttributes(event.changes)
     const keys = changes ? Object.keys(changes) : []
     if (keys.length > 0 && keys.every((key) => TECHNICAL_KEYS.has(key))) return true
   }
   return false
+}
+
+/** Un cambio del registro (crear, editar, adjuntar…), no una acción de la app. */
+function isRecordChange(event: ActionEvent): boolean {
+  return Object.values(ACTION_ALIASES).includes(normalizeActionName(event.name))
+}
+
+/**
+ * El motivo de una acción fallida, para mostrarlo: lo que escribió la app, o `null` si es un error de la base
+ * de datos (sus códigos no le dicen nada a quien lo lee, y un servidor anterior a 2.1.11 manda el SQL entero).
+ */
+export function actionFailureReason(event: ActionEvent): string | null {
+  const reason = event.exception?.trim()
+  return !reason || /SQLSTATE\[|\bSQL: |^Database error\b/.test(reason) ? null : reason
 }
 
 /** Segundos de diferencia con que el listener de la app y nadota registran la misma edición. */
