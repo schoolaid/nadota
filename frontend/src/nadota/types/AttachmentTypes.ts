@@ -143,9 +143,13 @@ export interface AttachResponse {
    */
   attached: (number | string)[]
   /**
-   * Cantidad de items adjuntados
+   * Cantidad de items adjuntados. Hasta la 2.2.1 no viene cuando ya estaban todos adjuntos
    */
-  count: number
+  count?: number
+  /**
+   * Cantidad de items pedidos que ya estaban, cuando no se adjuntó ninguno
+   */
+  already_attached?: number
 }
 
 // ============================================================================

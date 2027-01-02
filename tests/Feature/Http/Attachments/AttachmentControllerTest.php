@@ -148,6 +148,7 @@ describe('attach', function () {
                 'success' => true,
                 'message' => 'All items are already attached',
                 'attached' => [],
+                'count' => 0,
                 'already_attached' => 1,
             ]);
 

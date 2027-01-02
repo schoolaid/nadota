@@ -9,6 +9,10 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- Frontend: adding to a relation something it already has no longer says «undefined elemento(s) agregado(s)». It says «Ya estaban agregados» / «Already added» (`nadota.alreadyAttached`), also with an earlier server.
+- Backend: the answer to an attach where every item was already there carries `"count": 0`, like the others.
+
 ## [2.2.1] - 2027-01-01
 
 ### Fixed
