@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ActionEvent } from '@/modules/nadota/types/ActionEvent'
 import {
+  actionFailureReason,
   getActionEventActor,
   getActionEventDetail,
   isTechnicalKey,
@@ -201,7 +202,7 @@ async function copyId() {
         class="mt-1.5 flex items-start gap-1.5 text-xs text-destructive"
       >
         <XCircle class="mt-0.5 h-3.5 w-3.5 shrink-0" />
-        <span class="break-words">{{ event.exception || t('nadota.actionError') }}</span>
+        <span class="break-words">{{ actionFailureReason(event) ?? t('nadota.actionError') }}</span>
       </p>
 
       <button

@@ -10,6 +10,13 @@ use Illuminate\Support\Str;
 class ActionEvent extends Model
 {
     /**
+     * Ends the `exception` of an event that could not be saved: the change it tells about was done and
+     * only its own row in the history failed. The screen looks for the table's name to hide those rows
+     * (the SQL it used to carry had it), so a screen of any version recognizes them.
+     */
+    private const NOT_SAVED_MARK = '(action_events)';
+
+    /**
      * The table associated with the model.
      *
      * @var string
@@ -162,12 +169,13 @@ class ActionEvent extends Model
      * The text of an error for the audit trail (the `exception` column and the log), without row values.
      *
      * A database error's message carries the SQL with its bindings, and the driver's own text can
-     * quote a value ("Duplicate entry 'x' for key …"), so only its class and codes are kept.
+     * quote a value ("Duplicate entry 'x' for key …"), so only its class and codes are kept. An
+     * error of another class that repeats that message keeps only the codes.
      */
     public static function describeError(\Throwable $e): string
     {
         if (!$e instanceof \PDOException) {
-            return $e->getMessage();
+            return (string) static::withoutRowValues($e->getMessage());
         }
 
         $state = $e->errorInfo[0] ?? $e->getCode();
@@ -177,13 +185,56 @@ class ActionEvent extends Model
     }
 
     /**
+     * The `exception` of an event that could not be saved, told apart from an action that failed.
+     */
+    public static function describeUnsavedEvent(\Throwable $e): string
+    {
+        return static::describeError($e) . ' ' . self::NOT_SAVED_MARK;
+    }
+
+    /**
+     * An already stored `exception`, without row values: of a database error's text, only its codes
+     * (and the mark of an event that could not be saved). Any other text is returned as it is.
+     *
+     * Events saved before 2.1.9 keep the whole SQL. Use it where an application reads the column with
+     * a model of its own.
+     */
+    public static function withoutRowValues(?string $exception): ?string
+    {
+        if ($exception === null || preg_match('/^[\w\\\\]+: SQLSTATE\[\w+\](?: \d+)?(?: \(action_events\))?$/D', $exception)) {
+            return $exception;
+        }
+
+        $hasState = preg_match('/SQLSTATE\[(\w+)\](?:: [^:\d]*: (\d+)\b| \[(\d+)\]| (\d+)\b)?/', $exception, $match) === 1;
+        if (!$hasState && !preg_match('/\((?:Connection: .*)?SQL: /s', $exception)) {
+            return $exception;
+        }
+
+        $code = implode('', array_slice($match, 2));
+        $text = $hasState ? "SQLSTATE[{$match[1]}]" . ($code === '' ? '' : " {$code}") : 'Database error';
+
+        return $text . (str_contains($exception, 'action_events') ? ' ' . self::NOT_SAVED_MARK : '');
+    }
+
+    /**
+     * Whoever reads `exception` (the history's answer, the panel's own resource, an export) gets it
+     * without row values, also in the events saved before. The column is not touched.
+     */
+    public function getExceptionAttribute(mixed $value): mixed
+    {
+        return is_string($value) ? static::withoutRowValues($value) : $value;
+    }
+
+    /**
      * Mark the action as failed with an exception message.
      */
     public function markAsFailed($exception): self
     {
         $this->update([
             'status' => 'failed',
-            'exception' => $exception instanceof \Exception ? static::describeError($exception) : $exception,
+            'exception' => $exception instanceof \Throwable
+                ? static::describeError($exception)
+                : (is_string($exception) ? static::withoutRowValues($exception) : $exception),
         ]);
         return $this;
     }

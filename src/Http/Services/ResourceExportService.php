@@ -8,6 +8,7 @@ use Illuminate\Support\LazyCollection;
 use SchoolAid\Nadota\Contracts\ExporterInterface;
 use SchoolAid\Nadota\Contracts\ResourceExportInterface;
 use SchoolAid\Nadota\Http\DataTransferObjects\ExportRequestDTO;
+use SchoolAid\Nadota\Http\Fields\Field;
 use SchoolAid\Nadota\Http\Requests\NadotaRequest;
 use SchoolAid\Nadota\Http\Services\Exporters\CsvExporter;
 use SchoolAid\Nadota\Http\Services\Exporters\ExcelExporter;
@@ -60,6 +61,9 @@ class ResourceExportService implements ResourceExportInterface
 
         // columns is a list of field keys (a scalar would be a TypeError in the DTO)
         Validator::make($request->all(), ['columns' => ['nullable', 'array']])->validate();
+
+        // The language of whoever asks: the rows are written later, while the file is sent
+        $request->attributes->set(Field::EXPORT_LOCALE, app()->getLocale());
 
         // Create export DTO
         $dto = new ExportRequestDTO(

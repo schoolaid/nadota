@@ -3,10 +3,12 @@
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use SchoolAid\Nadota\Contracts\ResourceExportInterface;
 use SchoolAid\Nadota\Http\Services\Exporters\CsvExporter;
 use SchoolAid\Nadota\Tests\Concerns\InteractsWithNadotaApi;
+use SchoolAid\Nadota\Tests\Fixtures\Export\TranslatedExportStudentResource;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Course;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Grade;
 use SchoolAid\Nadota\Tests\Fixtures\Models\Note;
@@ -30,6 +32,7 @@ beforeEach(function () {
     $this->bootNadotaApi(array_merge($this->fixtureResources, [
         ScopedStudentResource::class,
         EnrollmentFormResource::class,
+        TranslatedExportStudentResource::class,
     ]));
 });
 
@@ -115,6 +118,38 @@ describe('config', function () {
 
         $this->getJson($this->apiUrl('student', 'export/config'))->assertJsonPath('data.syncLimit', 250);
     });
+});
+
+describe('language', function () {
+    beforeEach(function () {
+        Lang::addJsonPath(__DIR__ . '/../../../Fixtures/Export/lang');
+        Student::create(['name' => 'Ana', 'status' => 'enrolled', 'is_active' => true, 'age' => 12]);
+        Student::create(['name' => 'Ben', 'status' => 'gone', 'is_active' => false, 'age' => 14]); // without a translation
+        Student::create(['name' => 'Eva', 'status' => 'student.status.draft', 'is_active' => true, 'age' => 15]); // not an option
+    });
+
+    it('writes labels, yes and no in the language it was asked in, also when the rows are written later', function (string $format, string $locale, array $expected) {
+        app()->setLocale($locale);
+        $response = $this->get($this->apiUrl('translated-export-student', "export?format={$format}"))->assertOk();
+        app()->setLocale($locale === 'es' ? 'en' : 'es'); // e.g. a middleware that puts the server's back
+
+        $rows = $format === 'csv' ? exportControllerCsvRows($response) : exportControllerXlsxRows($response);
+
+        expect(array_map(fn ($row) => array_map(strval(...), $row), $rows))->toBe($expected);
+    })->with(['csv', 'excel'])->with([
+        'es' => ['es', [
+            ['Nombre', 'Select', 'Status', 'Keys', 'Active', 'Age'],
+            ['Ana', 'Inscrito', 'Inscrito', 'student.status.enrolled', 'Sí', '12'],
+            ['Ben', 'student.status.gone', 'student.status.gone', 'student.status.gone', 'No', '14'],
+            ['Eva', 'student.status.draft', 'student.status.draft', 'student.status.draft', 'Sí', '15'],
+        ]],
+        'en' => ['en', [
+            ['Name', 'Select', 'Status', 'Keys', 'Active', 'Age'],
+            ['Ana', 'Enrolled', 'Enrolled', 'student.status.enrolled', 'Yes', '12'],
+            ['Ben', 'student.status.gone', 'student.status.gone', 'student.status.gone', 'No', '14'],
+            ['Eva', 'student.status.draft', 'student.status.draft', 'student.status.draft', 'Yes', '15'],
+        ]],
+    ]);
 });
 
 describe('csv', function () {

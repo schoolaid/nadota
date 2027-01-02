@@ -1,0 +1,6 @@
+{
+    "student.name": "Name",
+    "student.status.draft": "Draft",
+    "student.status.enrolled": "Enrolled",
+    "student.status.empty": ""
+}
