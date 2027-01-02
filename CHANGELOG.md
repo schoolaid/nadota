@@ -20,6 +20,9 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 - Backend: the yes/no cells of an export are no longer always `Yes` / `No` in English: they are `nadota::export.yes` and `nadota::export.no` («Sí» / «No» in Spanish). An application changes them in `lang/vendor/nadota/{locale}/export.php`.
 - Backend: both keep the language the export was asked in, although the rows are written while the file is sent, when the application may have changed it (`Field::EXPORT_LOCALE`).
 - **Upgrade note:** these cells change in files people already download. A spreadsheet or a program that looks for `Yes`, or for the key of a label, has to look for the new text. The labels must exist in the translations of the server, not only in those of the panel. A resource that needs the old cells overrides `formatExportValue()`, or uses `withoutTranslation()` in the field.
+- Frontend: a confirmation dialog runs its action once. After a success the dialog stays in view for about 200 ms while it closes, with its button on again, so a second click ran the action again, also over several rows; and pressing the button just after Cancel ran the action that had been cancelled. Now, after the first click, the dialog does nothing until it is opened again. If the action fails, it stays open and can be tried again, as before. It covers the actions of `IndexView` (one row or several) and `ShowView`, the API actions with a dialog (fields, confirmation or a component of the app's own, and Enter in a field) and the dialog that adds items to a relation.
+- Frontend: `IndexView` and `ShowView` know by themselves that the API action of their dialog is on its way, so its button is off even when the app does not pass `apiActions.isExecuting`.
+- Frontend: an action that finishes after its dialog was closed and another one opened no longer closes the second dialog (`useIndexActions`, `useShowActions`).
 
 ## [2.2.0] - 2027-01-01
 

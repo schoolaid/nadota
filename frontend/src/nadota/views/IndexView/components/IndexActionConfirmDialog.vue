@@ -64,6 +64,8 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<Emits>()
 
 function handleConfirm() {
+  // Una ventana, una acción: cerrándose sigue a la vista 200 ms, y ahí ya no confirma nada.
+  if (!props.open || props.loading) return
   emit('confirm')
 }
 
@@ -107,7 +109,7 @@ function handleCancel() {
 
         <Button
           :variant="variant"
-          :disabled="loading"
+          :disabled="loading || !open"
           @click="handleConfirm"
         >
           {{ confirmText || t('nadota.common.confirm') }}

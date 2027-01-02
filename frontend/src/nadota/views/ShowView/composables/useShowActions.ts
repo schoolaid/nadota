@@ -130,26 +130,34 @@ export function useShowActions<T = unknown>() {
     await runAction(action, item)
   }
 
+  /** La última ventana cuya acción salió bien: mientras se desvanece todavía se puede pulsar. */
+  let usedConfirmation: ConfirmationState | null = null
+
   /**
    * Ejecutar action después de confirmación
    */
   async function confirmAction() {
-    const { action, item } = confirmationState.value
+    // Cada apertura tiene su estado: lo que termina tarde no toca la ventana que se abrió después.
+    const state = confirmationState.value
+    const { action, item } = state
 
-    if (!action || !item) return
+    // Una ventana, una acción: ni mientras corre ni cuando ya salió bien. No mira `open`: una app con su
+    // propia ventana puede cerrarla antes de confirmar.
+    if (!action || !item || state.loading || state === usedConfirmation) return
 
     // Mantener dialog abierto pero en loading
-    confirmationState.value.loading = true
+    state.loading = true
 
     try {
       await runAction(action, item as T)
 
       // Cerrar solo después de éxito
-      confirmationState.value.open = false
-      confirmationState.value.loading = false
+      usedConfirmation = state
+      state.open = false
+      state.loading = false
     } catch (error) {
       // Mantener abierto si hay error para que el usuario lo vea
-      confirmationState.value.loading = false
+      state.loading = false
       throw error
     }
   }

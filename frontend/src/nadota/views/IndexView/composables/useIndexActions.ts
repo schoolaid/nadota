@@ -137,13 +137,20 @@ export function useIndexActions<T = unknown>() {
     await runAction(action, item)
   }
 
+  /** La última ventana cuya acción salió bien: mientras se desvanece todavía se puede pulsar. */
+  let usedConfirmation: ConfirmationState | null = null
+
   /**
    * Ejecutar action después de confirmación
    */
   async function confirmAction() {
-    const { action, item } = confirmationState.value
+    // Cada apertura tiene su estado: lo que termina tarde no toca la ventana que se abrió después.
+    const state = confirmationState.value
+    const { action, item } = state
 
-    if (!action || !item) return
+    // Una ventana, una acción: ni mientras corre ni cuando ya salió bien. No mira `open`: una app con su
+    // propia ventana puede cerrarla antes de confirmar.
+    if (!action || !item || state.loading || state === usedConfirmation) return
 
     // Prevenir ejecución concurrente de bulk actions
     if (Array.isArray(item) && executingBulkAction.value) {
@@ -154,7 +161,7 @@ export function useIndexActions<T = unknown>() {
     }
 
     // Mantener dialog abierto pero en loading
-    confirmationState.value.loading = true
+    state.loading = true
 
     // Marcar como ejecutándose si es bulk
     if (Array.isArray(item)) {
@@ -170,11 +177,12 @@ export function useIndexActions<T = unknown>() {
       }
 
       // Cerrar solo después de éxito
-      confirmationState.value.open = false
-      confirmationState.value.loading = false
+      usedConfirmation = state
+      state.open = false
+      state.loading = false
     } catch (error) {
       // Mantener abierto si hay error para que el usuario lo vea
-      confirmationState.value.loading = false
+      state.loading = false
       throw error
     } finally {
       // Limpiar flag de ejecución si es bulk
@@ -251,11 +259,13 @@ export function useIndexActions<T = unknown>() {
    * Ejecutar bulk action después de confirmación
    */
   async function confirmBulkAction() {
-    const { action, item: items } = confirmationState.value
+    const state = confirmationState.value
+    const { action, item: items } = state
 
-    if (!action || !Array.isArray(items)) return
+    if (!action || !Array.isArray(items) || state === usedConfirmation) return
 
-    confirmationState.value.open = false
+    usedConfirmation = state
+    state.open = false
     await runBulkAction(action, items as T[])
   }
 

@@ -207,6 +207,8 @@ function handleSelectChange(items: SelectedOption[]) {
 
 // Confirmar attach
 function handleConfirm() {
+  // Una ventana, una acción: cerrándose sigue a la vista 200 ms, y ahí ya no confirma nada.
+  if (!props.open || props.loading) return
   const items = [...selectedItems.value]
 
   // Si hay pivot fields, enviar pivot data
@@ -296,7 +298,7 @@ function handleCancel() {
           {{ t('nadota.common.cancel') }}
         </Button>
         <Button
-          :disabled="!canConfirm || loading"
+          :disabled="!canConfirm || loading || !open"
           @click="handleConfirm"
         >
           <Loader2 v-if="loading" class="h-4 w-4 mr-2 animate-spin" />
