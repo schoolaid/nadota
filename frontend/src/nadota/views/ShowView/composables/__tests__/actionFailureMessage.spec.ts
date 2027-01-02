@@ -6,8 +6,9 @@ vi.mock('vue-i18n', async (importOriginal) => ({
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
 }))
 const toastError = vi.hoisted(() => vi.fn())
+const toastSuccess = vi.hoisted(() => vi.fn())
 vi.mock('vue-sonner', () => ({
-  toast: { success: vi.fn(), error: toastError, loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() },
+  toast: { success: toastSuccess, error: toastError, loading: vi.fn(), dismiss: vi.fn(), warning: vi.fn() },
 }))
 
 import { useApiActions } from '../useApiActions'
@@ -38,6 +39,7 @@ beforeEach(() => configureNadotaForTest())
 afterEach(() => {
   resetNadota()
   toastError.mockReset()
+  toastSuccess.mockReset()
   vi.spyOn(console, 'error').mockRestore()
 })
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}))
@@ -49,10 +51,10 @@ describe('useApiActions: el aviso de una acción fallida', () => {
     expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: GENERIC_500 })
   })
 
-  it('un 403 muestra su message', async () => {
+  it('un 403 muestra su motivo, en el idioma elegido', async () => {
     const { executeAction } = apiActions(failed(403, { message: 'This action is unauthorized.' }))
     await executeAction(action, [7])
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'This action is unauthorized.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'No tienes permiso para hacer esto.' })
   })
 
   it('un 422 con errors los deja por campo y avisa que hay que corregir el formulario', async () => {
@@ -63,10 +65,38 @@ describe('useApiActions: el aviso de una acción fallida', () => {
     expect(toastError).toHaveBeenCalledWith('nadota.pleaseFixFormErrors')
   })
 
-  it('un 422 sin errors muestra su message', async () => {
+  it('un 422 sin errors muestra su motivo, en el idioma elegido', async () => {
     const { executeAction } = apiActions(failed(422, { message: 'No resources selected.' }))
     await executeAction(action, [7])
-    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'No resources selected.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.actionError', { description: 'Elige al menos un registro.' })
+  })
+
+  it.each([
+    ['You are not authorized to run this action on the selected resources.', 'No tienes permiso para hacer esto.'],
+    ['La caja ya está cerrada.', 'La caja ya está cerrada.'],
+  ])('si el servidor la niega con «%s», avisa «%s»', async (message, text) => {
+    const { executeAction } = useApiActions({
+      resourceName: 'notes',
+      resourceId: 7,
+      autoFetch: false,
+      repository: { getActions: vi.fn().mockResolvedValue([]), executeAction: vi.fn().mockResolvedValue({ type: 'danger', message }) },
+    })
+    await executeAction(action, [7])
+    expect(toastError.mock.calls).toEqual([[text]])
+  })
+
+  it.each([
+    ['Action executed successfully.', 'Acción completada'],
+    ['Nota enviada.', 'Nota enviada.'],
+  ])('si termina con «%s», avisa «%s»', async (message, text) => {
+    const { executeAction } = useApiActions({
+      resourceName: 'notes',
+      resourceId: 7,
+      autoFetch: false,
+      repository: { getActions: vi.fn().mockResolvedValue([]), executeAction: vi.fn().mockResolvedValue({ type: 'message', message }) },
+    })
+    await executeAction(action, [7])
+    expect(toastSuccess.mock.calls).toEqual([[text]])
   })
 
   it('sin respuesta del servidor queda el texto del error como respaldo', async () => {
@@ -81,7 +111,7 @@ describe('useShowActions: una acción de la ficha que falla', () => {
     const { executeAction } = useShowActions<{ id: number }>()
     const showAction = { id: 'api-send-note', label: 'Enviar', handler: vi.fn().mockRejectedValue(failed(404, { message: 'Action not found.' })) }
     await expect(executeAction(showAction, { id: 7 })).rejects.toBeTruthy()
-    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', { description: 'Action not found.' })
+    expect(toastError).toHaveBeenCalledWith('nadota.errorIn', { description: 'Esta acción ya no está disponible para este registro.' })
   })
 
   it('sin respuesta, el texto del error', async () => {

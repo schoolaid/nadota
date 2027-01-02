@@ -89,6 +89,24 @@ describe('index', function () {
             ]);
     });
 
+    it('tells what failed without the values of the row, also in the events saved before', function () {
+        $old = actionEventControllerEvent($this->ana, [
+            'status' => 'failed',
+            'exception' => "SQLSTATE[22001]: String data, right truncated: 1406 Data too long (Connection: tenant, SQL: insert into `action_events` (`changes`) values ({\"name\":\"secret-value\"}))",
+        ]);
+        actionEventControllerEvent($this->ana, ['name' => 'action:close', 'status' => 'failed', 'exception' => 'The box is already closed.']);
+
+        $response = $this->getJson($this->apiUrl('student', "{$this->ana->id}/action-events"))
+            ->assertOk()
+            ->assertJsonPath('data.0.exception', 'The box is already closed.')
+            ->assertJsonPath('data.1.exception', 'SQLSTATE[22001] 1406 (action_events)');
+        expect($response->getContent())->not->toContain('secret-value');
+
+        $this->getJson($this->apiUrl('student', "{$this->ana->id}/action-events/{$old->id}"))
+            ->assertOk()
+            ->assertJsonPath('data.exception', 'SQLSTATE[22001] 1406 (action_events)');
+    });
+
     it('includes attachment events of the record', function () {
         $course = Course::create(['name' => 'Math']);
 

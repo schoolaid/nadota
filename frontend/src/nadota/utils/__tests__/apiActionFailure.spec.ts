@@ -41,14 +41,14 @@ describe('apiActionDialogFailure (catch de executeApiAction en ShowView e IndexV
     expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: GENERIC_500 })
   })
 
-  it('un 403 con message avisa con su message', () => {
+  it('un 403 con message avisa con su motivo, en el idioma elegido', () => {
     expect(apiActionDialogFailure(failed(403, { message: 'This action is unauthorized.' }), FIELDS, labelFor, TEXTS)).toBeNull()
-    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'This action is unauthorized.' })
+    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'No tienes permiso para hacer esto.' })
   })
 
-  it('un 422 sin errors avisa con su message', () => {
+  it('un 422 sin errors avisa con su motivo, en el idioma elegido', () => {
     expect(apiActionDialogFailure(failed(422, { message: 'No resources selected.' }), FIELDS, labelFor, TEXTS)).toBeNull()
-    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'No resources selected.' })
+    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'Elige al menos un registro.' })
   })
 
   it('sin respuesta avisa con el texto del error, y si no es un Error, con el respaldo', () => {
@@ -71,7 +71,7 @@ describe('apiActionDialogFailure (catch de executeApiAction en ShowView e IndexV
 describe('notifyApiActionRowFailure (acción del API sin dialog desde el índice)', () => {
   it('desde una fila avisa con el message del servidor', () => {
     notifyApiActionRowFailure(failed(404, { message: 'Action not found.' }), { id: 7 }, TEXTS)
-    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'Action not found.' })
+    expect(toastError).toHaveBeenCalledWith('Error en la acción', { description: 'Esta acción ya no está disponible para este registro.' })
   })
 
   it('en lote no avisa: lo hace runBulkAction', () => {

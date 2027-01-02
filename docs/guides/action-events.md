@@ -80,7 +80,11 @@ Notes:
 
 `ActionEventService` sanitizes both the `fields` payload and the `original`/`changes` snapshots. Matching is a case-insensitive substring check against each key, so `api_token`, `user_password`, etc. are all redacted.
 
-The message of a database error carries the SQL with the values of the row, so neither `exception` nor the log lines about an event that could not be saved include it: they keep the exception class and its codes (`Illuminate\Database\QueryException: SQLSTATE[22001] 1406`), and the queued job's log line identifies the event (action, batch, user, model type and id) without its payload. Any other error keeps its message. `ActionEvent::describeError($e)` gives that text; use it when you write `exception` yourself.
+The message of a database error carries the SQL with the values of the row, so neither `exception` nor the log lines about an event that could not be saved include it: they keep the exception class and its codes (`Illuminate\Database\QueryException: SQLSTATE[22001] 1406`), and the queued job's log line identifies the event (action, batch, user, model type and id) without its payload. Any other error keeps its message, unless it repeats a database error's: then only the codes are kept. `ActionEvent::describeError($e)` gives that text; use it when you write `exception` yourself.
+
+Events saved before 2.1.9 keep the whole SQL in the column. `$event->exception` reduces it to its codes (`SQLSTATE[22001] 1406`), so neither the endpoints below nor the panel's own resource give it. An application that reads the table with a model of its own passes the text through `ActionEvent::withoutRowValues($text)`.
+
+An event that could not be saved ends with `(action_events)`: the change was done and only its row in the history failed, so the history screen does not show it. Keep that ending if you shorten old rows by hand. Without it, an `action:<key>` row reads as an action that failed.
 
 ## How panel tracking works
 

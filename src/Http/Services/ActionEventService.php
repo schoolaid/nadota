@@ -258,7 +258,7 @@ class ActionEventService
                     'model_id' => $data['model_id'],
                     'fields' => [],
                     'status' => 'failed',
-                    'exception' => ActionEvent::describeError($e),
+                    'exception' => ActionEvent::describeUnsavedEvent($e),
                 ]);
             } catch (\Exception $inner) {
                 \Log::error('Failed to create failed action event record', ['error' => ActionEvent::describeError($inner)]);

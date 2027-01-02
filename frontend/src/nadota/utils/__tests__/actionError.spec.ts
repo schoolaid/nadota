@@ -25,13 +25,15 @@ describe('actionErrorMessage', () => {
     expect(actionErrorMessage(failed(500, { message: GENERIC_500 }), 'Error inesperado')).toBe(GENERIC_500)
   })
 
-  it('un 403 y un 404 muestran su message', () => {
-    expect(actionErrorMessage(failed(403, { message: 'This action is unauthorized.' }), 'x')).toBe('This action is unauthorized.')
-    expect(actionErrorMessage(failed(404, { message: 'Action not found.' }), 'x')).toBe('Action not found.')
+  it.each([403, 404, 422])('un %i sin errors por campo muestra el motivo que escribió la app', (status) => {
+    expect(actionErrorMessage(failed(status, { message: 'La caja ya está cerrada.' }), 'x')).toBe('La caja ya está cerrada.')
   })
 
-  it('un 422 sin errors por campo muestra su message', () => {
-    expect(actionErrorMessage(failed(422, { message: 'No resources selected.' }), 'x')).toBe('No resources selected.')
+  it('un texto fijo en inglés del servidor sale con el nuestro', () => {
+    configureNadotaForTest()
+    expect(actionErrorMessage(failed(403, { message: 'This action is unauthorized.' }), 'x')).toBe('No tienes permiso para hacer esto.')
+    expect(actionErrorMessage(failed(404, { message: 'Resource not found.' }), 'x')).toBe('No se encontró este registro. Puede que lo hayan eliminado.')
+    expect(actionErrorMessage(failed(422, { message: 'No resources selected.' }), 'x')).toBe('Elige al menos un registro.')
   })
 
   // El texto de axios («Request failed with status code …», «Network Error») está en inglés fijo: no sale.

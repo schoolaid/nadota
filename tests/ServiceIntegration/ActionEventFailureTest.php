@@ -233,3 +233,63 @@ it('keeps the text of an error that does not come from the database', function (
     expect($this->logged[0]['context']['error'])->toContain('Unable to encode attribute [fields]')
         ->and(ActionEvent::sole()->exception)->toContain('Unable to encode attribute [fields]');
 });
+
+// A screen of any version hides those rows by the table's name in the text: the change itself was done.
+it('marks the event that could not be saved, and not the run of an action that failed', function () {
+    $model = updatedModel();
+    $fails = new class extends Action {
+        public function handle(Collection $models, NadotaRequest $request): mixed
+        {
+            return DB::table('missing_table')->insert(['email' => NEW_EMAIL]);
+        }
+    };
+    expect(fn () => (new ActionExecutionService(new ActionEventService))->execute($this->request, $fails, [$model->id]))
+        ->toThrow(QueryException::class);
+    refuseEventsOfTheDatabase();
+    (new LogActionEvent(eventData($model), 'update'))->handle();
+    (new ActionEventService)->logUpdate($model, new TestResource, $this->request, ['email' => NEW_EMAIL]);
+
+    expect(ActionEvent::query()->orderBy('id')->pluck('exception')->map(fn ($text) => str_ends_with($text, ' (action_events)'))->all())
+        ->toBe([false, true, true]);
+});
+
+it('stores the codes of a database error that another error repeats', function () {
+    $model = updatedModel();
+    $action = new class extends Action {
+        public function handle(Collection $models, NadotaRequest $request): mixed
+        {
+            try {
+                return DB::table('missing_table')->insert(['email' => NEW_EMAIL]);
+            } catch (QueryException $e) {
+                throw new RuntimeException('Not saved: ' . $e->getMessage());
+            }
+        }
+    };
+
+    expect(fn () => (new ActionExecutionService(new ActionEventService))->execute($this->request, $action, [$model->id]))
+        ->toThrow(RuntimeException::class);
+
+    $stored = ActionEvent::sole()->getAttributes();
+    expect($stored['exception'])->toBe('SQLSTATE[HY000] 1');
+    expectNoRowValues($stored);
+});
+
+it('reads a stored text without row values', function (?string $stored, ?string $read) {
+    expect(ActionEvent::withoutRowValues($stored))->toBe($read)
+        ->and((new ActionEvent)->setRawAttributes(['exception' => $stored])->exception)->toBe($read);
+})->with([
+    'an event that could not be saved' => [
+        "SQLSTATE[22001]: String data, right truncated: 1406 Data too long for column 'name' at row 1 (Connection: tenant, SQL: insert into `action_events` (`changes`) values ({\"email\":\"" . NEW_EMAIL . '"}))',
+        'SQLSTATE[22001] 1406 (action_events)',
+    ],
+    'an action' => ["SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '" . NEW_EMAIL . "' for key 'u' (Connection: tenant, SQL: update `people` set `email` = " . NEW_EMAIL . ')', 'SQLSTATE[23000] 1062'],
+    'before Laravel 10' => ['SQLSTATE[HY000]: General error: 1 no such table: x (SQL: insert into x values (' . NEW_EMAIL . '))', 'SQLSTATE[HY000] 1'],
+    'several lines' => ["SQLSTATE[42S22]: Column not found: 1054 Unknown column\n(Connection: tenant, SQL: select\n " . NEW_EMAIL . ')', 'SQLSTATE[42S22] 1054'],
+    'no connection' => ['SQLSTATE[HY000] [2002] Connection refused (Connection: tenant, SQL: select ' . NEW_EMAIL . ')', 'SQLSTATE[HY000] 2002'],
+    'no codes' => ['could not find driver (Connection: tenant, Host: db, SQL: select ' . NEW_EMAIL . ')', 'Database error'],
+    'of 2.1.9' => ['Illuminate\Database\QueryException: SQLSTATE[22001] 1406', 'Illuminate\Database\QueryException: SQLSTATE[22001] 1406'],
+    'with its mark' => ['Illuminate\Database\QueryException: SQLSTATE[22001] 1406 (action_events)', 'Illuminate\Database\QueryException: SQLSTATE[22001] 1406 (action_events)'],
+    'already without values' => ['SQLSTATE[22001] 1406 (action_events)', 'SQLSTATE[22001] 1406 (action_events)'],
+    'the reason of the application' => ['Not enough balance (SQL 2 of 3).', 'Not enough balance (SQL 2 of 3).'],
+    'none' => [null, null],
+]);

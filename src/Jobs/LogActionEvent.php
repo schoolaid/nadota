@@ -68,7 +68,7 @@ class LogActionEvent implements ShouldQueue
                 'model_id' => $this->data['model_id'] ?? null,
                 'fields' => [],
                 'status' => 'failed',
-                'exception' => ActionEvent::describeError($e),
+                'exception' => ActionEvent::describeUnsavedEvent($e),
             ]);
         }
     }
