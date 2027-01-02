@@ -12,6 +12,7 @@ import { Button } from '@/modules/nadota/ui/button'
 import { Plus } from 'lucide-vue-next'
 import { useResourceIndex } from '@/modules/resources/composables/index-view'
 import { useResourceExport } from '@/modules/resources/composables/useResourceExport'
+import { ownServerText } from '@/modules/nadota/utils/ownServerText'
 import { exportErrorMessage } from '@/modules/resources/utils/exportError'
 import { ExportDialog } from '@/modules/nadota/components/export'
 
@@ -210,11 +211,11 @@ async function executeAction(
 function handleActionResponse(response: ActionResponse) {
   switch (response.type) {
     case 'message':
-      toast.success(translateMessage(response.message) || t('resources.actionCompleted'))
+      toast.success((ownServerText(response.message) ?? translateMessage(response.message)) || t('resources.actionCompleted'))
       break
 
     case 'danger':
-      toast.error(translateMessage(response.message) || t('nadota.actionError'))
+      toast.error((ownServerText(response.message) ?? translateMessage(response.message)) || t('nadota.actionError'))
       break
 
     case 'redirect':
