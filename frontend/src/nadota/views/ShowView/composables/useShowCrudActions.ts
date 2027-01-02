@@ -247,6 +247,8 @@ export function useShowCrudActions<T extends { id: string | number }>(
       label: config.label || t('nadota.common.restore'),
       icon: markRaw(RotateCcw),
       variant: 'outline',
+      // Ya da su propio aviso, también cuando falla: «Acción completada» lo contradecía
+      silent: true,
       confirm: {
         title: config.confirmTitle || t('nadota.restoreWarning'),
         description: config.confirmDescription || t('nadota.recordWillBeRestored'),
