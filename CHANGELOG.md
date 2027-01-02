@@ -9,6 +9,9 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 
 ## [Unreleased]
 
+### Fixed
+- Frontend: restoring a record from its page shows one notice. «Acción completada» / «Action completed» no longer appears after «Error al restaurar», next to «Restaurado exitosamente», or when the application's `beforeRestore` stops it.
+
 ## [2.2.1] - 2027-01-01
 
 ### Fixed
