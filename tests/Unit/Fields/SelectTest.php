@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Validator;
 use SchoolAid\Nadota\Http\Fields\Select;
 use SchoolAid\Nadota\Tests\Models\TestModel;
@@ -233,6 +234,20 @@ it('exports labels instead of values', function () {
     expect($field->resolveForExport(createNadotaRequest(), createTestModel(['status' => 'active']), null))->toBe('Active')
         ->and($field->resolveForExport(createNadotaRequest(), createTestModel(['status' => 'gone']), null))->toBe('gone')
         ->and($field->resolveForExport(createNadotaRequest(), createTestModel(['status' => null]), null))->toBeNull();
+});
+
+it('never exports an empty cell for a label: without a text it is written as it is', function () {
+    Lang::addJsonPath(__DIR__ . '/../../Fixtures/Export/lang');
+    Lang::addLines(['colors.red' => 'Rojo'], 'en'); // the label 'colors' is the name of a language file
+    $field = Select::make('Status', 'status')->options(['a' => 'student.status.empty', 'b' => 'label.missing', 'c' => 'colors', 'd' => 'student.status.draft']);
+    $export = fn (mixed $status) => $field->resolveForExport(createNadotaRequest(), createTestModel(['status' => $status]), null);
+
+    expect(__('colors'))->toBeArray()
+        ->and($export('a'))->toBe('student.status.empty')
+        ->and($export('b'))->toBe('label.missing')
+        ->and($export('c'))->toBe('colors')
+        ->and($export('d'))->toBe('Draft')
+        ->and($field->multiple()->resolveForExport(createNadotaRequest(), createTestModel(['status' => ['d', 'b']]), null))->toBe('Draft, label.missing');
 });
 
 it('exports a multiple selection as a comma separated list of labels', function () {

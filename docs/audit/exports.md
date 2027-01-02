@@ -72,7 +72,7 @@ Then `columns[]` (if any) narrows by field key; if nothing is left the export an
 |-------|------------|
 | `null` | `''` |
 | array / object | `json_encode()` |
-| bool | `Yes` / `No` (not translated) |
+| bool | `nadota::export.yes` / `.no`, in the language the export was asked in |
 | anything else | as is; then the exporter neutralises formulas: XLSX writes strings starting with `=` as text, CSV prefixes cells starting with `= + - @`, tab or CR with `'` (numbers kept) |
 
 Field-specific `resolveForExport()`:
@@ -80,7 +80,7 @@ Field-specific `resolveForExport()`:
 | Field | Export value |
 |-------|--------------|
 | default `Field` | `resolve()` (the index value) |
-| `Select`, `Status` | option label |
+| `Select`, `Status` | option label, translated unless `withoutTranslation()`; as it is without a translation |
 | `Currency` | formatted value |
 | `BelongsTo`, `HasOne`, `HasOneThrough`, `MorphOne` | display label of the related model (via the field's related resource) |
 | `MorphTo` | `[Type label] label`, the label from the resource of the target's type |

@@ -86,7 +86,9 @@ class UserResource extends Resource
 - A field explicitly marked exportable is always included. To-many relations (`HasMany`, `HasManyThrough`, `BelongsToMany`, `MorphMany`, `MorphToMany`, `MorphedByMany`) export the related items joined with `exportSeparator()` (default `, `), ordered by the related key, using `exportUsing($attribute)`, the display attribute or a guessed one (`name`, `title`, …), limited per record by `exportLimit($n)`. They are eager-loaded once per chunk, not queried per row.
 - A field hidden from the index but marked `exportable()` gets its column selected and its relation loaded like an index field. `exportable()` overrides only the plain `showOnIndex` flag: a field `showWhen()` / `hideWhen()` hides from the user (or inside a section hidden that way), or whose `showOnIndex` is a callback that says no, is not exported.
 
-Override these methods to customize. Row values come from each field's `resolveForExport()` (so, e.g., a `Select` exports its label, not its raw value), then `formatExportValue()` normalizes them: `null` → `''`, arrays/objects → JSON, booleans → `Yes`/`No`.
+Override these methods to customize. Row values come from each field's `resolveForExport()` (so, e.g., a `Select` exports its label, not its raw value), then `formatExportValue()` normalizes them: `null` → `''`, arrays/objects → JSON, booleans → `nadota::export.yes` / `.no` (`Yes`/`No`, `Sí`/`No`).
+
+The label of a `Select` or `Status` is translated with `__()`, like the headers, unless the field uses `withoutTranslation()`. A label without a translation is written as it is, and so is a value without an option. Labels, yes and no use the language the export was asked in, also when the rows are written after the application has changed it (`Field::EXPORT_LOCALE`, a request attribute).
 
 Headers come from `getExportHeaders()`, which runs each field name through `translateExportHeader()` (Laravel `__()` translation). Override either to customize labels.
 

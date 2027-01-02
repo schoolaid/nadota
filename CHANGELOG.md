@@ -16,6 +16,10 @@ Versions not listed below shipped without changelog entries; see the git tags fo
 - Backend: an error of another class that repeats a database error's message is also stored and logged with the codes only.
 - Backend/Frontend: a change whose history row could not be saved is not shown as a failed edit. Since 2.1.9 its text no longer named the table, which is how the screen recognized it. The text now ends with `(action_events)`, which the screens of earlier versions recognize too, and the screen also hides a failed create, edit, delete, restore, attach, detach or sync whatever its text says.
 - Frontend: an action that failed because of the database reads «Error en la acción» in the history instead of the SQL or its codes, also with an earlier server. A reason written by the application is shown as it comes.
+- Backend: an export (Excel and CSV) writes the option of a `Select` or `Status` in the language of whoever asks for it, like the headers. A label that is a translation key came out as the key (`order.status.pending`). A label without a translation, a value without an option and a field with `withoutTranslation()` are written as before.
+- Backend: the yes/no cells of an export are no longer always `Yes` / `No` in English: they are `nadota::export.yes` and `nadota::export.no` («Sí» / «No» in Spanish). An application changes them in `lang/vendor/nadota/{locale}/export.php`.
+- Backend: both keep the language the export was asked in, although the rows are written while the file is sent, when the application may have changed it (`Field::EXPORT_LOCALE`).
+- **Upgrade note:** these cells change in files people already download. A spreadsheet or a program that looks for `Yes`, or for the key of a label, has to look for the new text. The labels must exist in the translations of the server, not only in those of the panel. A resource that needs the old cells overrides `formatExportValue()`, or uses `withoutTranslation()` in the field.
 
 ## [2.2.0] - 2027-01-01
 

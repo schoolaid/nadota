@@ -179,9 +179,13 @@ class Status extends Field
     public function resolveForExport(Request $request, Model $model, ?ResourceInterface $resource): mixed
     {
         $value = $model->{$this->getAttribute()};
-        $status = $this->findStatus($value);
+        $label = $this->findStatus($value)['label'] ?? null;
 
-        return $status['label'] ?? $this->extractRawValue($value);
+        if ($this->translateLabels && is_string($label)) {
+            $label = $this->translateExportLabel($label, $request);
+        }
+
+        return $label ?? $this->extractRawValue($value);
     }
 
     public function getOptions(): array

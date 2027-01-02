@@ -333,7 +333,8 @@ class Select extends Field
     }
 
     /**
-     * Resolve the field value for export, converting value to label.
+     * Resolve the field value for export, converting value to label. The label is translated like
+     * the panel does, unless withoutTranslation(); a value without an option is written as it is.
      */
     public function resolveForExport(\Illuminate\Http\Request $request, \Illuminate\Database\Eloquent\Model $model, ?\SchoolAid\Nadota\Contracts\ResourceInterface $resource): mixed
     {
@@ -348,12 +349,22 @@ class Select extends Field
         // Handle multiple values
         if ($this->multiple && is_array($value)) {
             return collect($value)
-                ->map(fn($v) => $this->findLabelForValue($v, $options))
+                ->map(fn($v) => $this->exportLabelForValue($v, $options, $request))
                 ->filter()
                 ->implode(', ');
         }
 
-        return $this->findLabelForValue($value, $options);
+        return $this->exportLabelForValue($value, $options, $request);
+    }
+
+    protected function exportLabelForValue(mixed $value, array $options, \Illuminate\Http\Request $request): ?string
+    {
+        $label = $this->findLabelForValue($value, $options);
+
+        // Without an option the label is the stored value, which is not a text to translate
+        return $label !== null && $this->translateLabels && $this->findOptionForValue($value, $options) !== null
+            ? $this->translateExportLabel($label, $request)
+            : $label;
     }
 
     /**
@@ -365,10 +376,24 @@ class Select extends Field
             return null;
         }
 
-        // Unwrap BackedEnum to its scalar backing value before any comparison
-        if ($value instanceof \BackedEnum) {
-            $value = $value->value;
+        $option = $this->findOptionForValue($value, $options);
+
+        if ($option !== null) {
+            return $option['label'] ?? null;
         }
+
+        // Unwrap BackedEnum to its scalar backing value
+        $value = $value instanceof \BackedEnum ? $value->value : $value;
+
+        return is_scalar($value) ? (string) $value : null;
+    }
+
+    /**
+     * Find the option of a given value.
+     */
+    protected function findOptionForValue(mixed $value, array $options): ?array
+    {
+        $value = $value instanceof \BackedEnum ? $value->value : $value;
 
         foreach ($options as $option) {
             $optionValue = $option['value'] ?? null;
@@ -378,10 +403,10 @@ class Select extends Field
             }
 
             if ((string) $optionValue === (string) $value) {
-                return $option['label'] ?? null;
+                return $option;
             }
         }
 
-        return is_scalar($value) ? (string) $value : null;
+        return null;
     }
 }
