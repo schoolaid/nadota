@@ -31,7 +31,7 @@
 import { ref, computed, toValue, type Ref, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
-import { resolveErrorHandling } from '@/modules/nadota/runtime'
+import { nadotaT, resolveErrorHandling } from '@/modules/nadota/runtime'
 import { AttachmentService } from '../services/AttachmentService'
 import type {
   AttachmentUrls,
@@ -293,9 +293,16 @@ export function useAttachment(options: UseAttachmentOptions): UseAttachmentResul
       attachError.value = null
 
       if (showToasts) {
-        toast.success('Elementos agregados correctamente', {
-          description: `${response.count} elemento(s) agregado(s)`,
-        })
+        // Un servidor anterior contesta sin `count` cuando ya estaban todos agregados
+        const added = response.count ?? response.attached?.length ?? 0
+
+        if (added > 0) {
+          toast.success('Elementos agregados correctamente', {
+            description: `${added} elemento(s) agregado(s)`,
+          })
+        } else {
+          toast.info(nadotaT('nadota.alreadyAttached'))
+        }
       }
 
       // Invalidar queries relacionadas

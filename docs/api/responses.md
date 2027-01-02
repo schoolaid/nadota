@@ -439,7 +439,7 @@ Attach (`POST /{id}/attach/{field}`):
 { "success": true, "message": "Items attached successfully", "attached": [1, 2, 3], "count": 3 }
 ```
 
-If all items are already attached: `{ "success": true, "message": "All items are already attached", "attached": [], "already_attached": 3 }`.
+If all items are already attached: `{ "success": true, "message": "All items are already attached", "attached": [], "count": 0, "already_attached": 3 }`.
 
 Detach:
 

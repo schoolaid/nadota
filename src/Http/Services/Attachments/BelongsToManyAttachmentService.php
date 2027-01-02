@@ -165,6 +165,7 @@ class BelongsToManyAttachmentService extends AbstractAttachmentService
         if (empty($toAttach)) {
             return $this->successResponse('All items are already attached', [
                 'attached' => [],
+                'count' => 0,
                 'already_attached' => count($items),
             ]);
         }
