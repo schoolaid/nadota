@@ -58,7 +58,7 @@ interface Emits {
   (e: 'cancel'): void
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 function handleOpenChange(value: boolean) {
@@ -66,6 +66,12 @@ function handleOpenChange(value: boolean) {
   if (!value) {
     emit('cancel')
   }
+}
+
+function handleConfirm() {
+  // Una ventana, una acción: cerrándose sigue a la vista 200 ms, y ahí ya no confirma nada.
+  if (!props.open || props.loading) return
+  emit('confirm')
 }
 </script>
 
@@ -84,8 +90,8 @@ function handleOpenChange(value: boolean) {
         </AlertDialogCancel>
         <Button
           :variant="variant === 'destructive' ? 'destructive' : 'default'"
-          :disabled="loading"
-          @click="emit('confirm')"
+          :disabled="loading || !open"
+          @click="handleConfirm"
         >
           <Loader2 v-if="loading" class="mr-2 h-4 w-4 animate-spin" />
           {{ confirmText || t('nadota.common.confirm') }}

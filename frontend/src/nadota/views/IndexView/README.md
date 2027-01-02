@@ -110,6 +110,10 @@ const bulkActions: TableAction[] = [
 
 ## Confirmaciones
 
+Una ventana, una acción: después del primer clic no hace nada más hasta que se vuelve a abrir, tampoco mientras se
+cierra. Si la acción falla, la ventana sigue abierta con su botón encendido para reintentar. Vale igual para las acciones
+sobre varias filas, las de la ficha y las del API.
+
 ### Configuración de Confirm
 
 ```ts

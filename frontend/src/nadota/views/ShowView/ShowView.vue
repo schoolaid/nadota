@@ -326,12 +326,16 @@ function closeApiActionDialog() {
   }, 200)
 }
 
+/** Si la acción de la ventana va en camino. La vista no depende de que la app pase `isExecuting`. */
+const apiActionSending = ref(false)
+
 /**
  * Ejecutar la acción API activa
  */
 async function executeApiAction() {
-  if (!activeApiAction.value || !props.apiActions) return
+  if (!activeApiAction.value || !props.apiActions || apiActionSending.value) return
 
+  apiActionSending.value = true
   try {
     const payload = {
       resources: [props.resourceId],
@@ -354,6 +358,8 @@ async function executeApiAction() {
       fallback: t('nadota.unexpectedError'),
     })
     if (fieldErrors) apiActionFormErrors.value = fieldErrors
+  } finally {
+    apiActionSending.value = false
   }
 }
 
@@ -1086,7 +1092,7 @@ const fieldLabels = computed<Record<string, string>>(() => {
       v-model:model-value="apiActionFormData"
       :action="activeApiAction"
       :errors="apiActionFormErrors"
-      :loading="apiActions?.isExecuting"
+      :loading="apiActionSending || apiActions?.isExecuting"
       :preparing="apiActionPreparing"
       :resource-id="props.resourceId"
       @confirm="executeApiAction"

@@ -260,9 +260,11 @@ function handleOpenChange(value: boolean) {
 }
 
 /**
- * Manejar submit del formulario
+ * Manejar submit del formulario: el botón, Enter en un campo o el componente personalizado.
  */
 function handleSubmit() {
+  // Una ventana, una acción: cerrándose sigue a la vista 200 ms, y ahí ya no confirma nada.
+  if (!props.open || props.loading) return
   emit('confirm')
 }
 </script>
@@ -343,7 +345,7 @@ function handleSubmit() {
           <Button
             type="submit"
             :variant="confirmButtonVariant"
-            :disabled="loading"
+            :disabled="loading || !open"
             @click="handleSubmit"
           >
             <Loader2 v-if="loading" class="mr-2 h-4 w-4 animate-spin" />
